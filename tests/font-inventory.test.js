@@ -59,7 +59,7 @@ describe('font-inventory source font derivation', () => {
     expect(byKey.sans.font).toBe('Noto Sans CJK JP + Plangothic P1/P2')
     expect(byKey.sans.fallback).toBe('Plangothic P1/P2')
     expect(byKey.sans.font).not.toContain('Jigmo')
-    expect(byKey.serif.font).toBe('Noto Serif CJK JP + Jigmo')
+    expect(byKey.serif.font).toBe('Noto Serif CJK JP + WenJin Mincho + Jigmo')
     expect(byKey.woodblock.font).toBe('Nôm Na Tống')
     expect(byKey.fangsong.font).toBe('Zhuque Fangsong + Jigmo')
     expect(byKey.regular.font).toBe('TW-Kai + Ext-B/G')
