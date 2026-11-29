@@ -579,6 +579,7 @@
 == #t("baishi.heading.characters") <characters>
 #t("baishi.characters.body") #at(("I26", "§9"))
 #grammar(("ideograph char", "taggable char", "hanzi", "cjk stroke", "curve"))
+#examples("chainChars")
 #examples("katakana")
 
 == #t("baishi.heading.compounds") <compounds>

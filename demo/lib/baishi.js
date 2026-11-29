@@ -375,6 +375,9 @@ export const EXAMPLES = {
     },
     { char: '丁', text: '⿱一.亅', glyph: '丁', at: row(0, 2) },
   ],
+  chainChars: [
+    { char: '𠃉', text: '#(丨乙)', glyph: '𠃉', at: row(0, 27798) },
+  ],
   katakana: [
     { char: '已', text: '⿹コ乚.(.)', glyph: '已', at: row(0, 4083) },
     { char: '归', text: '⿰リ𫜹(.)', glyph: '归', at: row(0, 4435) },
