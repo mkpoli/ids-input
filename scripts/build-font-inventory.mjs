@@ -27,6 +27,7 @@ const DISPLAY_NAMES = {
 function normalizeFontName(raw) {
   const cleaned = String(raw).replace(/\s*\([^)]*\)\s*$/, '').trim()
   if (/^Jigmo[23]?$/.test(cleaned)) return 'Jigmo'
+  if (/^WenJin Mincho(?:\s+Plane\s+\d+)?$/.test(cleaned)) return 'WenJin Mincho'
   return DISPLAY_NAMES[cleaned] ?? cleaned
 }
 
