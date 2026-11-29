@@ -404,6 +404,7 @@
           <h3 id="characters-title">{t('baishi.heading.characters')}</h3>
           <p>{t('baishi.characters.body')} {@render at(['I26', '§9'])}</p>
           {@render grammar(['ideograph char', 'taggable char', 'hanzi', 'cjk stroke', 'curve'])}
+          {@render examples('chainChars')}
           <div id="katakana" class="anchor">{@render cheat('katakana')}{@render examples('katakana')}</div>
         </section>
 
