@@ -878,7 +878,7 @@
   "baishi.heading.drafts": "早期草稿",
   "baishi.drafts.variants": "D1将这些标识符称为地区标识符。",
   "fontCompare.title": "字体比较",
-  "fontCompare.lead": "每个字与描述都以五种字体并列。",
+  "fontCompare.lead": "每个字与描述都以六种字体并列。",
   "fontCompare.setLabel": "字集",
   "fontCompare.row": "文字",
   "fontCompare.count": "共 {total} 行，显示 {shown} 行",
