@@ -881,7 +881,7 @@
   "baishi.heading.drafts": "ร่างฉบับก่อนหน้า",
   "baishi.drafts.variants": "D1 เรียกตัวระบุเหล่านี้ว่าตัวระบุพื้นที่",
   "fontCompare.title": "เปรียบเทียบฟอนต์",
-  "fontCompare.lead": "ตัวอักษรและคำอธิบายแต่ละรายการแสดงด้วยแบบอักษรทั้งห้าแบบ",
+  "fontCompare.lead": "ตัวอักษรและคำอธิบายแต่ละรายการแสดงด้วยแบบอักษรทั้งหกแบบ",
   "fontCompare.setLabel": "ชุดข้อมูล",
   "fontCompare.row": "ข้อความ",
   "fontCompare.count": "{shown} จาก {total}",

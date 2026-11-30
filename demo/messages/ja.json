@@ -878,7 +878,7 @@
   "baishi.heading.drafts": "以前の草稿",
   "baishi.drafts.variants": "D1ではこれらの識別子を地域識別子と呼んでいます。",
   "fontCompare.title": "フォント比較",
-  "fontCompare.lead": "各文字と説明を五つの書体で並べます。",
+  "fontCompare.lead": "各文字と説明を六つの書体で並べます。",
   "fontCompare.setLabel": "セット",
   "fontCompare.row": "文字",
   "fontCompare.count": "{total} 行中 {shown} 行",

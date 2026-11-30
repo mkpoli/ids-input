@@ -881,7 +881,7 @@
   "baishi.heading.drafts": "Önceki taslaklar",
   "baishi.drafts.variants": "D1, tanımlayıcıları bölge tanımlayıcıları olarak adlandırır.",
   "fontCompare.title": "Yazı tipi karşılaştırması",
-  "fontCompare.lead": "Her karakter ve tanım beş yazı yüzünün tümünde çizilir.",
+  "fontCompare.lead": "Her karakter ve tanım altı yazı yüzünün tümünde çizilir.",
   "fontCompare.setLabel": "Küme",
   "fontCompare.row": "Metin",
   "fontCompare.count": "{shown} / {total}",
