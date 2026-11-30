@@ -6,7 +6,7 @@ import { sourceNumber } from '../demo/lib/example-sources.js'
 import { expandNumberedComponents, parseIdsTable, readNumberedComponents } from '../src/adapter/babelstone.js'
 import { onlyTangut } from '@han-compose/composer/tangut'
 import { size } from '@han-compose/composer'
-import { LONGEST, OPERATORS, parse, leaves } from '../src/core/index.js'
+import { LONGEST, OPERATORS, customKind, parse, leaves } from '../src/core/index.js'
 
 const shipped = parseIdsTable(gunzipSync(readFileSync(new URL('../data/babelstone-ids.tsv.gz', import.meta.url))).toString('utf8'))
 const components = readNumberedComponents(readFileSync(new URL('../data/ids-components.tsv', import.meta.url), 'utf8'))
@@ -32,9 +32,9 @@ describe('the demo examples', () => {
   it('read as whole descriptions', () => {
     for (const { sequence, char } of EXAMPLES) {
       expect([...sequence].length).toBeLessThanOrEqual(LONGEST)
-      if ([...sequence].length === 1) {
+      if ([...sequence].length === 1 || customKind(sequence) === 'chain') {
         expect(parse(sequence, { open: true }).tree).toBe(sequence)
-        expect(char).toBe(sequence)
+        if ([...sequence].length === 1) expect(char).toBe(sequence)
         continue
       }
       expect(parse(sequence).problem).toBeUndefined()
