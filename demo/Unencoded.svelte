@@ -166,6 +166,13 @@
     const text = custom ? custom.drawable(row.shown) : row.shown
     const read = parse(text, { open: true })
     if (!read.problem && read.tree !== null && !customsOf(read.tree).length) return { sequence: text, remainder: false }
+    if (custom) {
+      const byId = custom.drawable(`&${row.id};`)
+      if (byId !== `&${row.id};`) {
+        const parsed = parse(byId, { open: true })
+        if (!parsed.problem && parsed.tree !== null && !customsOf(parsed.tree).length) return { sequence: byId, remainder: false }
+      }
+    }
     if (row.subtractions.length) return { sequence: row.subtractions[0], remainder: true }
     return null
   }
