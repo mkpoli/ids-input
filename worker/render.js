@@ -11,6 +11,7 @@ import { cardSvg, SIZE, codePoint } from './card.js'
 import { JURCHEN_VARIANT, OPERATORS } from '../src/core/ids.js'
 import { drawnText, plainText } from '../src/core/preview.js'
 import { formedText } from '../src/core/forms.js'
+import { createCustomComponents } from '../src/core/custom-components.js'
 import { createUcvIndex } from '../src/core/ucv.js'
 import { facesFor } from './fonts.js'
 import { COMPOSER_BASE } from '../demo/lib/composer.js'
@@ -82,16 +83,27 @@ const ucvIndex = env => variations ??= read(env, 'data/ucv.json.gz')
   })
   .catch(() => { variations = null; return null })
 
+/** @type {Promise<ReturnType<typeof createCustomComponents> | null> | null} */
+let custom = null
+const customComponents = env => custom ??= read(env, 'data/custom-components.json.gz')
+  .then(async bytes => {
+    if (bytes === null) throw new Error('data/custom-components.json.gz is not served')
+    return createCustomComponents(JSON.parse(await unpack(bytes)))
+  })
+  .catch(() => { custom = null; return null })
+
 /**
- * The ways to draw a sequence, the first that the engine draws being the card's: with each component
- * written with a variant identifier (壬q0012) as the outline of the form it names, then plain. One
- * way where the sequence names no such form or the lists cannot be read.
+ * The ways to draw a sequence, the first that the engine draws being the card's: custom components
+ * and subtractions that name one (㇯雋隹, {33}, &CDP-8DDF;, &X-00033;) are rewritten to what draws
+ * them, then each component with a variant identifier (壬q0012) is tried as its named form before
+ * plain.
  * @param {any} env @param {string} sequence
  * @returns {Promise<{ sequence: string, forms: boolean }[]>}
  */
-async function waysToDraw(env, sequence) {
-  const plain = plainText(sequence)
-  const formed = await drawnText(sequence, async text => formedText(text, await ucvIndex(env)))
+export async function waysToDraw(env, sequence) {
+  const resolved = /[{&#㇯]/.test(sequence) ? (await customComponents(env))?.drawable(sequence) ?? sequence : sequence
+  const plain = plainText(resolved)
+  const formed = await drawnText(resolved, async text => formedText(text, await ucvIndex(env)))
   return formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
 }
 
