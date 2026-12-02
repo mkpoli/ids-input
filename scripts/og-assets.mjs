@@ -124,7 +124,8 @@ console.log(`data ${NUMBERED}, ${CUSTOM_FORMS}`)
 // (壬q0012) as the form it names.
 writeFileSync(join(out, 'data/ucv.json.gz'), gzipSync(readFileSync(join(import.meta.dirname, '../data/ucv.json'))))
 copyFileSync(join(import.meta.dirname, '../data/ucv-outlines-sans.json.gz'), join(out, 'data/ucv-outlines-sans.json.gz'))
-console.log('data ucv.json.gz, ucv-outlines-sans.json.gz')
+copyFileSync(join(import.meta.dirname, '../data/custom-components.json.gz'), join(out, 'data/custom-components.json.gz'))
+console.log('data ucv.json.gz, ucv-outlines-sans.json.gz, custom-components.json.gz')
 const shards = join(ENGINE, 'unicode/outlines')
 for (const file of (await Array.fromAsync(new Bun.Glob('*.json.gz').scan(shards)))) {
   copyFileSync(join(shards, file), join(out, 'data/unicode-outlines', file))
