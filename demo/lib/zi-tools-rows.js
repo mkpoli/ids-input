@@ -4,7 +4,7 @@
 import { unpack } from '@han-compose/composer'
 import { download } from '@han-compose/composer/retry'
 
-export const REVISION = '2597437b928e8d530b7ae09cf53fe5ec7868569c'
+export const REVISION = '2f5edf58fe49e4a0dcaba73097756c5f0172da07'
 
 /** A character's row at each level that writes it differently, with its line in the level's file.
  * @typedef {{ level: 0 | 1 | 2, line: number, text: string }} Row */

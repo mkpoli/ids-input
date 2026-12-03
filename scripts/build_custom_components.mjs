@@ -20,7 +20,7 @@ const CHECK = process.argv.includes('--check')
 const data = name => new URL(`../data/${name}`, import.meta.url)
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
-const ZI = { revision: 'da1e9f8a09e2ec8faaf176bac99203f978282041', sha256: '51f78d7d84f52fd73e5bc155c2239b737c58ce627d446894a809f1a36547ae18' }
+const ZI = { revision: '2f5edf58fe49e4a0dcaba73097756c5f0172da07', sha256: '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0' }
 async function ziTable() {
   const dir = new URL('../cache/custom-components/', import.meta.url)
   const path = new URL(`ids_lv1-${ZI.revision}.txt`, dir)

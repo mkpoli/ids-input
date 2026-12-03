@@ -15,9 +15,9 @@ const parser = createParser(grammar)
 const table = gunzipSync(read('data/zi-tools-rows.tsv.gz')).toString('utf8')
 const [header, ...lines] = table.split('\n')
 const HASHES = {
-  0: 'af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474',
-  1: 'aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf',
-  2: 'b728e92679a9cb18a8f67f55f654f03875791dc34f6bab41ed1d4b4116bea7d6',
+  0: '46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052',
+  1: '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0',
+  2: '67e940ff9f0463a5b8d45bb6391f95ee94280d09f96bd882c3d7ff39644cd3c1',
 }
 
 /** The three files of yi-bai/ids, rebuilt from the table. */

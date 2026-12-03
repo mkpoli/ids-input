@@ -10,7 +10,7 @@ bun scripts/audit_zi_ids.mjs
 ```
 
 The script fetches `ids_lv1.txt` from Yi Bai's dataset at the revision the bundled table uses
-(`da1e9f8a09e2ec8faaf176bac99203f978282041`), checks its SHA-256, splits every description out of
+(`2f5edf58fe49e4a0dcaba73097756c5f0172da07`), checks its SHA-256, splits every description out of
 both description columns, and asks `parse` for a tree. It reports the readable count per notation;
 `--json` prints the same numbers for a script.
 
@@ -106,7 +106,7 @@ component of its own, drawn through `data/custom-components.json.gz` where that 
 ## Sources
 
 - Yi Bai's IDS dataset, <https://github.com/yi-bai/ids>, MIT: the table measured here, at
-  `da1e9f8a09e2ec8faaf176bac99203f978282041`.
+  `2f5edf58fe49e4a0dcaba73097756c5f0172da07`.
 - NightFurySL2001, （白式）IDS 延展语法导论, <https://nightfurysl2001.github.io/bai-ids/>, MIT,
   updated 2026-11-16 (commit `0ca5ed48`, read 2026-11-17): the notation named above, the chains the
   grammar names, and the subtraction index of §6.7, which the search resolves.

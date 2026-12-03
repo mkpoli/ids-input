@@ -19,31 +19,31 @@
     {
       "id": "yi-bai",
       "path": "data/yi-bai-ids.tsv.gz",
-      "url": "https://github.com/yi-bai/ids/blob/da1e9f8a09e2ec8faaf176bac99203f978282041/ids_lv1.txt",
-      "version": "da1e9f8a09e2ec8faaf176bac99203f978282041",
-      "compressedSha256": "24459e9b574d5a274a7d2b8ffb403f73c6f795fd780ac1b9dc0197e1081f2613",
-      "textSha256": "a4221e114587b1be3e69ffd9afed04a92e85a093261834d343fc8b1d1ffd66a2",
+      "url": "https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv1.txt",
+      "version": "2f5edf58fe49e4a0dcaba73097756c5f0172da07",
+      "compressedSha256": "67488e8525bb5e5545ff0c43bc0d59eb5454276111a89f392532a37ab24f68b7",
+      "textSha256": "6ca55910f8df8a3571891d57d1d02ce26c988df0db3f7cb0c073e5dc40c5f2f6",
       "header": [
-        "# Yi Bai IDS level 1, da1e9f8a09e2ec8faaf176bac99203f978282041; MIT; standard IDS, operator modifiers included."
+        "# Yi Bai IDS level 1, 2f5edf58fe49e4a0dcaba73097756c5f0172da07; MIT; standard IDS, operator modifiers included."
       ]
     }
   ],
   "statistics": {
     "mergedCharacters": 108115,
     "hanCharacters": 101960,
-    "descriptions": 126454,
-    "validDescriptions": 126318,
+    "descriptions": 126452,
+    "validDescriptions": 126316,
     "invalidDescriptions": 136,
     "unknownDescriptions": 107,
-    "eligibleDescriptions": 123256,
-    "eligibleCharacters": 100824,
+    "eligibleDescriptions": 123259,
+    "eligibleCharacters": 100825,
     "previousTemplates": 17,
-    "previousCoveredCharacters": 89258,
+    "previousCoveredCharacters": 89259,
     "curatedTemplates": 3,
     "frequencyAdditions": 41,
     "templates": 61,
     "addedTemplates": 44,
-    "coveredCharacters": 99395
+    "coveredCharacters": 99393
   },
   "templates": [
     {
@@ -65,7 +65,7 @@
       "sequence": "⿱⬚⬚",
       "curated": false,
       "slots": 2,
-      "count": 20626,
+      "count": 20627,
       "examples": [
         "丁",
         "丂",
@@ -177,7 +177,7 @@
       "sequence": "⿶⬚⬚",
       "curated": false,
       "slots": 2,
-      "count": 63,
+      "count": 65,
       "examples": [
         "义",
         "凶",
@@ -412,7 +412,7 @@
       "sequence": "⿱⬚⿸⬚⬚",
       "curated": false,
       "slots": 3,
-      "count": 98,
+      "count": 97,
       "examples": [
         "倉",
         "叢",
@@ -781,20 +781,6 @@
       ]
     },
     {
-      "id": "layout-8adbc5645ca0",
-      "sequence": "⿳⿴⬚⬚⬚⬚",
-      "curated": false,
-      "slots": 4,
-      "count": 71,
-      "examples": [
-        "夓",
-        "爂",
-        "爨",
-        "璺",
-        "舆"
-      ]
-    },
-    {
       "id": "layout-29785c69bcb8",
       "sequence": "⿰⬚⿱⿰⬚⬚⬚",
       "curated": false,
@@ -809,11 +795,25 @@
       ]
     },
     {
+      "id": "layout-8adbc5645ca0",
+      "sequence": "⿳⿴⬚⬚⬚⬚",
+      "curated": false,
+      "slots": 4,
+      "count": 69,
+      "examples": [
+        "夓",
+        "爂",
+        "爨",
+        "璺",
+        "舆"
+      ]
+    },
+    {
       "id": "layout-31cc4c810758",
       "sequence": "⿱⬚⿰⬚⿱⬚⬚",
       "curated": false,
       "slots": 4,
-      "count": 68,
+      "count": 67,
       "examples": [
         "官",
         "苢",

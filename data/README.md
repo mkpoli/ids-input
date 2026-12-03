@@ -50,9 +50,9 @@ anyone may use, copy and modify the glyph data freely, with no attribution requi
 ## `yi-bai-ids.tsv.gz`
 
 Standard IDS descriptions from Yi Bai's level-1 IDS dataset at commit
-`da1e9f8a09e2ec8faaf176bac99203f978282041`, <https://github.com/yi-bai/ids>.
-The source file's SHA-256 is `51f78d7d84f52fd73e5bc155c2239b737c58ce627d446894a809f1a36547ae18`.
-The compiled table contains 64,110 entries, in the same format as `babelstone-ids.tsv.gz` but
+`2f5edf58fe49e4a0dcaba73097756c5f0172da07`, <https://github.com/yi-bai/ids>.
+The source file's SHA-256 is `7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0`.
+The compiled table contains 64,102 entries, in the same format as `babelstone-ids.tsv.gz` but
 without region tags. Rebuild it with `bun scripts/build_yi_bai_ids.mjs`.
 
 Descriptions carrying an operator modifier are kept: `⿻[1:]丨日` for 甲 reads and writes back with
@@ -69,8 +69,8 @@ Licence: MIT, Copyright (c) 2021 Yi Bai; see `data/licences/yi-bai-ids-MIT.txt`.
 ## `zi-tools-chains.tsv.gz`
 
 zi.tools descriptions that carry a stroke chain this package cannot draw, and the character each
-names, one per line: `description<TAB>character` (乌 for `⿱丿⿹#(-𠃌㇉)一`). 839 descriptions from
-Yi Bai's level-1 dataset at commit `da1e9f8a09e2ec8faaf176bac99203f978282041`, the same source as
+names, one per line: `description<TAB>character` (乌 for `⿱丿⿹#(-𠃌㇉)一`). 210 descriptions from
+Yi Bai's level-1 dataset at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07`, the same source as
 `yi-bai-ids.tsv.gz`, both with and without their trailing glyph-variant note. The workshop passes it
 as `chains`; a pasted description that fails to parse and matches resolves to its character. Rebuild
 it with `bun scripts/build_zi_tools_chains.mjs`.
@@ -82,7 +82,7 @@ Licence: MIT, Copyright (c) 2021 Yi Bai; see `data/licences/yi-bai-ids-MIT.txt`.
 The grammar of the zi.tools IDS Extension (白式 in its documents) in ISO/IEC 14977 EBNF: the EBNF of （白式）IDS
 延展语法导论 (2026-03-20) with two corrections, a third column that may be left out and CJK strokes
 through U+31E5. It accepts every row of `ids_lv0.txt`, `ids_lv1.txt` and `ids_lv2.txt` of Yi Bai's
-data at commit `2597437b928e8d530b7ae09cf53fe5ec7868569c` (2026-10-31) except 4 malformed rows.
+data at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07` (2026-12-01) except 4 malformed rows.
 The three files hold the same rules under the same ASCII rule names; the comments are in English,
 Simplified and Traditional Chinese. The appendix at <https://ids.mkpo.li/baishi> draws the grammar as one
 railroad diagram that opens rule by rule and offers the files for download; `tests/baishi-grammar.test.js`
@@ -93,14 +93,14 @@ Licence: MIT, as this package's code. The notation is the work of the zi.tools a
 
 ## `zi-tools-rows.tsv.gz`
 
-The rows of Yi Bai's three IDS levels at commit `2597437b928e8d530b7ae09cf53fe5ec7868569c`
-(2026-10-31), <https://github.com/yi-bai/ids>, for the parser on the zi.tools IDS Extension appendix.
+The rows of Yi Bai's three IDS levels at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07`
+(2026-12-01), <https://github.com/yi-bai/ids>, for the parser on the zi.tools IDS Extension appendix.
 Each line is a level, a TAB and that level's row: `0` for every line of `ids_lv0.txt`, then `1` and `2`
 only where `ids_lv1.txt` or `ids_lv2.txt` writes the line differently from the level before. A header
 line names the commit and the source hashes (SHA-256): `ids_lv0.txt`
-`af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474`, `ids_lv1.txt`
-`aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf`, `ids_lv2.txt`
-`b728e92679a9cb18a8f67f55f654f03875791dc34f6bab41ed1d4b4116bea7d6`. `tests/baishi-parser.test.js`
+`46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052`, `ids_lv1.txt`
+`7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0`, `ids_lv2.txt`
+`67e940ff9f0463a5b8d45bb6391f95ee94280d09f96bd882c3d7ff39644cd3c1`. `tests/baishi-parser.test.js`
 rebuilds the three files from it byte for byte and parses every row with `data/baishi-ids.ebnf`. Rebuild
 it with `bun scripts/build_zi_tools_rows.mjs`.
 

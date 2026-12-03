@@ -177,29 +177,29 @@
   {
    "id": "yibai-lv0",
    "title": "Yi Bai IDS level 0 (zi.tools)",
-   "url": "https://github.com/yi-bai/ids/blob/2597437b928e8d530b7ae09cf53fe5ec7868569c/ids_lv0.txt",
+   "url": "https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv0.txt",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c",
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07",
    "licence": "MIT",
-   "sha256": "af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474"
+   "sha256": "46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052"
   },
   {
    "id": "yibai-lv1",
    "title": "Yi Bai IDS level 1 (zi.tools)",
-   "url": "https://github.com/yi-bai/ids/blob/2597437b928e8d530b7ae09cf53fe5ec7868569c/ids_lv1.txt",
+   "url": "https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv1.txt",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c",
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07",
    "licence": "MIT",
-   "sha256": "aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf"
+   "sha256": "7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0"
   },
   {
    "id": "yibai-lv2",
    "title": "Yi Bai IDS level 2 (zi.tools)",
-   "url": "https://github.com/yi-bai/ids/blob/2597437b928e8d530b7ae09cf53fe5ec7868569c/ids_lv2.txt",
+   "url": "https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv2.txt",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c",
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07",
    "licence": "MIT",
-   "sha256": "b728e92679a9cb18a8f67f55f654f03875791dc34f6bab41ed1d4b4116bea7d6"
+   "sha256": "67e940ff9f0463a5b8d45bb6391f95ee94280d09f96bd882c3d7ff39644cd3c1"
   },
   {
    "id": "ids-project",
@@ -217,7 +217,7 @@
    "date": "",
    "edition": "",
    "licence": "MIT",
-   "sha256": "b1c394894f726e240a1e574a2226a42dfb1759e06387f64db59d45eb9e577d92"
+   "sha256": "5ee89601c2aeda7f8200df806b9dc00d1faa80e51f161a99b98e096c1322aebb"
   },
   {
    "id": "tangut-layers",
@@ -384,19 +384,19 @@
    "source": "yibai-lv0",
    "licence": "MIT",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c"
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07"
   },
   {
    "source": "yibai-lv1",
    "licence": "MIT",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c"
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07"
   },
   {
    "source": "yibai-lv2",
    "licence": "MIT",
    "date": "2026-10-31",
-   "edition": "2597437b928e8d530b7ae09cf53fe5ec7868569c"
+   "edition": "2f5edf58fe49e4a0dcaba73097756c5f0172da07"
   },
   {
    "source": "ids-project",

@@ -28,7 +28,7 @@ describe('the zi.tools IDS Extension grammar files', () => {
   })
   it('name the data version, the source document and the licence in every header', () => {
     for (const text of [english, ...translations]) {
-      expect(text).toContain('2597437b928e8d530b7ae09cf53fe5ec7868569c')
+      expect(text).toContain('2f5edf58fe49e4a0dcaba73097756c5f0172da07')
       expect(text).toContain('（白式）IDS 延展语法导论')
       expect(text).toContain('zi.tools IDS Extension')
       expect(text).toContain('MIT')
@@ -41,8 +41,8 @@ describe('the zi.tools IDS Extension grammar files', () => {
   })
 })
 
-// The rules as checked on every row of yi-bai/ids at 2597437b928e8d530b7ae09cf53fe5ec7868569c
-// (2026-10-31): the SHA-256 of their text with comments out and white space collapsed. A change to
+// The rules as checked on every row of yi-bai/ids at 2f5edf58fe49e4a0dcaba73097756c5f0172da07
+// (2026-12-01): the SHA-256 of their text with comments out and white space collapsed. A change to
 // the rules of all three files together still has to change this.
 const VERIFIED = '0de8aa750bc710b5c4c9e0f6e65d8789d2767aa609001463e6b814f25994c3c3'
 

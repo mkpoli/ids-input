@@ -2,7 +2,7 @@
    以ISO/IEC 14977 EBNF表示之語法。
 
    資料：可接受https://github.com/yi-bai/ids於commit
-   2597437b928e8d530b7ae09cf53fe5ec7868569c（2026-10-31）中的ids_lv0.txt、
+   2f5edf58fe49e4a0dcaba73097756c5f0172da07（2026-12-01）中的ids_lv0.txt、
    ids_lv1.txt與ids_lv2.txt，共306,102列，僅4列格式錯誤者除外。
 
    來源：《（白式）IDS 延展语法导论》（2026-11-16，以下簡稱「I26」）§9

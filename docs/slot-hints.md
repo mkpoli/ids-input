@@ -4,11 +4,11 @@ The inline editor offers the components that most often fill the slot being edit
 
 A Han character counts once per operator slot and component wherever its descriptions place that component, at any depth. Alternative descriptions and duplicate sources do not inflate a count. Slots are numbered from 1 in reading order: an enclosure has the enclosing part in slot 1 and the inside in slot 2, and the subtraction operator SU has the base in slot 1 and the subtracted part in slot 2.
 
-The catalogue holds 35 slots across all 18 operators and 1,419 stored entries, covering 101,864 of the 101,960 Han characters in the sources. The full ranking of a busy slot such as LR is much longer than 48; the catalogue keeps the most common entries so the panel stays a panel. Counts describe dictionary coverage, not usage frequency.
+The catalogue holds 35 slots across all 18 operators and 1,420 stored entries, covering 101,864 of the 101,960 Han characters in the sources. The full ranking of a busy slot such as LR is much longer than 48; the catalogue keeps the most common entries so the panel stays a panel. Counts describe dictionary coverage, not usage frequency.
 
 Headings give each operator’s zi.tools ASCII name, its symbol and its English name; 〾 has no ASCII name.
 
-Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2025-06-27 (public domain), and [Yi Bai IDS](https://github.com/yi-bai/ids/blob/da1e9f8a09e2ec8faaf176bac99203f978282041/ids_lv1.txt), level 1 at `da1e9f8a09e2ec8faaf176bac99203f978282041` (MIT). Exact versions, hashes and headers are recorded in [`src/core/slot-hints.json`](../src/core/slot-hints.json). Regenerate this page with `bun run build:slot-hints`.
+Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2025-06-27 (public domain), and [Yi Bai IDS](https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv1.txt), level 1 at `2f5edf58fe49e4a0dcaba73097756c5f0172da07` (MIT). Exact versions, hashes and headers are recorded in [`src/core/slot-hints.json`](../src/core/slot-hints.json). Regenerate this page with `bun run build:slot-hints`.
 
 | Operator | Name | Slots |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 2
 
-7,525 distinct components in this slot; 48 shown, 7,477 rarer ones not stored.
+7,526 distinct components in this slot; 48 shown, 7,478 rarer ones not stored.
 
 ```text
 鳥  962  ████████████████████████
@@ -156,7 +156,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 山    823  █████
 雨    718  █████
 穴    607  ████
-一    525  ███
+一    524  ███
 日    506  ███
 髟    451  ███
 罒    402  ███
@@ -212,7 +212,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 灬  444  ███████████
 皿  440  ███████████
 口  422  ██████████
-一  393  ██████████
+一  392  ██████████
 虫  365  █████████
 火  344  ████████
 女  312  ████████
@@ -232,7 +232,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 衣  181  ████
 巾  177  ████
 十  173  ████
-手  168  ████
+手  169  ████
 言  164  ████
 糸  161  ████
 水  156  ████
@@ -243,7 +243,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 寸  131  ███
 石  129  ███
 止  124  ███
-丶  120  ███
+丶  119  ███
 夊  118  ███
 几  117  ███
 力  116  ███
@@ -251,7 +251,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 子  113  ███
 示  108  ███
 牛  106  ███
-魚  105  ███
+魚  106  ███
 耳  100  ██
 ```
 
@@ -291,8 +291,8 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 冫   12  ██
 ㇒   11  ██
 訁   11  ██
-王   10  █
 水    9  █
+王    9  █
 虫    9  █
 金    9  █
 吕    8  █
@@ -464,8 +464,8 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 廿   28  ██
 白   27  ██
 丶   26  ██
-田   25  ██
 龷   25  ██
+田   24  ██
 丷   23  ██
 丆   22  █
 亼   22  █
@@ -481,7 +481,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 2
 
-595 distinct components in this slot; 48 shown, 547 rarer ones not stored.
+594 distinct components in this slot; 48 shown, 546 rarer ones not stored.
 
 ```text
 一  453  ████████████████████████
@@ -528,10 +528,10 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 癶   15  █
 𡭔   15  █
 𫩏   15  █
-𬺢   15  █
 㐅   14  █
 丿   14  █
 从   14  █
+回   14  █
 ```
 
 ### Slot 3
@@ -564,8 +564,8 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 虫   28  █████
 目   27  █████
 乙   26  ████
-田   26  ████
 山   25  ████
+田   25  ████
 夕   24  ████
 小   23  ████
 禸   23  ████
@@ -763,7 +763,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 760 distinct components in this slot; 48 shown, 712 rarer ones not stored.
 
 ```text
-丶  68  ████████████████████████
+丶  69  ████████████████████████
 一  41  ██████████████
 ⺀  35  ████████████
 丨  34  ████████████
@@ -780,7 +780,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 𰀁  12  ████
 十  11  ████
 日  11  ████
-王  10  ████
+王  10  ███
 三   9  ███
 仌   9  ███
 古   9  ███
@@ -817,18 +817,19 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 1
 
-12 distinct components in this slot; 12 shown.
+13 distinct components in this slot; 13 shown.
 
 ```text
-凵  134  ████████████████████████
+凵  133  ████████████████████████
+𲻋   14  ███
 𩰲   13  ██
-𲻋    9  ██
 臼    8  █
 𤕰    4  █
 凹    2  █
 戈    2  █
 焚    2  █
 乂    1  █
+弋    1  █
 𡗖    1  █
 𡴳    1  █
 𰀁    1  █
@@ -836,19 +837,20 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 2
 
-90 distinct components in this slot; 48 shown, 42 rarer ones not stored.
+93 distinct components in this slot; 48 shown, 45 rarer ones not stored.
 
 ```text
 又  11  ████████████████████████
 丨   6  █████████████
-日   5  ███████████
+日   4  █████████
+𢆶   4  █████████
 丵   3  ███████
 凵   3  ███████
 口   3  ███████
 氺   3  ███████
+爻   3  ███████
 王   3  ███████
 舀   3  ███████
-𢆶   3  ███████
 㐅   2  ████
 丷   2  ████
 主   2  ████
@@ -886,7 +888,6 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 吅   1  ██
 合   1  ██
 吉   1  ██
-吕   1  ██
 ```
 
 ## OR · ⿷ · surround from left
@@ -1010,7 +1011,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 ```text
 疒  1,078  ████████████████████████
 广    778  █████████████████
-厂    558  ████████████
+厂    557  ████████████
 尸    411  █████████
 虍    182  ████
 鹿    144  ███
@@ -1060,7 +1061,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 2
 
-1,743 distinct components in this slot; 48 shown, 1,695 rarer ones not stored.
+1,742 distinct components in this slot; 48 shown, 1,694 rarer ones not stored.
 
 ```text
 又  82  ████████████████████████
@@ -1073,7 +1074,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 目  39  ███████████
 ⺝  28  ████████
 心  28  ████████
-一  27  ████████
+一  26  ████████
 人  26  ████████
 巾  25  ███████
 工  24  ███████
@@ -1346,11 +1347,11 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 ```text
 丨  162  ████████████████████████
 口  121  ██████████████████
-十  116  █████████████████
+十  115  █████████████████
 一   90  █████████████
 三   81  ████████████
 乚   81  ████████████
-丅   79  ████████████
+丅   78  ████████████
 〢   71  ███████████
 日   68  ██████████
 ㇒   62  █████████
@@ -1362,14 +1363,14 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 千   40  ██████
 甲   39  ██████
 冂   38  ██████
-丿   37  █████
 臼   37  █████
+丿   36  █████
 丄   35  █████
 九   33  █████
 凵   33  █████
 丷   31  █████
 大   29  ████
-㇂   27  ████
+㇂   26  ████
 了   25  ████
 八   25  ████
 冖   25  ████
@@ -1396,7 +1397,7 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 
 ### Slot 2
 
-260 distinct components in this slot; 48 shown, 212 rarer ones not stored.
+259 distinct components in this slot; 48 shown, 211 rarer ones not stored.
 
 ```text
 一  316  ████████████████████████
@@ -1432,10 +1433,10 @@ Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2
 冖   14  █
 氺   14  █
 龶   14  █
+𠁣   14  █
 𠆣   14  █
 叹   13  █
 弓   13  █
-𠁣   13  █
 旦   11  █
 水   11  █
 龰   11  █
