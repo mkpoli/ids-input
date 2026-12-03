@@ -99,7 +99,8 @@ export function positionalCutsOf(names, cutForms) {
     const byKey = cutForms.hosts[style]
     if (!byKey) continue
     for (const name of names) {
-      const byPlace = byKey[name]
+      const canonical = byKey[name] ? name : cutForms.aliases?.[name]
+      const byPlace = canonical ? byKey[canonical] : null
       if (!byPlace) continue
       for (const [place, rows] of Object.entries(byPlace)) {
         for (const entry of rows) {

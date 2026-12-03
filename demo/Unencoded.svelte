@@ -182,14 +182,16 @@
    * @returns {{ d: string, view: string, note: string } | null}
    */
   function staticFaceOf(row, face) {
-    for (const name of row.names) {
-      const cut = cutForms?.forms?.[face]?.[name.text]
+    const keys = [`&${row.id};`, ...row.names.map(name => name.text)]
+    for (const key of keys) {
+      const canonical = cutForms?.forms?.[face]?.[key] ? key : cutForms?.aliases?.[key]
+      const cut = canonical ? cutForms?.forms?.[face]?.[canonical] : null
       if (cut?.g) {
         const svg = formOutlineSvg(cut.g)
         if (svg) return { ...svg, note: [cut.face, cut.from].filter(Boolean).join(' · ') }
       }
-      const bundled = componentDrawing(name.text, face)
-      if (bundled?.d) return { d: bundled.d, view: '0 0 1000 1000', note: name.text }
+      const bundled = componentDrawing(key, face)
+      if (bundled?.d) return { d: bundled.d, view: '0 0 1000 1000', note: key }
     }
     return null
   }
@@ -287,15 +289,17 @@
    * @returns {{ kind: 'composed' | 'remainder', sequence: string } | { kind: 'cut', d: string, view: string, from: string } | { kind: 'outline', d: string, from: string } | { kind: 'chain', d: string } | null}
    */
   function glyphOf(row) {
-    const cut = row.names.find(name => name.source === 'babelstone' && componentDrawing(name.text, 'sans'))
-    if (cut) return { kind: 'composed', sequence: cut.text }
-    for (const name of row.names) {
-      const formCut = cutForms?.forms?.sans?.[name.text]
+    const keys = [`&${row.id};`, ...row.names.map(name => name.text)]
+    for (const key of keys) {
+      const canonical = cutForms?.forms?.sans?.[key] ? key : cutForms?.aliases?.[key]
+      const formCut = canonical ? cutForms?.forms?.sans?.[canonical] : null
       if (formCut?.g) {
         const svg = formOutlineSvg(formCut.g)
         if (svg) return { kind: 'cut', d: svg.d, view: svg.view, from: [formCut.face, formCut.from].filter(Boolean).join(' · ') }
       }
     }
+    const cut = row.names.find(name => name.source === 'babelstone' && componentDrawing(name.text, 'sans'))
+    if (cut) return { kind: 'composed', sequence: cut.text }
     for (const name of row.names) {
       const from = outlines?.names[name.text], d = from === undefined ? undefined : outlines?.outlines[from]
       if (from !== undefined && d) return { kind: 'outline', d, from }
@@ -481,7 +485,7 @@
               {#if opened === row.id}
                 {@const fallback = fallbackSequenceOf(row)}
                 {@const refs = referenceVariantsOf(row)}
-                {@const posCuts = positionalCutsOf(row.names.map(n => n.text), cutForms)}
+                {@const posCuts = positionalCutsOf([`&${row.id};`, ...row.names.map(n => n.text)], cutForms)}
                 <tr class="detail">
                   <td colspan="6">
                     <div class="variants" role="list">
