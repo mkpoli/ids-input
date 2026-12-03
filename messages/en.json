@@ -8,6 +8,7 @@
   "ids.adjust.title": "Adjust layout",
   "ids.adjust.unavailable": "This drawing cannot be split into parts.",
   "ids.alternatives.both": "Split and merge",
+  "ids.alternatives.layout": "Rearrange",
   "ids.alternatives.merge": "Merge",
   "ids.alternatives.more": "Show more",
   "ids.grass.head": "Grass radical",

@@ -8,6 +8,7 @@
   "ids.adjust.title": "调整布局",
   "ids.adjust.unavailable": "此字形无法拆分部件。",
   "ids.alternatives.both": "拆分并合并",
+  "ids.alternatives.layout": "换位",
   "ids.alternatives.merge": "合并",
   "ids.alternatives.more": "显示更多",
   "ids.grass.head": "草字头",

@@ -8,6 +8,7 @@
   "ids.adjust.title": "Ajuster la disposition",
   "ids.adjust.unavailable": "Ce tracé ne peut pas être divisé en composants.",
   "ids.alternatives.both": "Diviser et fusionner",
+  "ids.alternatives.layout": "Réorganiser",
   "ids.alternatives.merge": "Fusionner",
   "ids.alternatives.more": "Afficher plus",
   "ids.grass.head": "Radical de l'herbe",
