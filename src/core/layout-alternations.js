@@ -44,7 +44,8 @@ export function buildLayoutRuleSet(table) {
 export function parseLayoutRules(text) {
   /** @type {Set<string>} */
   const set = new Set()
-  for (const line of text.split('\n')) {
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.replace(/\r$/, '')
     if (!line || line.startsWith('#')) continue
     const [rule, anchor] = line.split('\t')
     if (rule && anchor && rule !== 'rule') set.add(`${rule}:${anchor}`)

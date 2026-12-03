@@ -160,6 +160,28 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
       if (++work > maxWork) { cuts.add('work'); break outer }
       const current = partAt(tree, path)
       if (current === undefined || current === null) continue
+      // Local layout alternations need no adapter lookups, so run them before lookup paths
+      // that may `continue` on lookup budget exhaustion or adapter failure.
+      if (isNode(current) && layoutRules && layoutRules.size > 0) {
+        for (const rewritten of layoutAlternations(current, layoutRules)) {
+          signal?.throwIfAborted()
+          if (++work > maxWork) { cuts.add('work'); break outer }
+          const next = replaceAt(tree, path, rewritten)
+          const text = write(next)
+          if (seen.has(text)) continue
+          const roundTrip = parse(text, { open: true })
+          if (roundTrip.problem || JSON.stringify(identity(roundTrip.tree)) !== JSON.stringify(identity(next))) continue
+          if (depth >= maxDepth) { cuts.add('depth'); continue }
+          if (results >= maxResults) { cuts.add('results'); break outer }
+          if (queue.length >= maxStates) { cuts.add('states'); break outer }
+          const expand = expanded, merge = merged, layout = true
+          seen.add(text)
+          queue.push({ tree: next, depth: depth + 1, expand, merge, layout })
+          results++
+          const operation = expand && merge ? 'both' : 'layout'
+          yield { type: 'alternative', tree: next, operation }
+        }
+      }
       /** @type {Iterable<string>} */
       let choices = []
       /** @type {(text: string) => Part | undefined} */
@@ -273,28 +295,8 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
         seen.add(text)
         queue.push({ tree: next, depth: depth + 1, expand, merge, layout })
         results++
-        const operation = (expand && merge) || (layout && (expand || merge)) ? 'both' : layout ? 'layout' : expand ? 'expand' : 'merge'
+        const operation = expand && merge ? 'both' : layout ? 'layout' : expand ? 'expand' : 'merge'
         yield { type: 'alternative', tree: next, operation }
-      }
-      if (isNode(current) && layoutRules && layoutRules.size > 0) {
-        for (const rewritten of layoutAlternations(current, layoutRules)) {
-          signal?.throwIfAborted()
-          if (++work > maxWork) { cuts.add('work'); break outer }
-          const next = replaceAt(tree, path, rewritten)
-          const text = write(next)
-          if (seen.has(text)) continue
-          const roundTrip = parse(text, { open: true })
-          if (roundTrip.problem || JSON.stringify(identity(roundTrip.tree)) !== JSON.stringify(identity(next))) continue
-          if (depth >= maxDepth) { cuts.add('depth'); continue }
-          if (results >= maxResults) { cuts.add('results'); break outer }
-          if (queue.length >= maxStates) { cuts.add('states'); break outer }
-          const expand = expanded, merge = merged, layout = true
-          seen.add(text)
-          queue.push({ tree: next, depth: depth + 1, expand, merge, layout })
-          results++
-          const operation = expand || merge ? 'both' : 'layout'
-          yield { type: 'alternative', tree: next, operation }
-        }
       }
     }
   }

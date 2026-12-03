@@ -48,9 +48,10 @@ describe('layoutAlternations', () => {
     expect(layoutAlternations(tree('⿰亻⿱隹灬'), null)).toEqual([])
   })
 
-  test('parses rule<TAB>anchor TSV tables', () => {
-    const rules = parseLayoutRules('# comment\nrule\tanchor\tcount\nbottom_span_r\t灬\t7\n')
+  test('parses rule<TAB>anchor TSV tables including CRLF line endings', () => {
+    const rules = parseLayoutRules('# comment\r\nrule\tanchor\tcount\r\nbottom_span_r\t灬\t7\r\nflip_lr\t禾\r\n')
     expect(rules.has('bottom_span_r:灬')).toBe(true)
+    expect(rules.has('flip_lr:禾')).toBe(true)
     expect(rules.has('rule:anchor')).toBe(false)
     expect(DEFAULT_LAYOUT_RULES.has('bottom_span_r:灬')).toBe(true)
     expect(DEFAULT_LAYOUT_RULES.has('bottom_span_l:灬')).toBe(true)
@@ -65,6 +66,7 @@ describe('recursiveAlternatives with layout alternations', () => {
     )
     const forward = await collect('僬', source)
     expect(forward.texts).toContain('⿱⿰亻隹灬')
+    expect(forward.operations['⿱⿰亻隹灬']).toBe('layout')
     expect(forward.texts).toContain('⿱倠灬')
 
     const reverse = await collect(tree('⿱⿰亻隹灬'), source)
@@ -72,6 +74,17 @@ describe('recursiveAlternatives with layout alternations', () => {
     expect(reverse.operations['⿰亻⿱隹灬']).toBe('layout')
     expect(reverse.texts).toContain('⿰亻焦')
     expect(reverse.texts).toContain('僬')
+  })
+
+  test('still yields local layout rewrites when lookups are disabled or fail', async () => {
+    const failing = {
+      structure: async () => { throw new Error('offline') },
+      encoded: async () => { throw new Error('offline') },
+    }
+    const zeroLookups = await collect(tree('⿰山夆'), adapter(), { maxLookups: 0 })
+    expect(zeroLookups.texts).toContain('⿱山夆')
+    const failed = await collect(tree('⿰山夆'), failing)
+    expect(failed.texts).toContain('⿱山夆')
   })
 
   test('reaches encoded positional variants like 峯 from 峰 and 黙 from 默', async () => {
