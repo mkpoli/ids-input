@@ -98,7 +98,7 @@ export function buildCatalog(table, sources, threshold = MIN_CHARACTERS) {
 export function readBundledSources() {
   const records = [
     { id: 'babelstone', path: 'data/babelstone-ids.tsv.gz', url: 'https://www.babelstone.co.uk/CJK/IDS.TXT' },
-    { id: 'yi-bai', path: 'data/yi-bai-ids.tsv.gz', url: 'https://github.com/yi-bai/ids/blob/da1e9f8a09e2ec8faaf176bac99203f978282041/ids_lv1.txt' },
+    { id: 'yi-bai', path: 'data/yi-bai-ids.tsv.gz', url: 'https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv1.txt' },
   ].map(source => {
     const compressed = readFileSync(new URL(`../${source.path}`, import.meta.url)), bytes = gunzipSync(compressed), text = bytes.toString('utf8')
     const version = source.id === 'babelstone' ? text.match(/File Date ([\d-]+)/)?.[1] : text.match(/level 1, ([a-f0-9]{40})/)?.[1]

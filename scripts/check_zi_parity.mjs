@@ -20,8 +20,8 @@ import { babelStoneAdapter, parseIdsTable } from '../src/adapter/index.js'
 import { chainCharacter, readChainEntries } from '../src/core/chain-entries.js'
 import { notation, sequences } from './lib/ids-notation.mjs'
 
-const revision = 'da1e9f8a09e2ec8faaf176bac99203f978282041'
-const expected = '51f78d7d84f52fd73e5bc155c2239b737c58ce627d446894a809f1a36547ae18'
+const revision = '2f5edf58fe49e4a0dcaba73097756c5f0172da07'
+const expected = '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0'
 const api = 'https://zi.tools/api/ids/lookupidsasync/'
 const asked = process.argv.indexOf('--sample')
 const sample = asked > 0 ? Number(process.argv[asked + 1]) : 6

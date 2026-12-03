@@ -979,7 +979,7 @@
       "Copyright © 2024 Losketch, Yi-Bai, 等 | QQ群: 668364339",
     ) #at(("D3", "pp.1–5"))],
   [#t("spec.licence.data") #link(
-      "https://github.com/yi-bai/ids/blob/2597437b928e8d530b7ae09cf53fe5ec7868569c/LICENSE",
+      "https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/LICENSE",
     )[LICENSE] #at(("I26", "§1"))],
 )
 

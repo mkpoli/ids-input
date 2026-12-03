@@ -28,7 +28,7 @@ describe('structure templates', () => {
       if (before.slots === after.slots) expect(before.count >= after.count).toBe(true)
     }
     expect(STRUCTURE_TEMPLATE_METADATA.threshold).toBe(50)
-    expect(STRUCTURE_TEMPLATE_METADATA.statistics.coveredCharacters).toBe(99395)
+    expect(STRUCTURE_TEMPLATE_METADATA.statistics.coveredCharacters).toBe(99393)
     expect(STRUCTURE_TEMPLATES.every(item => item.examples.every(char => typeof char === 'string' && [...char].length === 1))).toBe(true)
   })
   it('fills all four grid slots independently while preserving the adjacent component', () => {

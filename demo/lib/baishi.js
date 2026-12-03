@@ -53,12 +53,12 @@ export const OTHER_DOCUMENTS = /** @type {const} */ ([
  * ids_lv1 and ids_lv2 was read at. */
 export const DATABASE = {
   url: 'https://github.com/yi-bai/ids',
-  version: 'v18.0.67261101',
-  commit: '2597437b928e8d530b7ae09cf53fe5ec7868569c',
-  date: '2026-10-31',
+  version: 'v18.0.67261201',
+  commit: '2f5edf58fe49e4a0dcaba73097756c5f0172da07',
+  date: '2026-12-01',
   rows: '306,102',
   rejected: 4,
-  tree: 'https://github.com/yi-bai/ids/tree/2597437b928e8d530b7ae09cf53fe5ec7868569c',
+  tree: 'https://github.com/yi-bai/ids/tree/2f5edf58fe49e4a0dcaba73097756c5f0172da07',
   abstractShape: 'https://zhuanlan.zhihu.com/p/480635382',
   // The guide's own run of its grammar over the three files, which reports the same four rows.
   verified: 'https://github.com/NightFurySL2001/bai-ids/blob/0ca5ed48f51821d4d54246196f1f5f38c9d6bd6a/check_out.txt',
