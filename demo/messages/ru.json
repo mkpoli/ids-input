@@ -891,7 +891,7 @@
   "baishi.heading.drafts": "Ранние черновики",
   "baishi.drafts.variants": "В D1 идентификаторы называются идентификаторами регионов.",
   "fontCompare.title": "Сравнение шрифтов",
-  "fontCompare.lead": "Каждый символ и описание отображаются во всех пяти гарнитурах.",
+  "fontCompare.lead": "Каждый символ и описание отображаются во всех шести гарнитурах.",
   "fontCompare.setLabel": "Набор",
   "fontCompare.row": "Текст",
   "fontCompare.count": "{shown} из {total}",

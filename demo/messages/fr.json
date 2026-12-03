@@ -881,7 +881,7 @@
   "baishi.heading.drafts": "Anciens brouillons",
   "baishi.drafts.variants": "D1 appelle les identifiants « identifiants de région ».",
   "fontCompare.title": "Comparaison des polices",
-  "fontCompare.lead": "Chaque caractère et chaque description sont tracés dans les cinq polices.",
+  "fontCompare.lead": "Chaque caractère et chaque description sont tracés dans les six polices.",
   "fontCompare.setLabel": "Ensemble",
   "fontCompare.row": "Texte",
   "fontCompare.count": "{shown} sur {total}",

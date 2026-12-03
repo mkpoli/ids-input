@@ -881,7 +881,7 @@
   "baishi.heading.drafts": "Borradores anteriores",
   "baishi.drafts.variants": "D1 llama identificadores de región a los identificadores.",
   "fontCompare.title": "Comparación de fuentes",
-  "fontCompare.lead": "Cada carácter y descripción se dibuja en las cinco fuentes.",
+  "fontCompare.lead": "Cada carácter y descripción se dibuja en las seis fuentes.",
   "fontCompare.setLabel": "Conjunto",
   "fontCompare.row": "Texto",
   "fontCompare.count": "{shown} de {total}",

@@ -10,23 +10,24 @@
   import { LOCALES, appMessages } from './lib/locales.js'
   import { load, save } from './lib/storage.js'
   import { importPairs, parsePair, parseSide } from './lib/equivalences.js'
-  import dataUrl from '../data/custom-components.json.gz?url'
+  import dataUrl from '@han-compose/composer/data/custom-components.json.gz?url'
   import outlinesUrl from '../data/custom-outlines.json.gz?url'
-  import formsJsonUrl from '../data/custom-forms.json?url'
-  import formsTsvUrl from '../data/custom-forms.tsv?url'
-  import formsCsvUrl from '../data/custom-forms.csv?url'
+  import formsJsonUrl from '@han-compose/composer/data/custom-forms.json?url'
+  import formsTsvUrl from '@han-compose/composer/data/custom-forms.tsv?url'
+  import formsCsvUrl from '@han-compose/composer/data/custom-forms.csv?url'
   import ledgerUrl from '../data/custom-ids.tsv?url'
   import Menu from './ui/Menu.svelte'
-  import { componentDrawing } from '@han-compose/composer/component-forms'
+  import { addCutForms, componentDrawing } from '@han-compose/composer/component-forms'
   import { SvelteMap, SvelteSet } from 'svelte/reactivity'
   import { chainPath } from '../src/core/chain-shape.js'
   import engineOutlines from 'ids-engine-outlines'
   import { composerPreview } from '@han-compose/composer'
   import IdsPartIcon from '../src/svelte/IdsPartIcon.svelte'
   import { createCustomComponents, customsOf, parse } from '../src/core/index.js'
-  import { COMPOSER_BASE, readFrom } from './lib/composer.js'
+  import { COMPOSER_BASE, COMPOSER_BASES, readFrom } from './lib/composer.js'
   import { createIconDrawings } from './lib/icons.js'
   import { formRows, matches, querySummary, segments } from './lib/custom-forms.js'
+  import { formOutlineSvg, positionalCutsOf } from './lib/unencoded-variants.js'
 
   const params = new URLSearchParams(location.search)
   const wanted = String(params.get('lang') ?? load('locale', null) ?? navigator.language ?? '')
@@ -47,6 +48,9 @@
   /** GlyphWiki's glyph for a CHISE entity: the entity's GlyphWiki name, and each name's outline.
    * @type {{ names: Record<string, string>, outlines: Record<string, string> } | null} */
   let outlines = $state.raw(null)
+  /** Cut forms and positional host cuts across Sans and Serif (`custom-forms.json.gz`).
+   * @type {{ forms?: Record<string, Record<string, { g: any[][][], from?: string, face?: string }>>, hosts?: Record<string, Record<string, Record<string, any[]>>> } | null} */
+  let cutForms = $state.raw(null)
   /** A gzipped JSON file; the dev server may hand it over already decoded. @param {string} url */
   async function read(url) {
     const response = await fetch(url)
@@ -61,6 +65,8 @@
     read(dataUrl).then(read => { doc = read }, () => { failed = true })
     // The table reads without the outlines; a form then shows what the composer draws, or nothing.
     read(outlinesUrl).then(read => { outlines = read }, () => {})
+    const cutUrl = engineOutlines['custom-forms.json.gz']
+    if (cutUrl) read(cutUrl).then(data => { addCutForms(data); cutForms = data }, () => {})
   })
   const custom = $derived(doc ? createCustomComponents(doc) : null)
 
@@ -134,7 +140,106 @@
 
   // The drawings: the composer is asked for what draws a form, as the workshop's palette does.
   // The composer's drawer ends a drawing when another is asked for, so the rows ask one at a time.
+  const FACES = /** @type {const} */ ([
+    { key: 'sans', label: 'app.font.sans' },
+    { key: 'serif', label: 'app.font.serif' },
+    { key: 'woodblock', label: 'app.font.woodblock' },
+    { key: 'fangsong', label: 'app.font.fangsong' },
+    { key: 'regular', label: 'app.font.regular' },
+    { key: 'pen-writing', label: 'app.font.pen-writing' },
+  ])
   const queued = createIconDrawings(composerPreview({ base: readFrom(COMPOSER_BASE), fontStyle: 'sans', loaders: engineOutlines }))
+  /** Lazy per-face drawers for the expanded multi-font comparison strip. @type {Map<string, ReturnType<typeof createIconDrawings>>} */
+  const faceDrawers = new Map([['sans', queued]])
+  /** @param {string} style */
+  const faceDrawer = style => {
+    if (!faceDrawers.has(style)) {
+      const base = COMPOSER_BASES[/** @type {keyof typeof COMPOSER_BASES} */ (style)]
+      faceDrawers.set(style, createIconDrawings(composerPreview({ base: readFrom(base), fontStyle: style, loaders: engineOutlines })))
+    }
+    return /** @type {ReturnType<typeof createIconDrawings>} */ (faceDrawers.get(style))
+  }
+  /** Cached async drawings for expanded rows, keyed by `${face}\0${sequence}`. @type {SvelteMap<string, { d: string, view: string } | null>} */
+  const faceDrawn = new SvelteMap()
+  /** @param {Row} row */
+  function fallbackSequenceOf(row) {
+    const text = custom ? custom.drawable(row.shown) : row.shown
+    const read = parse(text, { open: true })
+    if (!read.problem && read.tree !== null && !customsOf(read.tree).length) return { sequence: text, remainder: false }
+    if (custom) {
+      const byId = custom.drawable(`&${row.id};`)
+      if (byId !== `&${row.id};`) {
+        const parsed = parse(byId, { open: true })
+        if (!parsed.problem && parsed.tree !== null && !customsOf(parsed.tree).length) return { sequence: byId, remainder: false }
+      }
+    }
+    if (row.subtractions.length) return { sequence: row.subtractions[0], remainder: true }
+    return null
+  }
+  /**
+   * Static (instant) outline for `row` in `face`, from `custom-forms.json.gz` or bundled component forms.
+   * @param {Row} row @param {string} face
+   * @returns {{ d: string, view: string, note: string } | null}
+   */
+  function staticFaceOf(row, face) {
+    const keys = [`&${row.id};`, ...row.names.map(name => name.text)]
+    for (const key of keys) {
+      const canonical = cutForms?.forms?.[face]?.[key] ? key : cutForms?.aliases?.[key]
+      const cut = canonical ? cutForms?.forms?.[face]?.[canonical] : null
+      if (cut?.g) {
+        const svg = formOutlineSvg(cut.g)
+        if (svg) return { ...svg, note: [cut.face, cut.from].filter(Boolean).join(' · ') }
+      }
+      const bundled = componentDrawing(key, face)
+      if (bundled?.d) return { d: bundled.d, view: '0 0 1000 1000', note: key }
+    }
+    return null
+  }
+  /** @param {Row} row */
+  function referenceVariantsOf(row) {
+    /** @type {{ kind: 'outline' | 'chain', label: string, note: string, d: string, view: string }[]} */
+    const refs = []
+    const seen = new Set()
+    for (const name of row.names) {
+      const gw = outlines?.names[name.text]
+      const d = gw === undefined ? undefined : outlines?.outlines[gw]
+      if (gw && d && !seen.has(`gw:${gw}`)) {
+        seen.add(`gw:${gw}`)
+        refs.push({ kind: 'outline', label: 'GlyphWiki', note: gw, d, view: '0 0 200 200' })
+      }
+      if (name.source === 'zi-tools') {
+        const cd = chainPath(name.text)
+        if (cd && !seen.has(`ch:${name.text}`)) {
+          seen.add(`ch:${name.text}`)
+          refs.push({ kind: 'chain', label: 'zi.tools', note: name.text, d: cd, view: '0 0 1000 1000' })
+        }
+      }
+    }
+    return refs
+  }
+  // When a row is opened, draw any face that has no static cut from its fallback sequence.
+  $effect(() => {
+    const id = opened
+    if (!id) return
+    const row = rows.find(item => item.id === id)
+    if (!row) return
+    const fallback = fallbackSequenceOf(row)
+    if (!fallback) return
+    for (const face of FACES) {
+      if (staticFaceOf(row, face.key)) continue
+      const key = `${face.key}\0${fallback.sequence}`
+      if (faceDrawn.has(key)) continue
+      untrack(() => {
+        faceDrawn.set(key, null)
+        faceDrawer(face.key)(fallback.sequence).then(drawn => {
+          if (!drawn?.d) return
+          if (fallback.remainder && drawn.approximate?.includes('㇯')) return
+          const view = fallback.remainder && drawn.parts?.length ? viewOf(drawn.parts) : '0 0 1000 1000'
+          faceDrawn.set(key, { d: drawn.d, view })
+        }, () => {})
+      })
+    }
+  })
   /** What the composer could not draw, so the row shows the next thing it has. */
   const undrawn = new SvelteSet()
   /** @param {string} sequence */
@@ -181,9 +286,18 @@
    * component, GlyphWiki's glyph of a CHISE entity, a chain's own line, what the composer draws of
    * its equivalent, what it leaves of a character the form is part of, or nothing.
    * @param {Row} row
-   * @returns {{ kind: 'composed' | 'remainder', sequence: string } | { kind: 'outline', d: string, from: string } | { kind: 'chain', d: string } | null}
+   * @returns {{ kind: 'composed' | 'remainder', sequence: string } | { kind: 'cut', d: string, view: string, from: string } | { kind: 'outline', d: string, from: string } | { kind: 'chain', d: string } | null}
    */
   function glyphOf(row) {
+    const keys = [`&${row.id};`, ...row.names.map(name => name.text)]
+    for (const key of keys) {
+      const canonical = cutForms?.forms?.sans?.[key] ? key : cutForms?.aliases?.[key]
+      const formCut = canonical ? cutForms?.forms?.sans?.[canonical] : null
+      if (formCut?.g) {
+        const svg = formOutlineSvg(formCut.g)
+        if (svg) return { kind: 'cut', d: svg.d, view: svg.view, from: [formCut.face, formCut.from].filter(Boolean).join(' · ') }
+      }
+    }
     const cut = row.names.find(name => name.source === 'babelstone' && componentDrawing(name.text, 'sans'))
     if (cut) return { kind: 'composed', sequence: cut.text }
     for (const name of row.names) {
@@ -316,11 +430,14 @@
               {@const glyph = glyphOf(row)}
               <tr id={row.id} class:yours={row.yours.length > 0}>
                 <td class="glyph">
-                  {#if glyph?.kind === 'composed'}<span class="drawn"><IdsPartIcon sequence={glyph.sequence} {adapter} /></span>
-                  {:else if glyph?.kind === 'remainder'}{@const left = remains.get(glyph.sequence)}{#if left}<svg class="drawn" viewBox={left.view} role="img" aria-label={glyph.sequence}><path d={left.d} fill="currentColor" /></svg>{/if}
-                  {:else if glyph?.kind === 'outline'}<svg class="drawn" viewBox="0 0 200 200" role="img" aria-label={glyph.from}><title>GlyphWiki · {glyph.from}</title><path d={glyph.d} fill="currentColor" /></svg>
-                  {:else if glyph?.kind === 'chain'}<svg class="drawn" viewBox="0 0 1000 1000" aria-hidden="true"><path d={glyph.d} fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                  {:else}<span class="dash">—</span>{/if}
+                  <button type="button" class="glyph-btn" aria-expanded={opened === row.id} aria-label={row.id} onclick={() => { opened = opened === row.id ? null : row.id }}>
+                    {#if glyph?.kind === 'composed'}<span class="drawn"><IdsPartIcon sequence={glyph.sequence} {adapter} /></span>
+                    {:else if glyph?.kind === 'cut'}<svg class="drawn" viewBox={glyph.view} role="img" aria-label={glyph.from}><title>{glyph.from}</title><path d={glyph.d} fill="currentColor" /></svg>
+                    {:else if glyph?.kind === 'remainder'}{@const left = remains.get(glyph.sequence)}{#if left}<svg class="drawn" viewBox={left.view} role="img" aria-label={glyph.sequence}><path d={left.d} fill="currentColor" /></svg>{:else}<span class="dash">—</span>{/if}
+                    {:else if glyph?.kind === 'outline'}<svg class="drawn" viewBox="0 0 200 200" role="img" aria-label={glyph.from}><title>GlyphWiki · {glyph.from}</title><path d={glyph.d} fill="currentColor" /></svg>
+                    {:else if glyph?.kind === 'chain'}<svg class="drawn" viewBox="0 0 1000 1000" aria-hidden="true"><path d={glyph.d} fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    {:else}<span class="dash">—</span>{/if}
+                  </button>
                 </td>
                 <td class="id">
                   <a href={`?q=${row.id}`} onclick={event => { event.preventDefault(); show(row.id) }}>{row.id}</a>
@@ -366,24 +483,71 @@
                 </td>
               </tr>
               {#if opened === row.id}
+                {@const fallback = fallbackSequenceOf(row)}
+                {@const refs = referenceVariantsOf(row)}
+                {@const posCuts = positionalCutsOf([`&${row.id};`, ...row.names.map(n => n.text)], cutForms)}
                 <tr class="detail">
                   <td colspan="6">
-                    <ul class="derived">
-                      {#each row.derived as one (one.char)}
-                        <li>
-                          <span class="char" lang="ja">{one.char}</span>
-                          <ul class="spellings">
-                            {#each one.spellings as spelling (spelling.in + spelling.text)}
-                              <li>
-                                <span class="tag" data-source={spelling.in} data-derived={spelling.attested ? undefined : ''} title={spelling.attested ? undefined : `${t('appendix.derivedFrom')} ${spelling.of ?? ''}`}>{t(`appendix.source.${spelling.in}`)}</span>
-                                {@render written(spelling.text, row.id)}
-                                {#if !spelling.attested && spelling.status}{@render mark(spelling.status, false)}{/if}
-                              </li>
-                            {/each}
-                          </ul>
-                        </li>
+                    <div class="variants" role="list">
+                      {#each FACES as face (face.key)}
+                        {@const stat = staticFaceOf(row, face.key)}
+                        {@const dyn = !stat && fallback ? faceDrawn.get(`${face.key}\0${fallback.sequence}`) : null}
+                        <div class="variant" role="listitem">
+                          <div class="variant-glyph">
+                            {#if stat}
+                              <svg viewBox={stat.view} aria-hidden="true"><path d={stat.d} fill="currentColor" /></svg>
+                            {:else if dyn}
+                              <svg viewBox={dyn.view} aria-hidden="true"><path d={dyn.d} fill="currentColor" /></svg>
+                            {:else}
+                              <span class="dash">—</span>
+                            {/if}
+                          </div>
+                          <span class="variant-face">{t(face.label)}</span>
+                          {#if stat?.note}<span class="variant-note" lang="ja">{stat.note}</span>{/if}
+                        </div>
                       {/each}
-                    </ul>
+                      {#each refs as ref (ref.label + ref.note)}
+                        <div class="variant" role="listitem">
+                          <div class="variant-glyph">
+                            {#if ref.kind === 'chain'}
+                              <svg viewBox={ref.view} aria-hidden="true"><path d={ref.d} fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            {:else}
+                              <svg viewBox={ref.view} aria-hidden="true"><path d={ref.d} fill="currentColor" /></svg>
+                            {/if}
+                          </div>
+                          <span class="variant-face">{ref.label}</span>
+                          <span class="variant-note" lang="ja">{ref.note}</span>
+                        </div>
+                      {/each}
+                    </div>
+                    {#if posCuts.length}
+                      <div class="pos-cuts" role="list">
+                        {#each posCuts as item (`${item.style}:${item.place}:${item.host}`)}
+                          <div class="pos-cut" role="listitem" title={`${t(`app.font.${item.style}`)} · ${item.place} · ${item.host}`}>
+                            <svg viewBox={item.svg.view} aria-hidden="true"><path d={item.svg.d} fill="currentColor" /></svg>
+                            <span class="pos-meta"><span class="tag">{t(`app.font.${item.style}`)}</span><span class="tag">{item.place}</span><span lang="ja">{item.host}</span></span>
+                          </div>
+                        {/each}
+                      </div>
+                    {/if}
+                    {#if row.derived.length}
+                      <ul class="derived">
+                        {#each row.derived as one (one.char)}
+                          <li>
+                            <span class="char" lang="ja">{one.char}</span>
+                            <ul class="spellings">
+                              {#each one.spellings as spelling (spelling.in + spelling.text)}
+                                <li>
+                                  <span class="tag" data-source={spelling.in} data-derived={spelling.attested ? undefined : ''} title={spelling.attested ? undefined : `${t('appendix.derivedFrom')} ${spelling.of ?? ''}`}>{t(`appendix.source.${spelling.in}`)}</span>
+                                  {@render written(spelling.text, row.id)}
+                                  {#if !spelling.attested && spelling.status}{@render mark(spelling.status, false)}{/if}
+                                </li>
+                              {/each}
+                            </ul>
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
                   </td>
                 </tr>
               {/if}
@@ -460,6 +624,18 @@
   tbody tr:last-child td{border-bottom:0}
   tr.yours{background:color-mix(in srgb,var(--ui-color-accent-soft) 45%,transparent)}
   .glyph{color:var(--ui-color-ink)}
+  .glyph-btn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:3px;border:1px solid transparent;border-radius:var(--ui-radius-md);background:none;color:inherit;cursor:pointer}
+  .glyph-btn:hover,.glyph-btn[aria-expanded="true"]{border-color:var(--ui-color-border);background:var(--ui-color-surface-sunken)}
+  .variants{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .variant{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:86px;padding:8px 8px 6px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface)}
+  .variant-glyph{width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:var(--ui-color-ink)}
+  .variant-glyph svg{width:44px;height:44px}
+  .variant-face{font-size:11px;font-weight:600;color:var(--ui-color-ink-soft);white-space:nowrap}
+  .variant-note{font-size:10px;color:var(--ui-color-ink-muted);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pos-cuts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pos-cut{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 5px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface)}
+  .pos-cut svg{width:28px;height:28px;flex:none;color:var(--ui-color-ink)}
+  .pos-meta{display:inline-flex;align-items:center;gap:4px;font-size:12px}
   .drawn{display:block;font-size:34px;line-height:1}
   svg.drawn{width:34px;height:34px}
   .dash{color:var(--ui-color-ink-muted)}

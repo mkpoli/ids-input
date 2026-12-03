@@ -1,6 +1,6 @@
 # Font comparison data
 
-The page draws each record in the five composer exports. These files hold what it draws.
+The page draws each record in the six composer exports. These files hold what it draws.
 
 - `qianziwen.json` — 周興嗣's 千字文, the 1,000 characters of the poem in order, from
   [Wikisource](https://zh.wikisource.org/wiki/千字文) (public domain). Variant readings use the

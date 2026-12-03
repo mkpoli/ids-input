@@ -49,6 +49,8 @@ const ENGINE_OUTLINES = [
   ...['tangut', 'bopomofo', 'new-korean', 'small-seal', 'shuishu', 'jurchen', 'palette'].map(name => `sources/${name}/outlines.json.gz`),
   // The Sans cuts of the numbered components, which the palette lays over its own outlines.
   'numbered-sans-outlines.json.gz',
+  // Custom component cuts and positional host libraries across Sans and Serif.
+  'custom-forms.json.gz',
   ...readdirSync(join(ENGINE_DATA, 'unicode/outlines')).map(file => `unicode/outlines/${file}`),
 ]
 const ENGINE_MODULE = '\0ids-engine-outlines'

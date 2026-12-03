@@ -878,7 +878,7 @@
   "baishi.heading.drafts": "Các bản nháp trước đó",
   "baishi.drafts.variants": "D1 gọi các định danh này là định danh vùng.",
   "fontCompare.title": "So sánh phông chữ",
-  "fontCompare.lead": "Mỗi chữ và mô tả được vẽ cạnh nhau bằng năm phông.",
+  "fontCompare.lead": "Mỗi chữ và mô tả được vẽ cạnh nhau bằng sáu phông.",
   "fontCompare.setLabel": "Bộ",
   "fontCompare.row": "Chữ",
   "fontCompare.count": "{shown} trên {total}",

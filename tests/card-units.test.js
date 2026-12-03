@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import { cardSvg } from '../worker/card.js'
-import { cardParts, characterFor, firstDrawn, namedFor, unitsFor } from '../worker/render.js'
+import { cardParts, characterFor, firstDrawn, namedFor, unitsFor, waysToDraw } from '../worker/render.js'
 
 const env = { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }
 const drawing = { d: 'M0 0L100 0L100 100Z' }
@@ -47,5 +49,19 @@ describe('the ways a card may draw a sequence', () => {
     expect(asked).toEqual(['formed', 'plain'])
     expect(await firstDrawn(['plain', 'never asked'], draw)).toBe('drawing')
     await expect(firstDrawn(['formed', 'other'], draw)).rejects.toThrow('no outline for other')
+  })
+  it('rewrites custom components and their subtractions to what draws them', async () => {
+    expect(await waysToDraw(env, '㇯雋隹')).toEqual([{ sequence: '㇯雋隹', forms: false }])
+    const bytes = readFileSync(join(import.meta.dirname, '../data/custom-components.json.gz'))
+    const withCustom = {
+      ASSETS: {
+        fetch: async url => String(url).endsWith('/og/data/custom-components.json.gz')
+          ? new Response(bytes, { headers: { 'content-type': 'application/gzip' } })
+          : new Response(null, { status: 404 }),
+      },
+    }
+    for (const seq of ['㇯雋隹', '{33}', '&CDP-8DDF;', '&X-00033;']) {
+      expect(await waysToDraw(withCustom, seq)).toEqual([{ sequence: '\uF2C1', forms: false }])
+    }
   })
 })
