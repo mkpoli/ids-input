@@ -159,22 +159,37 @@
     }
     return /** @type {ReturnType<typeof createIconDrawings>} */ (faceDrawers.get(style))
   }
-  /** Cached async drawings for expanded rows, keyed by `${face}\0${sequence}`. @type {SvelteMap<string, { d: string, view: string } | null>} */
+  /** Cached async drawings for expanded rows, keyed by `${face}\0${row.id}`. @type {SvelteMap<string, { d: string, view: string, note?: string } | null>} */
   const faceDrawn = new SvelteMap()
-  /** @param {Row} row */
-  function fallbackSequenceOf(row) {
-    const text = custom ? custom.drawable(row.shown) : row.shown
-    const read = parse(text, { open: true })
-    if (!read.problem && read.tree !== null && !customsOf(read.tree).length) return { sequence: text, remainder: false }
+  /**
+   * Ordered fallback sequences for a face that has no static cut:
+   * 1. A single-character / PUA drawing from `custom.drawable`.
+   * 2. Real host subtractions (`row.subtractions`), tried in order until one cuts cleanly without `㇯` approximation.
+   * 3. A multi-operator synthetic `custom.drawable` only when the form has no subtraction recipes.
+   * @param {Row} row
+   * @returns {{ sequence: string, remainder: boolean, note?: string }[]}
+   */
+  function fallbackSequencesOf(row) {
+    /** @type {{ sequence: string, remainder: boolean, note?: string }[]} */
+    const singles = []
+    /** @type {{ sequence: string, remainder: boolean, note?: string }[]} */
+    const synthetic = []
+    const seen = new Set()
+    const collect = (/** @type {string} */ candidate) => {
+      if (!candidate || seen.has(candidate)) return
+      const parsed = parse(candidate, { open: true })
+      if (parsed.problem || parsed.tree === null || customsOf(parsed.tree).length) return
+      seen.add(candidate)
+      if ([...candidate].length === 1) singles.push({ sequence: candidate, remainder: false })
+      else synthetic.push({ sequence: candidate, remainder: false })
+    }
+    collect(custom ? custom.drawable(row.shown) : row.shown)
     if (custom) {
       const byId = custom.drawable(`&${row.id};`)
-      if (byId !== `&${row.id};`) {
-        const parsed = parse(byId, { open: true })
-        if (!parsed.problem && parsed.tree !== null && !customsOf(parsed.tree).length) return { sequence: byId, remainder: false }
-      }
+      if (byId !== `&${row.id};`) collect(byId)
     }
-    if (row.subtractions.length) return { sequence: row.subtractions[0], remainder: true }
-    return null
+    const subtractions = row.subtractions.map(sequence => ({ sequence, remainder: true, note: sequence }))
+    return [...singles, ...subtractions, ...(subtractions.length ? [] : synthetic)]
   }
   /**
    * Static (instant) outline for `row` in `face`, from `custom-forms.json.gz` or bundled component forms.
@@ -217,26 +232,33 @@
     }
     return refs
   }
-  // When a row is opened, draw any face that has no static cut from its fallback sequence.
+  // When a row is opened, draw any face that has no static cut by trying its fallback sequences in order.
   $effect(() => {
     const id = opened
     if (!id) return
     const row = rows.find(item => item.id === id)
     if (!row) return
-    const fallback = fallbackSequenceOf(row)
-    if (!fallback) return
+    const candidates = fallbackSequencesOf(row)
+    if (!candidates.length) return
     for (const face of FACES) {
       if (staticFaceOf(row, face.key)) continue
-      const key = `${face.key}\0${fallback.sequence}`
+      const key = `${face.key}\0${row.id}`
       if (faceDrawn.has(key)) continue
       untrack(() => {
         faceDrawn.set(key, null)
-        faceDrawer(face.key)(fallback.sequence).then(drawn => {
-          if (!drawn?.d) return
-          if (fallback.remainder && drawn.approximate?.includes('㇯')) return
-          const view = fallback.remainder && drawn.parts?.length ? viewOf(drawn.parts) : '0 0 1000 1000'
-          faceDrawn.set(key, { d: drawn.d, view })
-        }, () => {})
+        ;(async () => {
+          const draw = faceDrawer(face.key)
+          for (const candidate of candidates) {
+            try {
+              const drawn = await draw(candidate.sequence)
+              if (!drawn?.d) continue
+              if (candidate.remainder && drawn.approximate?.includes('㇯')) continue
+              const view = candidate.remainder && drawn.parts?.length ? viewOf(drawn.parts) : '0 0 1000 1000'
+              faceDrawn.set(key, { d: drawn.d, view, note: candidate.note })
+              return
+            } catch {}
+          }
+        })()
       })
     }
   })
@@ -483,7 +505,6 @@
                 </td>
               </tr>
               {#if opened === row.id}
-                {@const fallback = fallbackSequenceOf(row)}
                 {@const refs = referenceVariantsOf(row)}
                 {@const posCuts = positionalCutsOf([`&${row.id};`, ...row.names.map(n => n.text)], cutForms)}
                 <tr class="detail">
@@ -491,7 +512,7 @@
                     <div class="variants" role="list">
                       {#each FACES as face (face.key)}
                         {@const stat = staticFaceOf(row, face.key)}
-                        {@const dyn = !stat && fallback ? faceDrawn.get(`${face.key}\0${fallback.sequence}`) : null}
+                        {@const dyn = !stat ? faceDrawn.get(`${face.key}\0${row.id}`) : null}
                         <div class="variant" role="listitem">
                           <div class="variant-glyph">
                             {#if stat}
@@ -503,7 +524,7 @@
                             {/if}
                           </div>
                           <span class="variant-face">{t(face.label)}</span>
-                          {#if stat?.note}<span class="variant-note" lang="ja">{stat.note}</span>{/if}
+                          {#if stat?.note || dyn?.note}<span class="variant-note" lang="ja">{stat?.note ?? dyn?.note}</span>{/if}
                         </div>
                       {/each}
                       {#each refs as ref (ref.label + ref.note)}
