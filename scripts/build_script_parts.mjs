@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { parse, leaves, isLetter } from '../src/core/ids.js'
+import { parse, leaves, isCustom, isLetter, isNewKorean, isShuishu } from '../src/core/ids.js'
 import { paletteRows } from '../src/adapter/babelstone.js'
 import { isOtherScript } from '../src/core/scripts.js'
 import { UNICODE_VERSION } from '../src/core/unicode.js'
@@ -30,10 +30,13 @@ for (const line of inputs[0].split('\n')) {
 ranges.sort((a, b) => a[0] - b[0])
 writeFileSync(new URL('../data/script-ranges.json', import.meta.url), JSON.stringify(ranges) + '\n')
 function script(char) {
+  if (isCustom(char)) return 'han'
   const cp = char.codePointAt(0)
   if (cp >= 0x3d000 && cp <= 0x3fc3f) return 'seal'
+  if (isShuishu(char)) return 'shuishu'
   if (cp >= 0x31c0 && cp <= 0x31ef) return 'strokes'
   if (cp >= 0x30 && cp <= 0x39) return 'latin'
+  if (isNewKorean(char)) return 'hangul'
   let lo = 0, hi = ranges.length - 1
   while (lo <= hi) { const mid = (lo + hi) >> 1, [first, last, name] = ranges[mid]; if (cp < first) hi = mid - 1; else if (cp > last) lo = mid + 1; else return ({ Hani: 'han', Latn: 'latin', Cyrl: 'cyrillic', Hang: 'hangul', Bopo: 'bopomofo', Tang: 'tangut', Jurc: 'jurchen', Zyyy: null, Zinh: null })[name] ?? (name === 'Zyyy' || name === 'Zinh' ? null : name) }
   return null
