@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,10 +56,15 @@ const ENGINE_OUTLINES = [
 ]
 const ENGINE_MODULE = '\0ids-engine-outlines'
 function engineOutlines() {
-  let done = false, base = '/'
+  let done = false, base = '/', isBuild = false
+  /** @type {Record<string, string>} */
+  let mapped = {}
   return {
     name: 'engine-outlines',
-    configResolved(config) { base = config.base.endsWith('/') ? config.base : `${config.base}/` },
+    configResolved(config) {
+      base = config.base.endsWith('/') ? config.base : `${config.base}/`
+      isBuild = config.command === 'build'
+    },
     resolveId: id => id === 'ids-engine-outlines' ? ENGINE_MODULE : null,
     // The files are read from the package, which stands outside this checkout's root.
     configureServer(server) { server.middlewares.use((request, response, next) => {
@@ -71,13 +77,24 @@ function engineOutlines() {
     }) },
     load(id) {
       if (id !== ENGINE_MODULE) return null
-      // Emitted once, whatever asks for the module and however often it is loaded.
+      // Emitted once with content-hashed filenames on build, since `/assets/*` is served
+      // `immutable` for a year by Cloudflare and unhashed files stay stale in returning browsers.
       if (!done) {
         done = true
-        for (const path of ENGINE_OUTLINES) this.emitFile({ type: 'asset', fileName: `assets/${path}`, source: readFileSync(join(ENGINE_DATA, path)) })
+        mapped = {}
+        for (const path of ENGINE_OUTLINES) {
+          if (isBuild) {
+            const source = readFileSync(join(ENGINE_DATA, path))
+            const hash = createHash('sha256').update(source).digest('hex').slice(0, 8)
+            const outPath = path.replace(/(\.json\.gz)$/, `.${hash}$1`)
+            this.emitFile({ type: 'asset', fileName: `assets/${outPath}`, source })
+            mapped[path] = `${base}assets/${outPath}`
+          } else {
+            mapped[path] = `${base}assets/${path}`
+          }
+        }
       }
-      // The page's own address, so a page served under a path finds them too.
-      return `export default ${JSON.stringify(Object.fromEntries(ENGINE_OUTLINES.map(path => [path, `${base}assets/${path}`])))}`
+      return `export default ${JSON.stringify(mapped)}`
     },
   }
 }
