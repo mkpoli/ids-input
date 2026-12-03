@@ -7,6 +7,7 @@ import { expandNumberedComponents, parseIdsTable, readNumberedComponents } from 
 import { onlyTangut } from '@han-compose/composer/tangut'
 import { size } from '@han-compose/composer'
 import { LONGEST, OPERATORS, customKind, parse, leaves } from '../src/core/index.js'
+import { fromSequence, readDocument, toSequence, writeDocument } from '../src/document/index.js'
 
 const shipped = parseIdsTable(gunzipSync(readFileSync(new URL('../data/babelstone-ids.tsv.gz', import.meta.url))).toString('utf8'))
 const components = readNumberedComponents(readFileSync(new URL('../data/ids-components.tsv', import.meta.url), 'utf8'))
@@ -196,6 +197,11 @@ describe('the demo examples', () => {
     expect(EXAMPLES.find(example => example.sequence === '⿰甫舎')).toEqual({
       sequence: '⿰甫舎', refs: [sourceNumber('x-mkpoli-u820e')], char: '舗', parts: '甫舎',
     })
+  })
+  it('round-trips the UTC-03577 stroke-chain example through the document model', () => {
+    const doc = fromSequence('#(-丿𠃍乙)')
+    expect(toSequence(doc.root)).toBe('#(-丿𠃍乙)')
+    expect(toSequence(readDocument(writeDocument(doc)).root)).toBe('#(-丿𠃍乙)')
   })
   it('keeps the created characters with their source', () => {
     const group = EXAMPLE_GROUPS.find(group => group.key === 'created')
