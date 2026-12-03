@@ -24,6 +24,9 @@ export const EXAMPLE_GROUPS = [
     { sequence: '⿻大㸚', char: '爽' },
     { sequence: '㇯豕㇒', char: '𧰧' },
     { sequence: '⿰光㇯軍車', refs: [79], char: '' },
+    // UTC-03577 (L2/24-276 item 7, FutureWS): simplified variant of 風 (kJapanese かぜ),
+    // proposed with IDS ⿰厂𠃉 and written here as a continuous stroke chain.
+    { sequence: '#(-丿𠃍乙)', refs: [80, 42], char: '', abbreviates: '風', reading: 'かぜ' },
     { sequence: '⿱成龙', refs: [5], char: '' },
     { sequence: '⿰氵恩', refs: [6], char: '𰜩' },
     { sequence: '⿰要勿', refs: [7], char: '覅' },

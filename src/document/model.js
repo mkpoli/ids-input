@@ -6,7 +6,7 @@
 // are separate; nothing here reaches into the current canvas-space Drawing or the positional core
 // tree beyond the IDS projection boundary.
 import { hangulClusterAt } from '@han-compose/composer/hangul'
-import { LONGEST, arity, isComponent, isMark, isModifier, isSelector, parse, splitMarks } from '../core/ids.js'
+import { LONGEST, arity, isComponent, isCustom, isMark, isModifier, isSelector, parse, splitMarks } from '../core/ids.js'
 import { validateFill } from './fill.js'
 import { inspectJson } from './json.js'
 
@@ -311,13 +311,16 @@ function validateNode(value, path, depth, ids, issues, end = true) {
       let { base, marks } = splitMarks(value.char)
       // Text that is not a valid mark run is read as a component followed by a bad selector, as before.
       if (marks && ![...marks].every(isMark)) { base = value.char; marks = '' }
-      const chars = [.../** @type {string} */ (base)]
+      const text = /** @type {string} */ (base)
+      const chars = [...text]
       const cluster = chars.length ? hangulClusterAt(chars, 0) : null
       const run = Boolean(cluster && cluster.end === chars.length)
-      if (run) {
+      if (isCustom(text)) {
+        // Numbered component ({53}), CHISE entity (&CDP-8BD0;) or stroke chain (#(-丿𠃍乙)).
+      } else if (run) {
         if (!isComponent(chars[0])) issues.push({ path: `${path}/char`, message: 'not a component' })
       } else if (chars.length < 1 || chars.length > 2) {
-        issues.push({ path: `${path}/char`, message: 'a component is one character, at most one selector, or a Hangul jamo run' })
+        issues.push({ path: `${path}/char`, message: 'a component is one character, at most one selector, a custom component, or a Hangul jamo run' })
       } else {
         if (!isComponent(chars[0])) issues.push({ path: `${path}/char`, message: 'not a component' })
         if (chars[1] !== undefined && !isSelector(chars[1])) issues.push({ path: `${path}/char`, message: 'not a variation selector' })
