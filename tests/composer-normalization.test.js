@@ -37,7 +37,7 @@ it('shares outer metrics and donor keys across a contracted component spelling',
     expect(c.renderKey(expanded)).toBe('吋')
     expect(c.ink(expanded)).toBe(c.ink('吋'))
     expect(c.outlines(expanded)).toBe(c.outlines('吋'))
-    expect(c.alternatives(expanded, 'B')[0]).toBe('吋')
+    expect(c.alternatives(expanded, 'B')).toEqual(['⿰口寸', '吋'])
     expect(c.middleWhole(expanded)).toBe(c.middleWhole('吋'))
     expect(keyOf(expanded)).toBe(original)
     const a = c.compose('⿱木⿰口寸').find(part => part.origin === 'glyph 木')
@@ -139,12 +139,12 @@ it('draws 王 in its combining form before a single right operand', () => {
   expect(c.learned('⿰', ['王', '木'], null)[0].origin).toBe('glyph 𤣩')
 })
 
-it('uses the same preferred donor keys when only a source-spelling host exists', () => {
+it('tries the spelled-out key before the contracted character while keeping hasHosts canonical', () => {
   const c = new Composer({ manifest: { constants, spelled: [], files: { hosts: { bytes: 1, places: ['B\t⿰口寸'] } } }, layout,
     rec: key => records[key] ?? null, hosts: () => [], places: () => [] })
   const expanded = c.parse('⿰口寸')
-  expect(c.alternatives(expanded, 'B')).toEqual(c.alternatives('吋', 'B'))
-  expect(c.alternatives(expanded, 'B')).toEqual(['吋'])
+  expect(c.alternatives(expanded, 'B')).toEqual(['⿰口寸', '吋'])
+  expect(c.alternatives('吋', 'B')).toEqual(['吋'])
   expect(c.hasHosts('⿱', ['木', expanded])).toBe(false)
   expect(c.hasHosts('⿱', ['木', '吋'])).toBe(false)
 })
