@@ -24,6 +24,7 @@
       swaps, splits, merges,
       merged: extra.filter(option => option.operation === 'merge'),
       split: extra.filter(option => option.operation === 'expand'),
+      layout: extra.filter(option => option.operation === 'layout'),
       both: extra.filter(option => option.operation === 'both'),
     }
   }
@@ -32,7 +33,7 @@
    * @param {import('./editor.svelte.js').Editor} editor @param {number} [unifiable] how many UCV entries offer a form */
   export function hasAlternatives(editor, unifiable = 0) {
     const groups = alternativeGroups(editor), search = editor.alternatives
-    return variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies).length > 0 || Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.both.length > 0
+    return variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies).length > 0 || Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
       || search.truncated || search.failed
   }
 </script>
@@ -148,6 +149,16 @@
             onclick={() => choose(() => editor.take(sequence))}>{sequence}</button>
         {/each}
         {#each groups.split as option (option.text)}
+          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  {#if groups.layout.length}
+    <div class="ids-option-group" role="group" aria-labelledby={`${uid}-layout`}>
+      <span class="ids-option-label" id={`${uid}-layout`}>{t('ids.alternatives.layout')}</span>
+      <div class="ids-option-items">
+        {#each groups.layout as option (option.text)}
           <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
         {/each}
       </div>

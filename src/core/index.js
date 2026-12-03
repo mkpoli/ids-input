@@ -17,6 +17,7 @@ export { equivalences, searchShape, substituteSequences, SHAPE_COMPONENTS, SUBST
 export * from './subtraction.js'
 export * from './replacement.js'
 export { recursiveAlternatives } from './recursive-alternatives.js'
+export { buildLayoutRuleSet, DEFAULT_LAYOUT_RULES, LAYOUT_ALTERNATIONS, layoutAlternations, parseLayoutRules } from './layout-alternations.js'
 export * from './replacement-expression.js'
 export { sequenceOfPath } from './address.js'
 export * from './names.js'

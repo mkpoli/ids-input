@@ -1,11 +1,12 @@
 // @ts-check
 import { decomposable, lookupChar } from './decompose.js'
 import { isNode, partAt, parse, paths, replaceAt, splitMarks, withMarks, write } from './ids.js'
+import { DEFAULT_LAYOUT_RULES, layoutAlternations } from './layout-alternations.js'
 import { subtractionIndex, subtractionRemainders } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Part */
 /** @typedef {'results' | 'states' | 'depth' | 'work' | 'lookups' | 'lookup'} AlternativeCut */
-/** @typedef {'expand' | 'merge' | 'both'} AlternativeOperation */
+/** @typedef {'expand' | 'merge' | 'layout' | 'both'} AlternativeOperation */
 /** @typedef {{ type: 'alternative', tree: Part, operation: AlternativeOperation } | { type: 'truncated', reasons: AlternativeCut[] }} AlternativeEvent */
 
 /** @param {Part} part @returns {unknown} */
@@ -70,10 +71,10 @@ async function lookup(start, signal, timeoutMs) {
  * so it gets `firstLookupTimeoutMs` (at least `lookupTimeoutMs`); later calls get `lookupTimeoutMs`.
  * @param {Part} part
  * @param {Pick<import('../adapter/types.js').IdsAdapter, 'structure' | 'encoded'>} adapter
- * @param {{ maxResults?: number, maxStates?: number, maxDepth?: number, maxWork?: number, maxLookups?: number, lookupTimeoutMs?: number, firstLookupTimeoutMs?: number, signal?: AbortSignal }} [options]
+ * @param {{ maxResults?: number, maxStates?: number, maxDepth?: number, maxWork?: number, maxLookups?: number, lookupTimeoutMs?: number, firstLookupTimeoutMs?: number, layoutRules?: ReadonlySet<string> | null, signal?: AbortSignal }} [options]
  * @returns {AsyncGenerator<AlternativeEvent, void, unknown>}
  */
-export async function* recursiveAlternatives(part, adapter, { maxResults = 128, maxStates = 512, maxDepth = 4, maxWork = 8192, maxLookups = 64, lookupTimeoutMs = 5000, firstLookupTimeoutMs = 60000, signal } = {}) {
+export async function* recursiveAlternatives(part, adapter, { maxResults = 128, maxStates = 512, maxDepth = 4, maxWork = 8192, maxLookups = 64, lookupTimeoutMs = 5000, firstLookupTimeoutMs = 60000, layoutRules = DEFAULT_LAYOUT_RULES, signal } = {}) {
   for (const [name, value, minimum] of /** @type {[string, number, number][]} */ ([['maxResults', maxResults, 0], ['maxStates', maxStates, 1], ['maxDepth', maxDepth, 0], ['maxWork', maxWork, 1], ['maxLookups', maxLookups, 0]])) {
     if (!Number.isSafeInteger(value) || value < minimum) throw new RangeError(`${name} must be an integer >= ${minimum}`)
   }
@@ -89,8 +90,8 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
     called.add(method)
     return Math.max(lookupTimeoutMs, firstLookupTimeoutMs)
   }
-  /** @type {{ tree: Part, depth: number, expand: boolean, merge: boolean }[]} */
-  const queue = [{ tree: part, depth: 0, expand: false, merge: false }]
+  /** @type {{ tree: Part, depth: number, expand: boolean, merge: boolean, layout: boolean }[]} */
+  const queue = [{ tree: part, depth: 0, expand: false, merge: false, layout: false }]
   const seen = new Set([write(part)])
   /** @type {Map<string, Promise<import('./decompose.js').Sequence[]>>} */
   const structures = new Map()
@@ -153,7 +154,7 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
     return found
   }
   outer: for (let i = 0; i < queue.length; i++) {
-    const { tree, depth, expand: expanded, merge: merged } = queue[i]
+    const { tree, depth, expand: expanded, merge: merged, layout: laidOut } = queue[i]
     for (const path of paths(tree).sort((a, b) => b.length - a.length)) {
       signal?.throwIfAborted()
       if (++work > maxWork) { cuts.add('work'); break outer }
@@ -268,10 +269,32 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
         if (results >= maxResults) { cuts.add('results'); break outer }
         if (queue.length >= maxStates) { cuts.add('states'); break outer }
         const expand = expanded || step === 'expand', merge = merged || step === 'merge' || step === 'normalize'
+        const layout = laidOut
         seen.add(text)
-        queue.push({ tree: next, depth: depth + 1, expand, merge })
+        queue.push({ tree: next, depth: depth + 1, expand, merge, layout })
         results++
-        yield { type: 'alternative', tree: next, operation: expand && merge ? 'both' : expand ? 'expand' : 'merge' }
+        const operation = (expand && merge) || (layout && (expand || merge)) ? 'both' : layout ? 'layout' : expand ? 'expand' : 'merge'
+        yield { type: 'alternative', tree: next, operation }
+      }
+      if (isNode(current) && layoutRules && layoutRules.size > 0) {
+        for (const rewritten of layoutAlternations(current, layoutRules)) {
+          signal?.throwIfAborted()
+          if (++work > maxWork) { cuts.add('work'); break outer }
+          const next = replaceAt(tree, path, rewritten)
+          const text = write(next)
+          if (seen.has(text)) continue
+          const roundTrip = parse(text, { open: true })
+          if (roundTrip.problem || JSON.stringify(identity(roundTrip.tree)) !== JSON.stringify(identity(next))) continue
+          if (depth >= maxDepth) { cuts.add('depth'); continue }
+          if (results >= maxResults) { cuts.add('results'); break outer }
+          if (queue.length >= maxStates) { cuts.add('states'); break outer }
+          const expand = expanded, merge = merged, layout = true
+          seen.add(text)
+          queue.push({ tree: next, depth: depth + 1, expand, merge, layout })
+          results++
+          const operation = expand || merge ? 'both' : 'layout'
+          yield { type: 'alternative', tree: next, operation }
+        }
       }
     }
   }
