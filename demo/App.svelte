@@ -65,6 +65,7 @@
   import Toast from './ui/Toast.svelte'
   import ColumnSplitter from './ui/ColumnSplitter.svelte'
   import ComponentLookup from './ui/ComponentLookup.svelte'
+  import GlyphImageReader from './ui/GlyphImageReader.svelte'
 
   /** The BabelStone numbers' CHISE equivalents, for the palette's hover text. @type {Map<string, string[]>} */
   let equivalents = $state(new Map())
@@ -1547,6 +1548,16 @@
     { separator: /** @type {const} */ (true) },
     { label: t('app.prefs.title'), icon: 'settings', shortcut: shortcut('mod+,'), run: () => prefsOpen = true },
   ])
+  let imageReaderOpen = $state(false)
+  /** @type {{ loadFile: (file: File) => Promise<void> } | null} */
+  let imageReader = $state(null)
+  /** Open the inline glyph image reader inside From and load a dropped or pasted image. @param {File} file */
+  function readFromImage(file) {
+    dropping = false
+    imageReaderOpen = true
+    tick().then(() => { void imageReader?.loadFile(file) })
+  }
+
   /** @param {import('./lib/theme.js').Theme} next */
   const setTheme = next => { theme = next; applyTheme(next) }
 </script>
@@ -1654,7 +1665,23 @@
           {:else if editor.pending}<p class="status" role="status">{wholeComponentLookup ? t('ids.search.emptyHint') : editor.pending}</p>{/if}
         </div>
         <div class="block"><IdsOperators {editor} {keyHints} /></div>
-        <div class="block grow"><IdsPicker {editor} pickers={['parts', 'templates', 'from', 'find']} bind:fromText={fromText_} title={false} {equivalents} /></div>
+        <div class="block grow">
+          <IdsPicker {editor} pickers={['parts', 'templates', 'from', 'find']} bind:fromText={fromText_} title={false} {equivalents} onfromimage={readFromImage}>
+            {#snippet fromAction()}
+              <button type="button" class="ui-button from-image-toggle" data-size="icon" disabled={editor.disabled} aria-pressed={imageReaderOpen}
+                title={t('app.fromImage.toggle')} aria-label={t('app.fromImage.toggle')}
+                onclick={() => { imageReaderOpen = !imageReaderOpen }}>
+                <Icon name="image" size={18} />
+              </button>
+            {/snippet}
+            {#snippet fromBeforeTree()}
+              {#if imageReaderOpen}
+                <GlyphImageReader bind:this={imageReader} disabled={editor.disabled} {t}
+                  onread={ids => { fromText_ = ids }} onclose={() => { imageReaderOpen = false }} />
+              {/if}
+            {/snippet}
+          </IdsPicker>
+        </div>
       </section>
 
       <div class="column-gap input-gap">
@@ -2097,6 +2124,7 @@
     .work :global(.ids-preview){touch-action:pan-y}
     .output.adjusting :global(.ids-preview){touch-action:none}
   }
+  .from-image-toggle{flex:none;inline-size:36px;min-block-size:36px}
   .drop-overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ui-color-canvas) 72%,transparent);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .12s ease;z-index:100}
   .drop-overlay.show{opacity:1}
   .drop-overlay p{margin:0;padding:24px 32px;border:2px dashed var(--ui-color-accent);border-radius:var(--ui-radius-3xl);background:var(--ui-color-surface);color:var(--ui-color-ink);font-size:15px;font-weight:600;box-shadow:var(--ui-shadow-2)}

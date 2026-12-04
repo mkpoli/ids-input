@@ -99,6 +99,56 @@ function engineOutlines() {
   }
 }
 
+const HAN2IDS_FILES = new Set(['itos.json', 'encoder-int8.onnx', 'decoder-int8.onnx'])
+function han2idsModels() {
+  const candidates = [
+    process.env.HAN2IDS_MODELS_DIR,
+    fileURLToPath(new URL('../../han2ids/demo/static/models/', import.meta.url)),
+    fileURLToPath(new URL('../../han2ids/build/onnx/', import.meta.url)),
+    fileURLToPath(new URL('../../../han2ids/demo/static/models/', import.meta.url)),
+    fileURLToPath(new URL('../../../han2ids/build/onnx/', import.meta.url)),
+  ].filter(Boolean)
+
+  /** @param {import('vite').Connect.Server} middlewares */
+  const attach = middlewares => {
+    middlewares.use('/ocr/models', async (request, response, next) => {
+      const name = decodeURIComponent((request.url ?? '').split('?')[0].replace(/^\//, ''))
+      if (!HAN2IDS_FILES.has(name)) return next()
+      for (const dir of candidates) {
+        const file = join(/** @type {string} */ (dir), name)
+        if (existsSync(file) && statSync(file).isFile()) {
+          const data = readFileSync(file)
+          response.setHeader('Content-Type', name.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/octet-stream')
+          response.setHeader('Content-Length', String(data.byteLength))
+          response.end(data)
+          return
+        }
+      }
+      try {
+        const upstream = await fetch(`https://ids.mkpo.li/ocr/models/${name}`)
+        if (!upstream.ok) {
+          response.statusCode = upstream.status
+          response.end()
+          return
+        }
+        const data = Buffer.from(await upstream.arrayBuffer())
+        response.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream')
+        response.setHeader('Content-Length', String(data.byteLength))
+        response.end(data)
+      } catch {
+        response.statusCode = 502
+        response.end()
+      }
+    })
+  }
+
+  return {
+    name: 'han2ids-models',
+    configureServer(server) { attach(server.middlewares) },
+    configurePreviewServer(server) { attach(server.middlewares) },
+  }
+}
+
 function ortAssets() {
   return {
     name: 'ort-assets',
@@ -207,7 +257,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(VERSION),
     __BUILD_COMMIT__: JSON.stringify(process.env.GITHUB_SHA || process.env.VITE_BUILD_COMMIT || 'dev'),
   },
-  plugins: [lazyFallbackFont(), svelte(), ortAssets(), engineOutlines(), openData(), strokeEntries()],
+  plugins: [lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
   resolve: { alias: { 'onnxruntime-web/wasm': ORT_ALIAS } },
   // The drawing engine starts its Worker from `new URL('./worker.js', import.meta.url)`, which Vite
   // resolves from source; pre-bundled, that URL points nowhere.
