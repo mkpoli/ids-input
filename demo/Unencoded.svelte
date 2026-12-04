@@ -19,12 +19,9 @@
   import formsCsvUrl from '@han-compose/composer/data/custom-forms.csv?url'
   import ledgerUrl from '../data/custom-ids.tsv?url'
   import Menu from './ui/Menu.svelte'
-  import { addCutForms, componentDrawing } from '@han-compose/composer/component-forms'
   import { SvelteMap, SvelteSet } from 'svelte/reactivity'
   import { chainPath } from '../src/core/chain-shape.js'
   import engineOutlines from 'ids-engine-outlines'
-  import { composerPreview } from '@han-compose/composer'
-  import IdsPartIcon from '../src/svelte/IdsPartIcon.svelte'
   import { createCustomComponents, customsOf, parse, readForms } from '../src/core/index.js'
   import { STROKE_KEYS } from '../src/core/stroke-order.js'
   import { loadCharacterStrokeOrders, loadStrokeOrders, loadStrokeRecords } from '../src/svelte/strokes.js'
@@ -54,8 +51,11 @@
    * @type {{ names: Record<string, string>, outlines: Record<string, string> } | null} */
   let outlines = $state.raw(null)
   /** Cut forms and positional host cuts across Sans and Serif (`custom-forms.json.gz`).
-   * @type {{ forms?: Record<string, Record<string, { g: any[][][], from?: string, face?: string }>>, hosts?: Record<string, Record<string, Record<string, any[]>>> } | null} */
+   * @type {{ forms?: Record<string, Record<string, { g: any[][][], from?: string, face?: string }>>, hosts?: Record<string, Record<string, Record<string, any[]>>>, aliases?: Record<string, string> } | null} */
   let cutForms = $state.raw(null)
+  let outlinesSettled = $state(false)
+  let cutsSettled = $state(false)
+  const assetsReady = $derived(outlinesSettled && cutsSettled)
   /** Component-form folding table so variant forms (e.g. 水 / 氵 / ⺡) match alike. */
   const forms = readForms(formsRaw)
   /** @typedef {import('../src/svelte/strokes.js').StrokeRecord} StrokeRecord */
@@ -102,12 +102,30 @@
       : new TextDecoder().decode(bytes)
     return JSON.parse(text)
   }
+  /** Lazy-loaded bundled component-forms fallback and PartIcon component, kept off the initial bundle. */
+  /** @type {typeof import('@han-compose/composer/component-forms').componentDrawing | null} */
+  let bundledDrawing = $state.raw(null)
+  /** @type {typeof import('../src/svelte/IdsPartIcon.svelte').default | null} */
+  let PartIcon = $state.raw(null)
+  let composerExtrasStarted = false
+  function loadComposerExtras() {
+    if (composerExtrasStarted) return
+    composerExtrasStarted = true
+    import('@han-compose/composer/component-forms').then(mod => {
+      if (cutForms) mod.addCutForms(cutForms)
+      bundledDrawing = mod.componentDrawing
+    }, () => {})
+    import('../src/svelte/IdsPartIcon.svelte').then(mod => {
+      PartIcon = mod.default
+    }, () => {})
+  }
   onMount(() => {
-    read(dataUrl).then(read => { doc = read }, () => { failed = true })
+    read(dataUrl).then(data => { doc = data }, () => { failed = true })
     // The table reads without the outlines; a form then shows what the composer draws, or nothing.
-    read(outlinesUrl).then(read => { outlines = read }, () => {})
+    read(outlinesUrl).then(data => { outlines = data }, () => {}).finally(() => { outlinesSettled = true })
     const cutUrl = engineOutlines['custom-forms.json.gz']
-    if (cutUrl) read(cutUrl).then(data => { addCutForms(data); cutForms = data }, () => {})
+    if (cutUrl) read(cutUrl).then(data => { cutForms = data }, () => {}).finally(() => { cutsSettled = true })
+    else cutsSettled = true
     loadStrokeRecords().then(found => { hanRecords = found }, () => {})
     fetch(partsUrl).then(response => response.ok ? response.json() : null).then(data => {
       if (!data?.parts) return
@@ -121,6 +139,9 @@
       partRecords = map
     }, () => {})
     if (order) readOrders()
+  })
+  $effect(() => {
+    if (assetsReady) loadComposerExtras()
   })
   const custom = $derived(doc ? createCustomComponents(doc) : null)
 
@@ -184,6 +205,28 @@
     strokeInfo: strokeMap.get(row.id),
     strokes: over.strokes !== undefined ? over.strokes : strokes,
     order: over.order !== undefined ? over.order : order,
+  })
+  const counts = $derived.by(() => {
+    /** @type {Record<string, number>} */
+    const bySource = Object.fromEntries(SOURCES.map(one => [one, 0]))
+    /** @type {Record<string, number>} */
+    const byStatus = Object.fromEntries(STATUSES.map(one => [one, 0]))
+    for (const row of rows) {
+      if (!rowMatches(row, { source: 'all', status: 'any' })) continue
+      const matchStatus = status === 'any' || row.status === status
+      const matchSource = source === 'all' || (source === 'yours' ? row.yours.length > 0 : row.names.some(name => name.source === source))
+      if (matchStatus) {
+        bySource.all += 1
+        if (row.yours.length) bySource.yours += 1
+        const seen = new Set()
+        for (const name of row.names) if (!seen.has(name.source)) { seen.add(name.source); bySource[name.source] += 1 }
+      }
+      if (matchSource) {
+        byStatus.any += 1
+        byStatus[row.status] += 1
+      }
+    }
+    return { bySource, byStatus }
   })
   const baseRows = $derived(rows.filter(row => rowMatches(row, { order: '' })))
   const strokeNext = $derived(doc && strokeOrders ? nextFormStrokes(baseRows, strokeMap, order) : null)
@@ -261,15 +304,33 @@
     { key: 'regular', label: 'app.font.regular' },
     { key: 'pen-writing', label: 'app.font.pen-writing' },
   ])
-  const queued = createIconDrawings(composerPreview({ base: readFrom(COMPOSER_BASE), fontStyle: 'sans', loaders: engineOutlines }))
+  /** @type {Promise<typeof import('@han-compose/composer').composerPreview> | null} */
+  let composerModule = null
+  const loadComposer = () => (composerModule ??= import('@han-compose/composer').then(m => m.composerPreview))
+  /** @param {string} style */
+  function makeDrawer(style) {
+    /** @type {ReturnType<typeof import('@han-compose/composer').composerPreview> | null} */
+    let preview = null
+    return createIconDrawings(async (sequence, options) => {
+      if (!preview) {
+        const composerPreview = await loadComposer()
+        const base = COMPOSER_BASES[/** @type {keyof typeof COMPOSER_BASES} */ (style)]
+        preview = composerPreview({ base: readFrom(base), fontStyle: style, loaders: engineOutlines })
+      }
+      return preview(sequence, options)
+    })
+  }
+  // Separate single-glyph and compound queues for Sans so a single code point (e.g. 㐄, 1.2 KB)
+  // never waits behind a compound sequence downloading identity.json and layout.json.
+  const sansSingle = makeDrawer('sans')
+  const sansCompound = makeDrawer('sans')
+  /** @param {string} sequence @param {{ signal?: AbortSignal }} [options] */
+  const drawSans = (sequence, options) => ([...sequence].length === 1 ? sansSingle : sansCompound)(sequence, options)
   /** Lazy per-face drawers for the expanded multi-font comparison strip. @type {Map<string, ReturnType<typeof createIconDrawings>>} */
-  const faceDrawers = new Map([['sans', queued]])
+  const faceDrawers = new Map([['sans', sansCompound]])
   /** @param {string} style */
   const faceDrawer = style => {
-    if (!faceDrawers.has(style)) {
-      const base = COMPOSER_BASES[/** @type {keyof typeof COMPOSER_BASES} */ (style)]
-      faceDrawers.set(style, createIconDrawings(composerPreview({ base: readFrom(base), fontStyle: style, loaders: engineOutlines })))
-    }
+    if (!faceDrawers.has(style)) faceDrawers.set(style, makeDrawer(style))
     return /** @type {ReturnType<typeof createIconDrawings>} */ (faceDrawers.get(style))
   }
   /** Cached async drawings for expanded rows, keyed by `${face}\0${row.id}`. @type {SvelteMap<string, { d: string, view: string, note?: string } | null>} */
@@ -318,7 +379,7 @@
         const svg = formOutlineSvg(cut.g)
         if (svg) return { ...svg, note: [cut.face, cut.from].filter(Boolean).join(' · ') }
       }
-      const bundled = componentDrawing(key, face)
+      const bundled = bundledDrawing?.(key, face)
       if (bundled?.d) return { d: bundled.d, view: '0 0 1000 1000', note: key }
     }
     return null
@@ -360,7 +421,7 @@
       untrack(() => {
         faceDrawn.set(key, null)
         ;(async () => {
-          const draw = faceDrawer(face.key)
+          const draw = face.key === 'sans' ? drawSans : faceDrawer(face.key)
           for (const candidate of candidates) {
             try {
               const drawn = await draw(candidate.sequence)
@@ -377,10 +438,10 @@
   })
   /** What the composer could not draw, so the row shows the next thing it has. */
   const undrawn = new SvelteSet()
-  /** @param {string} sequence */
-  const icon = async sequence => {
-    const drawn = await queued(sequence)
-    if (!drawn) undrawn.add(sequence)
+  /** @param {string} sequence @param {{ signal?: AbortSignal }} [options] */
+  const icon = async (sequence, options) => {
+    const drawn = await drawSans(sequence, options)
+    if (!drawn && !options?.signal?.aborted) undrawn.add(sequence)
     return drawn
   }
   const adapter = $derived(/** @type {import('../src/adapter/types.js').IdsAdapter} */ (/** @type {unknown} */ ({
@@ -400,21 +461,34 @@
     const side = Math.max(x1 - x0, y1 - y0) * 1.16
     return `${(x0 + x1 - side) / 2} ${(y0 + y1 - side) / 2} ${side} ${side}`
   }
-  /** @param {string} sequence */
-  async function drawRemainder(sequence) {
-    const drawn = await queued(sequence)
-    if (drawn?.parts?.length && !drawn.approximate?.includes('㇯')) { remains.set(sequence, { d: drawn.d, view: viewOf(drawn.parts) }); return }
-    remains.set(sequence, null)
-    undrawn.add(sequence)
-  }
-  // The rows on the page ask for theirs; one that cannot be drawn gives way to the form's next.
-  $effect(() => {
-    for (const row of visible) {
-      const glyph = glyphOf(row)
-      if (glyph?.kind !== 'remainder' || remains.has(glyph.sequence)) continue
-      const sequence = glyph.sequence
-      untrack(() => { remains.set(sequence, null); drawRemainder(sequence) })
+  /** Plain non-reactive set of in-flight remainder draws so bookkeeping never retriggers the effect. */
+  const remainderPending = new Set()
+  /** @param {string} sequence @param {AbortSignal} signal */
+  async function drawRemainder(sequence, signal) {
+    remainderPending.add(sequence)
+    try {
+      const drawn = await drawSans(sequence, { signal })
+      if (signal.aborted) return
+      if (drawn?.parts?.length && !drawn.approximate?.includes('㇯')) { remains.set(sequence, { d: drawn.d, view: viewOf(drawn.parts) }); return }
+      remains.set(sequence, null)
+      undrawn.add(sequence)
+    } finally {
+      remainderPending.delete(sequence)
     }
+  }
+  const visibleGlyphs = $derived(visible.map(row => glyphOf(row)))
+  // The rows on the page ask for theirs once static cuts and outlines have settled; leaving the
+  // page aborts pending requests so they do not hold up the next page.
+  $effect(() => {
+    if (!assetsReady) return
+    const controller = new AbortController()
+    for (const glyph of visibleGlyphs) {
+      if (glyph?.kind !== 'remainder') continue
+      const sequence = glyph.sequence
+      if (remainderPending.has(sequence) || untrack(() => remains.has(sequence))) continue
+      untrack(() => { drawRemainder(sequence, controller.signal) })
+    }
+    return () => controller.abort()
   })
   /**
    * What stands for a form in the table, the first that there is: this project's cut of a numbered
@@ -433,7 +507,7 @@
         if (svg) return { kind: 'cut', d: svg.d, view: svg.view, from: [formCut.face, formCut.from].filter(Boolean).join(' · ') }
       }
     }
-    const cut = row.names.find(name => name.source === 'babelstone' && componentDrawing(name.text, 'sans'))
+    const cut = bundledDrawing ? row.names.find(name => name.source === 'babelstone' && bundledDrawing?.(name.text, 'sans')) : undefined
     if (cut) return { kind: 'composed', sequence: cut.text }
     for (const name of row.names) {
       const from = outlines?.names[name.text], d = from === undefined ? undefined : outlines?.outlines[from]
@@ -444,6 +518,9 @@
       const d = name.source === 'zi-tools' ? chainPath(name.text) : null
       if (d) return { kind: 'chain', d }
     }
+    // Wait for static cuts and GlyphWiki outlines before queuing composer fallbacks, so rows with
+    // static glyphs never flood the composer queue.
+    if (!assetsReady) return null
     const text = custom ? custom.drawable(row.shown) : row.shown
     const read = parse(text, { open: true })
     if (!read.problem && read.tree !== null && !customsOf(read.tree).length && !undrawn.has(text)) return { kind: 'composed', sequence: row.shown }
@@ -560,12 +637,12 @@
       <div class="controls-row">
         <div class="chips" role="group" aria-label={t('appendix.sourceLabel')}>
           {#each SOURCES as one (one)}
-            <button type="button" class="ui-chip" data-interactive aria-current={source === one} aria-pressed={source === one} onclick={() => from(() => { source = one })}>{t(`appendix.source.${one}`)} <span class="n">{rows.filter(row => rowMatches(row, { source: one })).length}</span></button>
+            <button type="button" class="ui-chip" data-interactive aria-current={source === one} aria-pressed={source === one} onclick={() => from(() => { source = one })}>{t(`appendix.source.${one}`)} <span class="n">{counts.bySource[one]}</span></button>
           {/each}
         </div>
         <div class="chips" role="group" aria-label={t('appendix.statusLabel')}>
           {#each STATUSES as one (one)}
-            <button type="button" class="ui-chip" data-interactive aria-current={status === one} aria-pressed={status === one} onclick={() => from(() => { status = one })}>{t(`appendix.status.${one}`)} <span class="n">{rows.filter(row => rowMatches(row, { status: one })).length}</span></button>
+            <button type="button" class="ui-chip" data-interactive aria-current={status === one} aria-pressed={status === one} onclick={() => from(() => { status = one })}>{t(`appendix.status.${one}`)} <span class="n">{counts.byStatus[one]}</span></button>
           {/each}
         </div>
         {#if hasActiveFilters}
@@ -602,13 +679,14 @@
             </tr>
           </thead>
           <tbody>
-            {#each visible as row (row.id)}
-              {@const glyph = glyphOf(row)}
+            {#each visible as row, index (row.id)}
+              {@const glyph = visibleGlyphs[index]}
               {@const info = strokeMap.get(row.id)}
               <tr id={row.id} class:yours={row.yours.length > 0}>
                 <td class="glyph">
                   <button type="button" class="glyph-btn" aria-expanded={opened === row.id} aria-label={row.id} onclick={() => { opened = opened === row.id ? null : row.id }}>
-                    {#if glyph?.kind === 'composed'}<span class="drawn"><IdsPartIcon sequence={glyph.sequence} {adapter} /></span>
+                    {#if glyph?.kind === 'composed' && PartIcon}<span class="drawn"><PartIcon sequence={glyph.sequence} {adapter} /></span>
+                    {:else if glyph?.kind === 'composed'}<span class="dash">—</span>
                     {:else if glyph?.kind === 'cut'}<svg class="drawn" viewBox={glyph.view} role="img" aria-label={glyph.from}><title>{glyph.from}</title><path d={glyph.d} fill="currentColor" /></svg>
                     {:else if glyph?.kind === 'remainder'}{@const left = remains.get(glyph.sequence)}{#if left}<svg class="drawn" viewBox={left.view} role="img" aria-label={glyph.sequence}><path d={left.d} fill="currentColor" /></svg>{:else}<span class="dash">—</span>{/if}
                     {:else if glyph?.kind === 'outline'}<svg class="drawn" viewBox="0 0 200 200" role="img" aria-label={glyph.from}><title>GlyphWiki · {glyph.from}</title><path d={glyph.d} fill="currentColor" /></svg>
