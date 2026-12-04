@@ -1,10 +1,26 @@
 // Helpers for rendering all font variants and positional host cuts of an unencoded component
 // from `custom-forms.json.gz` (`forms[style][key]` and `hosts[style][key][place]`).
 
-import { bytes, commands } from '@han-compose/composer/geometry'
-
 const ASCENT = 880
 const QUANT = 4
+/** @type {WeakMap<any[][][], { d: string, view: string } | null>} */
+const outlineCache = new WeakMap()
+
+/** @param {string} text @returns {[string, number][]} */
+function commands(text) {
+  /** @type {[string, number][]} */
+  const out = []
+  for (const [, op, n] of text.matchAll(/([MLQC])(\d*)/g)) out.push([op, op === 'C' ? 3 : op === 'Q' ? Number(n) : 1])
+  return out
+}
+
+/** @param {string} text @returns {Uint8Array} */
+function bytes(text) {
+  const raw = atob(text)
+  const out = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  return out
+}
 
 /**
  * Convert an unpacked form outline `g` (`[[[ops, coords], ...]]`, y up) to an SVG path `d` and
@@ -14,6 +30,7 @@ const QUANT = 4
  */
 export function formOutlineSvg(groups) {
   if (!Array.isArray(groups) || !groups.length) return null
+  if (outlineCache.has(groups)) return outlineCache.get(groups) ?? null
   const parts = []
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
   const touch = (/** @type {number} */ x, /** @type {number} */ y) => {
@@ -59,10 +76,15 @@ export function formOutlineSvg(groups) {
       parts.push('Z')
     }
   }
-  if (!parts.length || !Number.isFinite(x0)) return null
+  if (!parts.length || !Number.isFinite(x0)) {
+    outlineCache.set(groups, null)
+    return null
+  }
   const side = Math.max(x1 - x0, y1 - y0, 120) * 1.18
   const view = `${((x0 + x1 - side) / 2).toFixed(1)} ${((y0 + y1 - side) / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}`
-  return { d: parts.join(''), view }
+  const result = { d: parts.join(''), view }
+  outlineCache.set(groups, result)
+  return result
 }
 
 /**
