@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "That file is not an image.",
   "app.fromImage.errorOpen": "That image could not be opened.",
   "app.fromImage.errorModel": "The browser model could not be loaded.",
-  "app.fromImage.errorRead": "The glyph could not be read."
+  "app.fromImage.errorRead": "The glyph could not be read.",
+  "app.fromImage.preprocess": "Preprocess",
+  "app.fromImage.modelPreview": "Model input (224×224)",
+  "app.fromImage.rotate": "Rotate 90°",
+  "app.fromImage.reset": "Reset",
+  "app.fromImage.binarize": "Binarize",
+  "app.fromImage.binarizeOff": "Off",
+  "app.fromImage.binarizeAuto": "Auto",
+  "app.fromImage.binarizeManual": "Manual",
+  "app.fromImage.threshold": "Threshold",
+  "app.fromImage.invert": "Invert",
+  "app.fromImage.invertAuto": "Auto",
+  "app.fromImage.invertOff": "Off",
+  "app.fromImage.invertOn": "On",
+  "app.fromImage.contrast": "Auto contrast",
+  "app.fromImage.denoise": "Denoise"
 }

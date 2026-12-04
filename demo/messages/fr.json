@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Ce fichier n’est pas une image.",
   "app.fromImage.errorOpen": "Impossible d’ouvrir cette image.",
   "app.fromImage.errorModel": "Impossible de charger le modèle dans le navigateur.",
-  "app.fromImage.errorRead": "Impossible de lire ce glyphe."
+  "app.fromImage.errorRead": "Impossible de lire ce glyphe.",
+  "app.fromImage.preprocess": "Prétraitement",
+  "app.fromImage.modelPreview": "Entrée du modèle (224×224)",
+  "app.fromImage.rotate": "Pivoter 90°",
+  "app.fromImage.reset": "Réinitialiser",
+  "app.fromImage.binarize": "Binariser",
+  "app.fromImage.binarizeOff": "Non",
+  "app.fromImage.binarizeAuto": "Auto",
+  "app.fromImage.binarizeManual": "Manuel",
+  "app.fromImage.threshold": "Seuil",
+  "app.fromImage.invert": "Inverser",
+  "app.fromImage.invertAuto": "Auto",
+  "app.fromImage.invertOff": "Non",
+  "app.fromImage.invertOn": "Oui",
+  "app.fromImage.contrast": "Contraste auto",
+  "app.fromImage.denoise": "Débruiter"
 }

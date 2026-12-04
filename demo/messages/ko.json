@@ -952,5 +952,20 @@
   "app.fromImage.errorType": "이 파일은 이미지가 아닙니다.",
   "app.fromImage.errorOpen": "이미지를 열지 못했습니다.",
   "app.fromImage.errorModel": "브라우저 모델을 불러오지 못했습니다.",
-  "app.fromImage.errorRead": "글자를 읽지 못했습니다."
+  "app.fromImage.errorRead": "글자를 읽지 못했습니다.",
+  "app.fromImage.preprocess": "전처리",
+  "app.fromImage.modelPreview": "모델 입력(224×224)",
+  "app.fromImage.rotate": "90° 회전",
+  "app.fromImage.reset": "초기화",
+  "app.fromImage.binarize": "이진화",
+  "app.fromImage.binarizeOff": "끔",
+  "app.fromImage.binarizeAuto": "자동",
+  "app.fromImage.binarizeManual": "수동",
+  "app.fromImage.threshold": "임계값",
+  "app.fromImage.invert": "반전",
+  "app.fromImage.invertAuto": "자동",
+  "app.fromImage.invertOff": "끔",
+  "app.fromImage.invertOn": "켬",
+  "app.fromImage.contrast": "자동 대비",
+  "app.fromImage.denoise": "노이즈 제거"
 }

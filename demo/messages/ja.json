@@ -952,5 +952,20 @@
   "app.fromImage.errorType": "そのファイルは画像ではありません。",
   "app.fromImage.errorOpen": "画像を開けませんでした。",
   "app.fromImage.errorModel": "ブラウザ用モデルを読み込めませんでした。",
-  "app.fromImage.errorRead": "字形を読み取れませんでした。"
+  "app.fromImage.errorRead": "字形を読み取れませんでした。",
+  "app.fromImage.preprocess": "前処理",
+  "app.fromImage.modelPreview": "モデル入力（224×224）",
+  "app.fromImage.rotate": "90°回転",
+  "app.fromImage.reset": "リセット",
+  "app.fromImage.binarize": "二値化",
+  "app.fromImage.binarizeOff": "なし",
+  "app.fromImage.binarizeAuto": "自動",
+  "app.fromImage.binarizeManual": "手動",
+  "app.fromImage.threshold": "しきい値",
+  "app.fromImage.invert": "白黒反転",
+  "app.fromImage.invertAuto": "自動",
+  "app.fromImage.invertOff": "なし",
+  "app.fromImage.invertOn": "あり",
+  "app.fromImage.contrast": "自動コントラスト",
+  "app.fromImage.denoise": "ノイズ除去"
 }

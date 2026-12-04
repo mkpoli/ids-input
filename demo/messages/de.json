@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Diese Datei ist kein Bild.",
   "app.fromImage.errorOpen": "Das Bild konnte nicht geöffnet werden.",
   "app.fromImage.errorModel": "Das Browsermodell konnte nicht geladen werden.",
-  "app.fromImage.errorRead": "Das Zeichen konnte nicht gelesen werden."
+  "app.fromImage.errorRead": "Das Zeichen konnte nicht gelesen werden.",
+  "app.fromImage.preprocess": "Vorverarbeitung",
+  "app.fromImage.modelPreview": "Modelleingabe (224×224)",
+  "app.fromImage.rotate": "90° drehen",
+  "app.fromImage.reset": "Zurücksetzen",
+  "app.fromImage.binarize": "Binarisieren",
+  "app.fromImage.binarizeOff": "Aus",
+  "app.fromImage.binarizeAuto": "Auto",
+  "app.fromImage.binarizeManual": "Manuell",
+  "app.fromImage.threshold": "Schwellenwert",
+  "app.fromImage.invert": "Invertieren",
+  "app.fromImage.invertAuto": "Auto",
+  "app.fromImage.invertOff": "Aus",
+  "app.fromImage.invertOn": "Ein",
+  "app.fromImage.contrast": "Autokontrast",
+  "app.fromImage.denoise": "Entrauschen"
 }

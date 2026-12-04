@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Bu dosya bir görüntü değil.",
   "app.fromImage.errorOpen": "Bu görüntü açılamadı.",
   "app.fromImage.errorModel": "Tarayıcı modeli yüklenemedi.",
-  "app.fromImage.errorRead": "Glif okunamadı."
+  "app.fromImage.errorRead": "Glif okunamadı.",
+  "app.fromImage.preprocess": "Ön işleme",
+  "app.fromImage.modelPreview": "Model girdisi (224×224)",
+  "app.fromImage.rotate": "90° döndür",
+  "app.fromImage.reset": "Sıfırla",
+  "app.fromImage.binarize": "İkileştir",
+  "app.fromImage.binarizeOff": "Kapalı",
+  "app.fromImage.binarizeAuto": "Otomatik",
+  "app.fromImage.binarizeManual": "Elle",
+  "app.fromImage.threshold": "Eşik",
+  "app.fromImage.invert": "Ters çevir",
+  "app.fromImage.invertAuto": "Otomatik",
+  "app.fromImage.invertOff": "Kapalı",
+  "app.fromImage.invertOn": "Açık",
+  "app.fromImage.contrast": "Otomatik kontrast",
+  "app.fromImage.denoise": "Gürültü azalt"
 }
