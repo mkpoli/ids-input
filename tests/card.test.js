@@ -153,4 +153,21 @@ describe('a workshop share card', () => {
     expect(svg).toContain('>&gt;</text>')
     expect(svg).toContain('font-family="a&quot;&lt;b"')
   })
+  it('keeps custom component tokens indivisible inside compact pills', () => {
+    const layout = sequenceLayout('⿹&X-00047;灬')
+    expect(layout.lines).toEqual([['⿹', '&X-00047;', '灬']])
+    expect(layout.truncated).toBe(false)
+    const svg = cardSvg({ sequence: '⿹&X-00047;灬', drawing, char: '鳥' })
+    expect(svg).toContain('data-custom="true"')
+    expect(svg).toContain('>&amp;X-00047;</text>')
+    expect(svg).toContain('>鳥</text>')
+    expect(svg).toContain('U+9CE5')
+  })
+  it('truncates oversized custom tokens instead of letting pill text overflow', () => {
+    for (const oversized of [`#(${'一'.repeat(46)})`, `&${'W'.repeat(46)};`]) {
+      const layout = sequenceLayout(oversized)
+      expect(layout.truncated).toBe(true)
+      expect(layout.lines.flat().at(-1)).toBe('…')
+    }
+  })
 })

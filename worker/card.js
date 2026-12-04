@@ -1,4 +1,5 @@
 // The share card uses the workshop palette. IDC characters are text; button icons never enter it.
+import { customLength } from '../src/core/custom.js'
 import { drawingSvg } from '../src/core/preview.js'
 import { scopesSvg } from '../src/document/svg.js'
 import { isEditorial } from './editorial.js'
@@ -22,23 +23,143 @@ const cells = sequence => [...cluster.segment(sequence)].map(({ segment }) => se
 /** @param {string} text */
 export const escaped = text => text.replace(/[&<>"']/g, mark => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[mark])
 
-// Fit full-width grapheme cells continuously. Wrap before shrinking below a legible size;
-// exceptionally long descriptions end with an ellipsis inside the same fixed-height region.
+const BADGE_SCALE = 0.42
+const BADGE_MIN = 13
+const BADGE_PAD = 0.36
+const BADGE_GAP = 0.16
+/** @param {number} size */
+const badgeSize = size => Math.max(BADGE_MIN, Math.round(size * BADGE_SCALE * 10) / 10)
+/** Conservative advance width of one character inside a custom pill, in badge-em units. @param {string} ch */
+function badgeAdvance(ch) {
+  const cp = ch.codePointAt(0) ?? 0
+  if (cp >= 0x80) return 1.0
+  if ('WM@%&'.includes(ch)) return 0.9
+  if (/[A-Z0-9#$]/.test(ch)) return 0.72
+  if ('-;:.,ilI(){}[]'.includes(ch)) return 0.42
+  return 0.62
+}
+/** Total horizontal advance (pill + gap) of a custom token in pixels at `size`. @param {string} token @param {number} size */
+function customMetrics(token, size) {
+  let inner = 0
+  for (const ch of token) inner += badgeAdvance(ch)
+  const font = badgeSize(size)
+  const pillW = Math.max(size * 1.1, inner * font + size * BADGE_PAD)
+  return { font, pillW, cellW: pillW + size * BADGE_GAP }
+}
+/**
+ * Split a sequence into indivisible tokens: each custom component (`&X-00047;`, `{47}`, `&CDP-...;`,
+ * `#(...)`) stays whole while everything else is segmented by grapheme cluster.
+ * @param {string} sequence
+ * @returns {{ text: string, custom: boolean }[]}
+ */
+function tokenize(sequence) {
+  /** @type {{ text: string, custom: boolean }[]} */
+  const out = []
+  let plainStart = 0
+  const flushPlain = (/** @type {number} */ end) => {
+    if (end <= plainStart) return
+    for (const seg of cells(sequence.slice(plainStart, end))) out.push({ text: seg, custom: false })
+  }
+  for (let at = 0; at < sequence.length;) {
+    const len = customLength(sequence, at)
+    if (len > 0) {
+      flushPlain(at)
+      out.push({ text: sequence.slice(at, at + len), custom: true })
+      at += len
+      plainStart = at
+    } else {
+      const cp = sequence.codePointAt(at) ?? 0
+      at += cp > 0xffff ? 2 : 1
+    }
+  }
+  flushPlain(sequence.length)
+  return out
+}
+
+/** Pack tokens into lines of at most `COLUMN.width` pixels at `size`, never splitting a token.
+ * Returns `null` if any single token exceeds `COLUMN.width`.
+ * @param {{ text: string, custom: boolean }[]} tokens @param {number} size */
+function packTokens(tokens, size) {
+  /** @type {{ text: string, custom: boolean }[][]} */
+  const lines = []
+  /** @type {{ text: string, custom: boolean }[]} */
+  let cur = []
+  let width = 0
+  for (const token of tokens) {
+    const w = token.custom ? customMetrics(token.text, size).cellW : size
+    if (w > COLUMN.width + 1e-6) return null
+    if (cur.length && width + w > COLUMN.width + 1e-6) {
+      lines.push(cur)
+      cur = [token]
+      width = w
+    } else {
+      cur.push(token)
+      width += w
+    }
+  }
+  if (cur.length) lines.push(cur)
+  return lines
+}
+
+// Fit full-width grapheme cells and indivisible custom component tokens continuously. Wrap before
+// shrinking below a legible size; exceptionally long descriptions end with an ellipsis inside the
+// same fixed-height region.
 /** @param {string} sequence */
 export function sequenceLayout(sequence) {
-  const characters = cells(sequence)
-  if (!characters.length) return { size: MAX_SIZE, lines: [], truncated: false }
-  let best = { size: 0, columns: 1 }
-  for (const rows of [1, 2, 3]) {
-    const columns = Math.ceil(characters.length / rows)
-    const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
-    const size = Math.floor(Math.min(MAX_SIZE, COLUMN.width / columns, heightLimit) * 10) / 10
-    // The largest fitting layout is monotonic in length. Ties keep fewer lines.
-    if (size > best.size) best = { size, columns }
+  const tokens = tokenize(sequence)
+  if (!tokens.length) return { size: MAX_SIZE, lines: [], truncated: false }
+  if (tokens.every(token => !token.custom)) {
+    const characters = tokens.map(token => token.text)
+    let best = { size: 0, columns: 1 }
+    for (const rows of [1, 2, 3]) {
+      const columns = Math.ceil(characters.length / rows)
+      const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
+      const size = Math.floor(Math.min(MAX_SIZE, COLUMN.width / columns, heightLimit) * 10) / 10
+      // The largest fitting layout is monotonic in length. Ties keep fewer lines.
+      if (size > best.size) best = { size, columns }
+    }
+    if (best.size >= MIN_SIZE) return { size: best.size, lines: chunk(characters, best.columns), truncated: false }
+    const columns = Math.floor(COLUMN.width / MIN_SIZE), capacity = columns * 3
+    return { size: MIN_SIZE, lines: chunk([...characters.slice(0, capacity - 1), '…'], columns), truncated: true }
   }
-  if (best.size >= MIN_SIZE) return { size: best.size, lines: chunk(characters, best.columns), truncated: false }
-  const columns = Math.floor(COLUMN.width / MIN_SIZE), capacity = columns * 3
-  return { size: MIN_SIZE, lines: chunk([...characters.slice(0, capacity - 1), '…'], columns), truncated: true }
+  let bestSize = 0
+  /** @type {{ text: string, custom: boolean }[][]} */
+  let bestLines = []
+  for (const rows of [1, 2, 3]) {
+    const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
+    const upper = Math.floor(Math.min(MAX_SIZE, heightLimit) * 10) / 10
+    if (upper <= bestSize || upper < MIN_SIZE) continue
+    // Binary search for the largest size in [MIN_SIZE, upper] that packs into <= rows lines.
+    let lo = MIN_SIZE, hi = upper, fit = 0
+    /** @type {{ text: string, custom: boolean }[][] | null} */
+    let fitLines = null
+    const atUpper = packTokens(tokens, upper)
+    const atMin = atUpper && atUpper.length <= rows ? null : packTokens(tokens, MIN_SIZE)
+    if (atUpper && atUpper.length <= rows) {
+      fit = upper
+      fitLines = atUpper
+    } else if (atMin && atMin.length <= rows) {
+      for (let iter = 0; iter < 16; iter++) {
+        const mid = Math.floor(((lo + hi) / 2) * 10) / 10
+        if (mid <= lo) break
+        const packed = packTokens(tokens, mid)
+        if (packed && packed.length <= rows) { fit = mid; fitLines = packed; lo = mid } else hi = mid
+      }
+      if (!fitLines) { fit = MIN_SIZE; fitLines = atMin }
+    }
+    if (fitLines && fit > bestSize) { bestSize = fit; bestLines = fitLines }
+  }
+  if (bestLines.length) return { size: bestSize, lines: bestLines.map(line => line.map(token => token.text)), truncated: false }
+  const kept = []
+  const ellipsis = { text: '…', custom: false }
+  for (const token of tokens) {
+    const packed = packTokens([...kept, token, ellipsis], MIN_SIZE)
+    if (packed && packed.length <= 3) kept.push(token)
+    else break
+  }
+  kept.push(ellipsis)
+  const packed = packTokens(kept, MIN_SIZE) ?? [[ellipsis]]
+  return { size: MIN_SIZE, lines: packed.map(line => line.map(token => token.text)), truncated: true }
 }
 /** @param {string[]} characters @param {number} columns */
 const chunk = (characters, columns) => {
@@ -164,8 +285,26 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
   const { size, lines } = sequenceLayout(sequence)
   const height = size * (1 + (lines.length - 1) * SEQUENCE_BOX.leading)
   const first = SEQUENCE_BOX.centerY - height / 2 + size * 0.8
-  const text = lines.map((line, row) => line.map((character, col) =>
-    `<text data-sequence="true" x="${(COLUMN.left + (col + 0.5) * size).toFixed(1)}" y="${(first + row * size * SEQUENCE_BOX.leading).toFixed(1)}" text-anchor="middle" font-family="${escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`).join('')).join('')
+  const text = lines.map((line, row) => {
+    const baseline = first + row * size * SEQUENCE_BOX.leading
+    let cursor = COLUMN.left
+    return line.map(character => {
+      if (customLength(character, 0) === character.length) {
+        const { font, pillW, cellW } = customMetrics(character, size)
+        const pillH = Math.max(26, size * 0.72)
+        const pillX = cursor + (cellW - pillW) / 2
+        const pillY = baseline - size * 0.34 - pillH / 2
+        const cx = cursor + cellW / 2
+        const cy = pillY + pillH / 2 + font * 0.35
+        cursor += cellW
+        return `<rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="${Math.min(12, pillH * 0.28).toFixed(1)}" fill="${p.soft}" stroke="${p.line}"/>`
+          + `<text data-sequence="true" data-custom="true" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${font}" fill="${p.accent}">${escaped(character)}</text>`
+      }
+      const cx = cursor + 0.5 * size
+      cursor += size
+      return `<text data-sequence="true" x="${cx.toFixed(1)}" y="${baseline.toFixed(1)}" text-anchor="middle" font-family="${escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`
+    }).join('')
+  }).join('')
   const point = codepoint ?? (char ? codePoint(char) : null)
   /** @param {string} character */
   const family = (character) => escaped(faceOf(character))
