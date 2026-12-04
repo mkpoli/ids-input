@@ -109,8 +109,8 @@ export function deriveFormStrokes(doc, sources = {}) {
   /** @type {Map<string, string[]>} */
   const orderCache = new Map()
 
-  /** @param {string} ch @param {Set<string>} seen @returns {number | null} */
-  function leafCount(ch, seen) {
+  /** @param {string} ch @param {Set<string>} seen @param {{ blocked: boolean }} state @returns {number | null} */
+  function leafCount(ch, seen, state) {
     if (ch.startsWith('#(')) {
       const chain = chainStrokeOrder(ch)
       return chain ? chain.length : null
@@ -125,19 +125,22 @@ export function deriveFormStrokes(doc, sources = {}) {
     const order = orders?.get(ch)
     if (order?.length) return Math.min(...order.map(code => code.length))
     const ref = formByRef.get(ch)
-    if (ref && !seen.has(ref.id)) return countForForm(ref, seen)
+    if (ref) {
+      if (seen.has(ref.id)) { state.blocked = true; return null }
+      return countForForm(ref, seen)
+    }
     return null
   }
 
-  /** @param {string} text @param {Set<string>} seen @returns {number | null} */
-  function exprCount(text, seen) {
+  /** @param {string} text @param {Set<string>} seen @param {{ blocked: boolean }} state @returns {number | null} */
+  function exprCount(text, seen, state) {
     if (!text || isPua(text)) return null
     const parsed = parse(text, { open: true })
     if (parsed.problem || parsed.tree == null) return null
     /** @param {import('../../src/core/ids.js').Part} node @returns {number | null} */
     function walk(node) {
       if (node == null) return null
-      if (typeof node === 'string') return leafCount(node, seen)
+      if (typeof node === 'string') return leafCount(node, seen, state)
       if (!isNode(node)) return null
       if (node.op === '↔' || node.op === '↷' || node.op === '⿾' || node.op === '⿿') return walk(node.parts[0])
       if (node.op === '㇯') {
@@ -159,6 +162,7 @@ export function deriveFormStrokes(doc, sources = {}) {
   function countForForm(form, seen) {
     if (countCache.has(form.id)) return /** @type {number | null} */ (countCache.get(form.id))
     seen.add(form.id)
+    const state = { blocked: false }
     const named = form.names.flatMap(name => componentsByText.get(name) ?? [])
     let result = /** @type {number | null} */ (null)
     for (const name of form.names) {
@@ -167,15 +171,15 @@ export function deriveFormStrokes(doc, sources = {}) {
     }
     if (result == null) {
       for (const comp of named) {
-        const fromFragment = comp.fragment ? exprCount(comp.fragment, seen) : null
+        const fromFragment = comp.fragment ? exprCount(comp.fragment, seen, state) : null
         if (fromFragment != null) { result = fromFragment; break }
-        const fromDraw = comp.draw ? exprCount(comp.draw, seen) : null
+        const fromDraw = comp.draw ? exprCount(comp.draw, seen, state) : null
         if (fromDraw != null) { result = fromDraw; break }
       }
     }
     if (result == null) {
       for (const name of form.names) {
-        const direct = exprCount(name, seen)
+        const direct = exprCount(name, seen, state)
         if (direct != null) { result = direct; break }
       }
     }
@@ -183,12 +187,12 @@ export function deriveFormStrokes(doc, sources = {}) {
       for (const comp of named) {
         for (const eq of /** @type {any[]} */ (comp.equivalents ?? [])) {
           if (eq.status !== 'verified') continue
-          const fromEq = exprCount(eq.text, seen)
+          const fromEq = exprCount(eq.text, seen, state)
           if (fromEq != null) { result = fromEq; break }
         }
         if (result != null) break
         if (comp.character?.text) {
-          const fromChar = exprCount(comp.character.text, seen)
+          const fromChar = exprCount(comp.character.text, seen, state)
           if (fromChar != null) { result = fromChar; break }
         }
       }
@@ -198,7 +202,7 @@ export function deriveFormStrokes(doc, sources = {}) {
       const votes = new Map()
       for (const comp of named) {
         for (const sub of /** @type {string[]} */ (/** @type {any} */ (comp).subtractions ?? [])) {
-          const n = exprCount(sub, seen)
+          const n = exprCount(sub, seen, state)
           if (n != null) votes.set(n, (votes.get(n) ?? 0) + 1)
         }
       }
@@ -207,12 +211,12 @@ export function deriveFormStrokes(doc, sources = {}) {
       }
     }
     seen.delete(form.id)
-    countCache.set(form.id, result)
+    if (result != null || !state.blocked) countCache.set(form.id, result)
     return result
   }
 
-  /** @param {string} ch @param {Set<string>} seen @returns {string[] | null} */
-  function leafOrders(ch, seen) {
+  /** @param {string} ch @param {Set<string>} seen @param {{ blocked: boolean }} state @returns {string[] | null} */
+  function leafOrders(ch, seen, state) {
     if (ch.startsWith('#(')) {
       const chain = chainStrokeOrder(ch)
       return chain ? [chain] : null
@@ -223,22 +227,23 @@ export function deriveFormStrokes(doc, sources = {}) {
     const cp = ch.codePointAt(0) ?? 0
     if ((cp >= 0x31c0 && cp <= 0x31ef) || TURNING_STROKES.includes(ch)) return ['z']
     const ref = formByRef.get(ch)
-    if (ref && !seen.has(ref.id)) {
+    if (ref) {
+      if (seen.has(ref.id)) { state.blocked = true; return null }
       const sub = ordersForForm(ref, seen)
       return sub.length ? sub : null
     }
     return null
   }
 
-  /** @param {string} text @param {Set<string>} seen @returns {string[] | null} */
-  function exprOrders(text, seen) {
+  /** @param {string} text @param {Set<string>} seen @param {{ blocked: boolean }} state @returns {string[] | null} */
+  function exprOrders(text, seen, state) {
     if (!text || isPua(text)) return null
     const parsed = parse(text, { open: true })
     if (parsed.problem || parsed.tree == null) return null
     /** @param {import('../../src/core/ids.js').Part} node @returns {string[] | null} */
     function walk(node) {
       if (node == null) return null
-      if (typeof node === 'string') return leafOrders(node, seen)
+      if (typeof node === 'string') return leafOrders(node, seen, state)
       if (!isNode(node)) return null
       if (node.op === '↔' || node.op === '↷' || node.op === '⿾' || node.op === '⿿') return null
       if (node.op === '㇯') {
@@ -255,6 +260,14 @@ export function deriveFormStrokes(doc, sources = {}) {
           }
         }
         return out.size ? [...out] : null
+      }
+      // Full surround (⿴): 囗 closes with its final horizontal after the interior is written.
+      // Other full surrounds have non-trivial closing strokes, so leave them to subtraction consensus.
+      if (node.op === '⿴') {
+        if (node.parts[0] !== '囗') return null
+        const inner = walk(node.parts[1])
+        if (!inner?.length) return null
+        return inner.slice(0, 6).map(code => `sz${code}h`)
       }
       let acc = ['']
       for (const part of node.parts) {
@@ -279,6 +292,7 @@ export function deriveFormStrokes(doc, sources = {}) {
     const cached = orderCache.get(form.id)
     if (cached) return cached
     seen.add(form.id)
+    const state = { blocked: false }
     const named = form.names.flatMap(name => componentsByText.get(name) ?? [])
     /** @type {Set<string>} */
     const collected = new Set()
@@ -290,16 +304,16 @@ export function deriveFormStrokes(doc, sources = {}) {
       }
     }
     for (const comp of named) {
-      if (comp.fragment) add(exprOrders(comp.fragment, seen))
-      if (comp.draw) add(exprOrders(comp.draw, seen))
+      if (comp.fragment) add(exprOrders(comp.fragment, seen, state))
+      if (comp.draw) add(exprOrders(comp.draw, seen, state))
     }
-    for (const name of form.names) add(exprOrders(name, seen))
+    for (const name of form.names) add(exprOrders(name, seen, state))
     if (!collected.size) {
       for (const comp of named) {
         for (const eq of /** @type {any[]} */ (comp.equivalents ?? [])) {
-          if (eq.status === 'verified') add(exprOrders(eq.text, seen))
+          if (eq.status === 'verified') add(exprOrders(eq.text, seen, state))
         }
-        if (comp.character?.text) add(exprOrders(comp.character.text, seen))
+        if (comp.character?.text) add(exprOrders(comp.character.text, seen, state))
       }
     }
     if (!collected.size) {
@@ -307,7 +321,7 @@ export function deriveFormStrokes(doc, sources = {}) {
       const votes = new Map()
       for (const comp of named) {
         for (const sub of /** @type {string[]} */ (/** @type {any} */ (comp).subtractions ?? [])) {
-          const derived = exprOrders(sub, seen)
+          const derived = exprOrders(sub, seen, state)
           if (derived) for (const code of derived) votes.set(code, (votes.get(code) ?? 0) + 1)
         }
       }
@@ -322,7 +336,7 @@ export function deriveFormStrokes(doc, sources = {}) {
     }
     seen.delete(form.id)
     const out = [...collected]
-    orderCache.set(form.id, out)
+    if (out.length || !state.blocked) orderCache.set(form.id, out)
     return out
   }
 

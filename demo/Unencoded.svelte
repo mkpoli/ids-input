@@ -64,32 +64,33 @@
   /** @type {Map<string, StrokeRecord> | null} */
   let partRecords = $state.raw(null)
   /** @type {Map<string, string[]> | null} */
-  let strokeOrders = $state.raw(null)
+  let paletteOrders = $state.raw(null)
+  /** @type {Map<string, string[]> | null} */
+  let characterOrders = $state.raw(null)
+  const strokeOrders = $derived.by(() => {
+    if (!paletteOrders && !characterOrders) return null
+    if (!paletteOrders) return characterOrders
+    if (!characterOrders) return paletteOrders
+    const merged = new Map(characterOrders)
+    for (const [key, value] of paletteOrders) if (!merged.has(key)) merged.set(key, value)
+    return merged
+  })
   let ordersLoading = false
-  let ordersLoadedAll = $state(false)
   let ordersFailed = $state(false)
   function readOrders() {
-    if (ordersLoadedAll || ordersLoading) return
+    if ((paletteOrders && characterOrders) || ordersLoading) return
     ordersLoading = true
     ordersFailed = false
-    let failedCount = 0
-    const fail = () => {
-      failedCount += 1
-      if (failedCount >= 2 && !strokeOrders) { ordersFailed = true; ordersLoading = false }
+    let remaining = 2
+    const done = () => {
+      remaining -= 1
+      if (remaining <= 0) {
+        ordersLoading = false
+        if (!paletteOrders && !characterOrders) ordersFailed = true
+      }
     }
-    loadStrokeOrders().then(found => {
-      if (!ordersLoadedAll) strokeOrders = found
-    }, fail)
-    loadCharacterStrokeOrders().then(found => {
-      const merged = new Map(found)
-      if (strokeOrders) for (const [key, value] of strokeOrders) if (!merged.has(key)) merged.set(key, value)
-      strokeOrders = merged
-      ordersLoadedAll = true
-      ordersLoading = false
-    }, () => {
-      ordersLoading = false
-      fail()
-    })
+    loadStrokeOrders().then(found => { paletteOrders = found; done() }, done)
+    loadCharacterStrokeOrders().then(found => { characterOrders = found; done() }, done)
   }
   /** A gzipped JSON file; the dev server may hand it over already decoded. @param {string} url */
   async function read(url) {

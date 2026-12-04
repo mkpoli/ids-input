@@ -215,5 +215,19 @@ describe('stroke search and robust queries for unencoded forms', () => {
     expect(findRich('outside of 鸟').map(row => row.id)).toEqual(['X-00047', outside.id])
     // Multi-character CJK component run matches non-adjacent components in the row
     expect(findRich('鳥一').map(row => row.id).length).toBeGreaterThan(0)
+    // U+ code point does not match unrelated IDs like X-00001 via bare hex
+    expect(findRich('U+0001')).toEqual([])
+    // U+ PUA code point still matches BabelStone (F2E7) description
+    expect(findRich('U+F2E7').map(row => row.id)).toContain(outside.id)
+  })
+
+  it('handles ⿴ enclosures and avoids caching cycle-blocked results', () => {
+    // X-00031 is ⿴囗...: 囗 closes with its final horizontal after the interior strokes
+    const thirtyOne = strokeMap.get('X-00031')
+    expect(thirtyOne?.orders.every(code => !code.startsWith('szh'))).toBe(true)
+    expect(thirtyOne?.orders.some(code => code.startsWith('sz') && code.endsWith('h'))).toBe(true)
+    // Order of doc.forms does not leave cycle-blocked forms (like X-01109) with empty cached results
+    const reversedMap = deriveFormStrokes({ ...doc, forms: [...doc.forms].reverse() }, { hanRecords, partRecords, orders: strokeOrders })
+    expect(strokeMap.get('X-01109')).toEqual(reversedMap.get('X-01109'))
   })
 })

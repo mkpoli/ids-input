@@ -165,7 +165,7 @@ function matchesTerm(row, term, forms) {
   const codePoint = /^u\+([0-9a-f]{1,6})$/.exec(term)
   if (codePoint) {
     const hex = codePoint[1]
-    if (row.hay.includes(hex)) return true
+    if (row.hay.includes(`(${hex})`)) return true
     const cp = parseInt(hex, 16)
     if (cp <= 0x10ffff) {
       const char = String.fromCodePoint(cp)
