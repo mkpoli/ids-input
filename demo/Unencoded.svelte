@@ -348,13 +348,20 @@
     const side = Math.max(x1 - x0, y1 - y0) * 1.16
     return `${(x0 + x1 - side) / 2} ${(y0 + y1 - side) / 2} ${side} ${side}`
   }
+  /** Plain non-reactive set of in-flight remainder draws so bookkeeping never retriggers the effect. */
+  const remainderPending = new Set()
   /** @param {string} sequence @param {AbortSignal} signal */
   async function drawRemainder(sequence, signal) {
-    const drawn = await drawSans(sequence, { signal })
-    if (signal.aborted) { remains.delete(sequence); return }
-    if (drawn?.parts?.length && !drawn.approximate?.includes('㇯')) { remains.set(sequence, { d: drawn.d, view: viewOf(drawn.parts) }); return }
-    remains.set(sequence, null)
-    undrawn.add(sequence)
+    remainderPending.add(sequence)
+    try {
+      const drawn = await drawSans(sequence, { signal })
+      if (signal.aborted) return
+      if (drawn?.parts?.length && !drawn.approximate?.includes('㇯')) { remains.set(sequence, { d: drawn.d, view: viewOf(drawn.parts) }); return }
+      remains.set(sequence, null)
+      undrawn.add(sequence)
+    } finally {
+      remainderPending.delete(sequence)
+    }
   }
   const visibleGlyphs = $derived(visible.map(row => glyphOf(row)))
   // The rows on the page ask for theirs once static cuts and outlines have settled; leaving the
@@ -363,9 +370,10 @@
     if (!assetsReady) return
     const controller = new AbortController()
     for (const glyph of visibleGlyphs) {
-      if (glyph?.kind !== 'remainder' || remains.has(glyph.sequence)) continue
+      if (glyph?.kind !== 'remainder') continue
       const sequence = glyph.sequence
-      untrack(() => { remains.set(sequence, null); drawRemainder(sequence, controller.signal) })
+      if (remainderPending.has(sequence) || untrack(() => remains.has(sequence))) continue
+      untrack(() => { drawRemainder(sequence, controller.signal) })
     }
     return () => controller.abort()
   })
