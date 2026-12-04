@@ -454,6 +454,7 @@
   "appendix.sortLabel": "Urutan",
   "appendix.sort.id": "Berdasarkan ID",
   "appendix.sort.uses": "Berdasarkan penggunaan",
+  "appendix.sort.strokes": "Berdasarkan jumlah goresan",
   "appendix.count.one": "{count} bentuk",
   "appendix.count.other": "{count} bentuk",
   "appendix.relation.confirmed": "Dikonfirmasi untuk",

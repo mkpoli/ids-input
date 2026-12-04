@@ -454,6 +454,7 @@
   "appendix.sortLabel": "Ordem",
   "appendix.sort.id": "Por ID",
   "appendix.sort.uses": "Por usos",
+  "appendix.sort.strokes": "Por número de traços",
   "appendix.count.one": "{count} forma",
   "appendix.count.other": "{count} formas",
   "appendix.relation.confirmed": "Confirmado para",

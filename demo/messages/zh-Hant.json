@@ -452,6 +452,7 @@
   "appendix.sortLabel": "排序",
   "appendix.sort.id": "按ID",
   "appendix.sort.uses": "按使用數",
+  "appendix.sort.strokes": "按筆畫數",
   "appendix.count.other": "{count}個字形",
   "appendix.relation.confirmed": "確認來源",
   "normalization.title": "正規化",

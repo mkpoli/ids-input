@@ -12,6 +12,8 @@
   import { importPairs, parsePair, parseSide } from './lib/equivalences.js'
   import dataUrl from '@han-compose/composer/data/custom-components.json.gz?url'
   import outlinesUrl from '../data/custom-outlines.json.gz?url'
+  import partsUrl from '../data/ids-parts.json?url'
+  import formsRaw from '../data/component-forms.tsv?raw'
   import formsJsonUrl from '@han-compose/composer/data/custom-forms.json?url'
   import formsTsvUrl from '@han-compose/composer/data/custom-forms.tsv?url'
   import formsCsvUrl from '@han-compose/composer/data/custom-forms.csv?url'
@@ -20,10 +22,13 @@
   import { SvelteMap, SvelteSet } from 'svelte/reactivity'
   import { chainPath } from '../src/core/chain-shape.js'
   import engineOutlines from 'ids-engine-outlines'
-  import { createCustomComponents, customsOf, parse } from '../src/core/index.js'
+  import { createCustomComponents, customsOf, parse, readForms } from '../src/core/index.js'
+  import { STROKE_KEYS } from '../src/core/stroke-order.js'
+  import { loadCharacterStrokeOrders, loadStrokeOrders, loadStrokeRecords } from '../src/svelte/strokes.js'
   import { COMPOSER_BASE, COMPOSER_BASES, readFrom } from './lib/composer.js'
   import { createIconDrawings } from './lib/icons.js'
   import { formRows, matches, querySummary, segments } from './lib/custom-forms.js'
+  import { STROKE_TAIL, deriveFormStrokes, matchFormStrokeOrder, nextFormStrokes } from './lib/unencoded-strokes.js'
   import { formOutlineSvg, positionalCutsOf } from './lib/unencoded-variants.js'
 
   const params = new URLSearchParams(location.search)
@@ -51,6 +56,42 @@
   let outlinesSettled = $state(false)
   let cutsSettled = $state(false)
   const assetsReady = $derived(outlinesSettled && cutsSettled)
+  /** Component-form folding table so variant forms (e.g. 水 / 氵 / ⺡) match alike. */
+  const forms = readForms(formsRaw)
+  /** @typedef {import('../src/svelte/strokes.js').StrokeRecord} StrokeRecord */
+  /** @type {Map<string, StrokeRecord> | null} */
+  let hanRecords = $state.raw(null)
+  /** @type {Map<string, StrokeRecord> | null} */
+  let partRecords = $state.raw(null)
+  /** @type {Map<string, string[]> | null} */
+  let paletteOrders = $state.raw(null)
+  /** @type {Map<string, string[]> | null} */
+  let characterOrders = $state.raw(null)
+  const strokeOrders = $derived.by(() => {
+    if (!paletteOrders && !characterOrders) return null
+    if (!paletteOrders) return characterOrders
+    if (!characterOrders) return paletteOrders
+    const merged = new Map(characterOrders)
+    for (const [key, value] of paletteOrders) if (!merged.has(key)) merged.set(key, value)
+    return merged
+  })
+  let ordersLoading = false
+  let ordersFailed = $state(false)
+  function readOrders() {
+    if ((paletteOrders && characterOrders) || ordersLoading) return
+    ordersLoading = true
+    ordersFailed = false
+    let remaining = 2
+    const done = () => {
+      remaining -= 1
+      if (remaining <= 0) {
+        ordersLoading = false
+        if (!paletteOrders && !characterOrders) ordersFailed = true
+      }
+    }
+    loadStrokeOrders().then(found => { paletteOrders = found; done() }, done)
+    loadCharacterStrokeOrders().then(found => { characterOrders = found; done() }, done)
+  }
   /** A gzipped JSON file; the dev server may hand it over already decoded. @param {string} url */
   async function read(url) {
     const response = await fetch(url)
@@ -85,6 +126,19 @@
     const cutUrl = engineOutlines['custom-forms.json.gz']
     if (cutUrl) read(cutUrl).then(data => { cutForms = data }, () => {}).finally(() => { cutsSettled = true })
     else cutsSettled = true
+    loadStrokeRecords().then(found => { hanRecords = found }, () => {})
+    fetch(partsUrl).then(response => response.ok ? response.json() : null).then(data => {
+      if (!data?.parts) return
+      /** @type {Map<string, StrokeRecord>} */
+      const map = new Map()
+      for (const row of data.parts) {
+        if (typeof row[0] === 'string' && (row[2] != null || row[4] != null)) {
+          map.set(row[0], { strokes: row[2] ?? null, first: row[4] ?? null })
+        }
+      }
+      partRecords = map
+    }, () => {})
+    if (order) readOrders()
   })
   $effect(() => {
     if (assetsReady) loadComposerExtras()
@@ -98,37 +152,67 @@
       .map(row => ({ a: row.a, b: row.b, note: row.note }))
     : [])
   $effect(() => save('equivalences', mine.length ? mine : undefined))
-  const rows = $derived(doc ? formRows(doc, mine) : [])
+  const rows = $derived(doc ? formRows(doc, mine, { forms }) : [])
+  const strokeMap = $derived(doc ? deriveFormStrokes(doc, { hanRecords, partRecords, orders: strokeOrders }) : new Map())
 
   // The query lives in the address, so a search can be linked to.
   const SOURCES = /** @type {const} */ (['all', 'babelstone', 'chise', 'zi-tools', 'unnamed', 'yours'])
   const STATUSES = /** @type {const} */ (['any', 'confirmed', 'candidate', 'editorial', 'none'])
+  const SORTS = /** @type {const} */ (['id', 'uses', 'strokes'])
+  /** The message each stroke key reads; the dictionary writes 點 as n. */
+  const KEY_MESSAGE = /** @type {Record<string, string>} */ ({ h: 'h', s: 's', p: 'p', n: 'd', z: 'z' })
   /** @template {string} T @param {readonly T[]} list @param {string | null} value @returns {T} */
   const oneOf = (list, value) => list.find(item => item === value) ?? list[0]
+  /** @param {string | null} raw @returns {number | 'tail' | 'unknown' | null} */
+  function parseStrokesParam(raw) {
+    if (!raw) return null
+    if (raw === 'unknown') return 'unknown'
+    if (raw === 'tail' || raw === `${STROKE_TAIL}+`) return 'tail'
+    const n = Math.floor(Number(raw))
+    return Number.isFinite(n) && n >= 1 && n < STROKE_TAIL ? n : null
+  }
   let hashed = ''
   try { hashed = decodeURIComponent(location.hash.slice(1)) } catch { hashed = '' }
   let query = $state(params.get('q') ?? (/^X-\d+$/.test(hashed) ? hashed : ''))
+  let order = $state((params.get('order') ?? '').toLowerCase().replace(/[^hspnz]/g, ''))
+  let strokes = $state(parseStrokesParam(params.get('strokes')))
   let source = $state(oneOf(SOURCES, params.get('source')))
   let status = $state(oneOf(STATUSES, params.get('status')))
-  let sort = $state(oneOf(/** @type {const} */ (['id', 'uses']), params.get('sort')))
+  let sort = $state(oneOf(SORTS, params.get('sort')))
   let page = $state(Math.max(1, Math.floor(Number(params.get('page'))) || 1))
   const PAGE = 50
   $effect(() => {
     const next = new URLSearchParams(location.search)
-    for (const [key, value, unset] of /** @type {[string, string, string][]} */ ([['q', query.trim(), ''], ['source', source, 'all'], ['status', status, 'any'], ['sort', sort, 'id'], ['page', String(page), '1']])) {
+    const strokesText = strokes === null ? '' : strokes === 'tail' ? 'tail' : String(strokes)
+    for (const [key, value, unset] of /** @type {[string, string, string][]} */ ([
+      ['q', query.trim(), ''],
+      ['order', order, ''],
+      ['strokes', strokesText, ''],
+      ['source', source, 'all'],
+      ['status', status, 'any'],
+      ['sort', sort, 'id'],
+      ['page', String(page), '1'],
+    ])) {
       if (value === unset) next.delete(key); else next.set(key, value)
     }
     const text = next.toString()
     history.replaceState(null, '', `${location.pathname}${text ? `?${text}` : ''}`)
   })
   const terms = $derived(querySummary(query))
+  /** @param {Row} row @param {{ source?: (typeof SOURCES)[number], status?: (typeof STATUSES)[number], strokes?: number | 'tail' | 'unknown' | null, order?: string }} [over] */
+  const rowMatches = (row, over = {}) => matches(row, terms, over.source ?? source, over.status ?? status, {
+    forms,
+    strokeInfo: strokeMap.get(row.id),
+    strokes: over.strokes !== undefined ? over.strokes : strokes,
+    order: over.order !== undefined ? over.order : order,
+  })
   const counts = $derived.by(() => {
     /** @type {Record<string, number>} */
     const bySource = Object.fromEntries(SOURCES.map(one => [one, 0]))
     /** @type {Record<string, number>} */
     const byStatus = Object.fromEntries(STATUSES.map(one => [one, 0]))
     for (const row of rows) {
-      if (!terms.every(term => row.hay.includes(term))) continue
+      if (!rowMatches(row, { source: 'all', status: 'any' })) continue
       const matchStatus = status === 'any' || row.status === status
       const matchSource = source === 'all' || (source === 'yours' ? row.yours.length > 0 : row.names.some(name => name.source === source))
       if (matchStatus) {
@@ -144,17 +228,46 @@
     }
     return { bySource, byStatus }
   })
-  const filtered = $derived.by(() => {
-    const found = rows.filter(row => matches(row, terms, source, status))
-    return sort === 'uses' ? [...found].sort((a, b) => b.uses - a.uses || a.number - b.number) : found
+  const baseRows = $derived(rows.filter(row => rowMatches(row, { order: '' })))
+  const strokeNext = $derived(doc && strokeOrders ? nextFormStrokes(baseRows, strokeMap, order) : null)
+  /** A key no form continues with stays focusable and does nothing. @param {string} letter */
+  function typeStroke(letter) {
+    readOrders()
+    if (!strokeNext || strokeNext.has(letter)) from(() => { order += letter })
+  }
+  /** Keep the last typed strokes scrolled into view. @param {HTMLElement} node */
+  const showEnd = node => { $effect(() => { node.scrollLeft = order ? node.scrollWidth : 0 }) }
+  const strokeCounts = $derived.by(() => {
+    const counts = new Set()
+    let hasTail = false, hasUnknown = false
+    for (const row of rows) {
+      const n = strokeMap.get(row.id)?.strokes
+      if (n == null) hasUnknown = true
+      else if (n >= STROKE_TAIL) hasTail = true
+      else counts.add(n)
+    }
+    return { chips: /** @type {number[]} */ ([...counts].sort((a, b) => a - b)), hasTail, hasUnknown }
   })
+  const filtered = $derived.by(() => {
+    const found = rows.filter(row => rowMatches(row))
+    if (sort === 'uses') return [...found].sort((a, b) => b.uses - a.uses || a.number - b.number)
+    if (sort === 'strokes') {
+      return [...found].sort((a, b) => (strokeMap.get(a.id)?.strokes ?? Infinity) - (strokeMap.get(b.id)?.strokes ?? Infinity) || a.number - b.number)
+    }
+    if (order) {
+      return [...found].sort((a, b) => (matchFormStrokeOrder(strokeMap.get(a.id), order) ?? Infinity) - (matchFormStrokeOrder(strokeMap.get(b.id), order) ?? Infinity) || a.number - b.number)
+    }
+    return found
+  })
+  const hasActiveFilters = $derived(Boolean(query.trim() || order || strokes !== null || source !== 'all' || status !== 'any'))
+  const clearFilters = () => from(() => { query = ''; order = ''; strokes = null; source = 'all'; status = 'any' })
   const pages = $derived(Math.max(1, Math.ceil(filtered.length / PAGE)))
   const visible = $derived(filtered.slice((page - 1) * PAGE, page * PAGE))
   $effect(() => { if (doc && page > pages) page = pages })
   /** @param {() => void} change */
   const from = change => { change(); page = 1 }
   /** @param {string} id */
-  const show = id => from(() => { query = id; source = 'all'; status = 'any' })
+  const show = id => from(() => { query = id; order = ''; strokes = null; source = 'all'; status = 'any' })
   let opened = $state(/** @type {string | null} */ (null))
   /** Save a file the site serves, under its own name. @param {string} url @param {string} name */
   function download(url, name) {
@@ -482,24 +595,64 @@
       {/each}
     </section>
 
-    <div class="controls">
-      <label class="search">
-        <span class="ui-visually-hidden">{t('appendix.search')}</span>
-        <input class="ui-input" type="search" value={query} oninput={event => from(() => { query = event.currentTarget.value })} placeholder={t('appendix.search')} autocomplete="off" spellcheck="false" />
-      </label>
-      <div class="chips" role="group" aria-label={t('appendix.sourceLabel')}>
-        {#each SOURCES as one (one)}
-          <button type="button" class="ui-chip" data-interactive aria-current={source === one} aria-pressed={source === one} onclick={() => from(() => { source = one })}>{t(`appendix.source.${one}`)} <span class="n">{counts.bySource[one]}</span></button>
-        {/each}
+    <search class="controls" aria-label={t('appendix.search')}>
+      <div class="controls-row primary">
+        <div class="search">
+          <label for="unencoded-search" class="ui-visually-hidden">{t('appendix.search')}</label>
+          <input id="unencoded-search" class="ui-input" type="search" value={query} oninput={event => from(() => { query = event.currentTarget.value })} placeholder={t('appendix.search')} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" />
+        </div>
+        <div class="stroke-keys" role="group" aria-label={t('parts.order.label')}>
+          {#each STROKE_KEYS as key (key.letter)}
+            {@const label = t(`parts.first.${KEY_MESSAGE[key.letter]}`)}
+            <button type="button" class="stroke-key" data-stroke={key.letter} title={label} aria-label={label}
+              aria-disabled={Boolean(strokeNext && !strokeNext.has(key.letter)) || undefined}
+              onpointerenter={readOrders} onfocus={readOrders} onclick={() => typeStroke(key.letter)}>{key.stroke}</button>
+          {/each}
+          <output class="stroke-typed" class:empty={!order} aria-label={t('parts.order.label')} {@attach showEnd}>{order ? [...order].map(letter => STROKE_KEYS.find(key => key.letter === letter)?.stroke).join('') : t('parts.order.label')}</output>
+          <button type="button" class="stroke-backspace" aria-label={t('parts.order.backspace')} title={t('parts.order.backspace')}
+            aria-disabled={!order || undefined} onclick={() => { if (order) from(() => { order = order.slice(0, -1) }) }}>←</button>
+          <button type="button" class="stroke-clear" aria-label={t('parts.order.clear')} title={t('parts.order.clear')}
+            aria-disabled={!order || undefined} onclick={() => { if (order) from(() => { order = '' }) }}>×</button>
+        </div>
+        <Segmented label={t('appendix.sortLabel')} value={sort} options={[{ value: 'id', label: t('appendix.sort.id') }, { value: 'uses', label: t('appendix.sort.uses') }, { value: 'strokes', label: t('appendix.sort.strokes') }]} onchange={value => from(() => { sort = oneOf(SORTS, value) })} />
+        <span class="download"><Menu label={t('appendix.download')} icon="download" items={downloads} align="end" keyHints={false} compact /></span>
       </div>
-      <div class="chips" role="group" aria-label={t('appendix.statusLabel')}>
-        {#each STATUSES as one (one)}
-          <button type="button" class="ui-chip" data-interactive aria-current={status === one} aria-pressed={status === one} onclick={() => from(() => { status = one })}>{t(`appendix.status.${one}`)} <span class="n">{counts.byStatus[one]}</span></button>
-        {/each}
+      {#if doc && (strokeCounts.chips.length || strokeCounts.hasTail || strokeCounts.hasUnknown)}
+        <div class="controls-row strokes-row" role="group" aria-label={t('parts.strokes')}>
+          <span class="row-label">{t('parts.strokes')}</span>
+          <button type="button" class="ui-chip stroke-chip" data-interactive aria-current={strokes === null} aria-pressed={strokes === null} onclick={() => from(() => { strokes = null })}>{t('ids.search.strokesAny')}</button>
+          {#each strokeCounts.chips as value (value)}
+            {@const label = t('parts.strokeCount', { count: value })}
+            <button type="button" class="ui-chip stroke-chip" data-interactive aria-current={strokes === value} aria-pressed={strokes === value} title={label} aria-label={label} onclick={() => from(() => { strokes = strokes === value ? null : value })}>{t('parts.strokeChip', { count: value })}</button>
+          {/each}
+          {#if strokeCounts.hasTail}
+            {@const tailLabel = t('parts.characters.fromStrokes', { count: STROKE_TAIL })}
+            <button type="button" class="ui-chip stroke-chip" data-interactive aria-current={strokes === 'tail'} aria-pressed={strokes === 'tail'} title={tailLabel} aria-label={tailLabel} onclick={() => from(() => { strokes = strokes === 'tail' ? null : 'tail' })}>{STROKE_TAIL}+</button>
+          {/if}
+          {#if strokeCounts.hasUnknown}
+            <button type="button" class="ui-chip stroke-chip" data-interactive aria-current={strokes === 'unknown'} aria-pressed={strokes === 'unknown'} title={t('parts.unknownStrokes')} aria-label={t('parts.unknownStrokes')} onclick={() => from(() => { strokes = strokes === 'unknown' ? null : 'unknown' })}>?</button>
+          {/if}
+        </div>
+      {/if}
+      <div class="controls-row">
+        <div class="chips" role="group" aria-label={t('appendix.sourceLabel')}>
+          {#each SOURCES as one (one)}
+            <button type="button" class="ui-chip" data-interactive aria-current={source === one} aria-pressed={source === one} onclick={() => from(() => { source = one })}>{t(`appendix.source.${one}`)} <span class="n">{counts.bySource[one]}</span></button>
+          {/each}
+        </div>
+        <div class="chips" role="group" aria-label={t('appendix.statusLabel')}>
+          {#each STATUSES as one (one)}
+            <button type="button" class="ui-chip" data-interactive aria-current={status === one} aria-pressed={status === one} onclick={() => from(() => { status = one })}>{t(`appendix.status.${one}`)} <span class="n">{counts.byStatus[one]}</span></button>
+          {/each}
+        </div>
+        {#if hasActiveFilters}
+          <button type="button" class="ui-button clear-filters" data-size="sm" onclick={clearFilters}>{t('sources.clear')}</button>
+        {/if}
       </div>
-      <span class="download"><Menu label={t('appendix.download')} icon="download" items={downloads} align="end" keyHints={false} compact /></span>
-      <Segmented label={t('appendix.sortLabel')} value={sort} options={[{ value: 'id', label: t('appendix.sort.id') }, { value: 'uses', label: t('appendix.sort.uses') }]} onchange={value => from(() => { sort = oneOf(/** @type {const} */ (['id', 'uses']), value) })} />
-    </div>
+      {#if order && ordersFailed}
+        <p class="order-note" role="status">{t('parts.order.unavailable')} <button type="button" class="ui-button" data-size="sm" onclick={readOrders}>{t('parts.script.retry')}</button></p>
+      {/if}
+    </search>
 
     {#if failed}
       <p class="empty">{t('appendix.loadFailed')}</p>
@@ -520,6 +673,7 @@
               <th scope="col">{t('appendix.id')}</th>
               <th scope="col">{t('appendix.names')}</th>
               <th scope="col">{t('appendix.equivalent')}</th>
+              <th scope="col" class="num">{t('parts.strokes')}</th>
               <th scope="col" class="num">{t('appendix.uses')}</th>
               <th scope="col" class="num">{t('appendix.derived')}</th>
             </tr>
@@ -527,6 +681,7 @@
           <tbody>
             {#each visible as row, index (row.id)}
               {@const glyph = visibleGlyphs[index]}
+              {@const info = strokeMap.get(row.id)}
               <tr id={row.id} class:yours={row.yours.length > 0}>
                 <td class="glyph">
                   <button type="button" class="glyph-btn" aria-expanded={opened === row.id} aria-label={row.id} onclick={() => { opened = opened === row.id ? null : row.id }}>
@@ -575,6 +730,7 @@
                     {/each}
                   </ul>
                 </td>
+                <td class="num" data-label={t('parts.strokes')}>{info?.strokes ?? '—'}</td>
                 <td class="num" data-label={t('appendix.uses')} title={row.usedIn}>{row.uses || '—'}</td>
                 <td class="num" data-label={t('appendix.derived')}>
                   {#if row.derived.length}
@@ -586,7 +742,7 @@
                 {@const refs = referenceVariantsOf(row)}
                 {@const posCuts = positionalCutsOf([`&${row.id};`, ...row.names.map(n => n.text)], cutForms)}
                 <tr class="detail">
-                  <td colspan="6">
+                  <td colspan="7">
                     <div class="variants" role="list">
                       {#each FACES as face (face.key)}
                         {@const stat = staticFaceOf(row, face.key)}
@@ -706,10 +862,26 @@
   .notations a{font-size:12px;color:var(--ui-color-accent);text-decoration:none}
   .notations a:hover{text-decoration:underline}
   .notations p{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--ui-color-ink-muted)}
-  .controls{position:sticky;top:58px;z-index:5;display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;padding:12px;margin:0 0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-xl);background:color-mix(in srgb,var(--ui-color-canvas) 92%,transparent);backdrop-filter:blur(10px)}
-  .search{flex:1 1 280px;max-width:420px}
-  .download{order:9;margin-inline-start:auto}
+  .controls{position:sticky;top:58px;z-index:5;display:flex;flex-direction:column;gap:8px;padding:12px;margin:0 0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-xl);background:color-mix(in srgb,var(--ui-color-canvas) 92%,transparent);backdrop-filter:blur(10px)}
+  .controls-row{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}
+  .controls-row.primary{align-items:center}
+  .search{flex:1 1 220px;max-width:340px}
   .search input{width:100%}
+  .stroke-keys{display:flex;align-items:center;gap:3px;flex:1 1 260px;max-width:360px;min-width:0;height:34px;user-select:none}
+  .stroke-key,.stroke-backspace,.stroke-clear{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:34px;padding:0;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink);cursor:pointer;line-height:1}
+  .stroke-key{font-size:19px;font-family:"IDS Strokes",var(--ids-font),var(--ids-glyph-fallback),sans-serif}
+  .stroke-backspace,.stroke-clear{font-size:15px;color:var(--ui-color-ink-muted)}
+  .stroke-keys button[aria-disabled="true"]{cursor:default;opacity:.45}
+  .stroke-key:not([aria-disabled="true"]):hover,.stroke-backspace:not([aria-disabled="true"]):hover,.stroke-clear:not([aria-disabled="true"]):hover{border-color:var(--ui-color-accent);background:var(--ui-color-accent-soft)}
+  .stroke-keys button:focus-visible{outline:2px solid var(--ui-color-accent);outline-offset:1px}
+  .stroke-typed{flex:1;min-width:0;height:34px;display:flex;align-items:center;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);overflow:hidden;white-space:nowrap;font:16px/1 "IDS Strokes",var(--ids-font),var(--ids-glyph-fallback),sans-serif;letter-spacing:1px;box-sizing:border-box}
+  .stroke-typed.empty{font:12px/1 var(--ui-font-sans);letter-spacing:0;color:var(--ui-color-ink-muted)}
+  .strokes-row{gap:4px}
+  .row-label{font-size:11px;font-weight:600;color:var(--ui-color-ink-muted);margin-inline-end:4px;white-space:nowrap}
+  .stroke-chip{min-inline-size:28px;min-block-size:26px;padding:2px 7px;justify-content:center;font-variant-numeric:tabular-nums}
+  .download{margin-inline-start:auto}
+  .clear-filters{margin-inline-start:auto}
+  .order-note{margin:0;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ui-color-ink-muted)}
   .note-input{flex:1 1 240px}
   .import{position:relative;cursor:pointer}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -799,15 +971,16 @@
     tbody tr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 10px;padding:12px 10px;border-bottom:1px solid var(--ui-color-border)}
     tbody tr:last-child{border-bottom:0}
     tbody td{display:block;padding:0;border:0}
-    td.glyph{grid-row:1 / 3}
-    td.id{grid-column:2;grid-row:1 / 3}
+    td.glyph{grid-row:1 / 4}
+    td.id{grid-column:2;grid-row:1 / 4}
     td:nth-child(3),td:nth-child(4){grid-column:1 / -1}
     td:nth-child(5){grid-column:3;grid-row:1}
     td:nth-child(6){grid-column:3;grid-row:2}
+    td:nth-child(7){grid-column:3;grid-row:3}
     td.num::before{content:attr(data-label);margin-inline-end:6px;font-size:10px}
     tr.detail{display:block}
     .derived{grid-template-columns:minmax(0,1fr)}
-    .search{flex-basis:100%;max-width:none}
+    .search,.stroke-keys{flex-basis:100%;max-width:none}
     .controls{position:static}
   }
 </style>

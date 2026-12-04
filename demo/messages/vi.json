@@ -452,6 +452,7 @@
   "appendix.sortLabel": "Thứ tự",
   "appendix.sort.id": "Theo ID",
   "appendix.sort.uses": "Theo số lần dùng",
+  "appendix.sort.strokes": "Theo số nét",
   "appendix.count.other": "{count} dạng",
   "appendix.relation.confirmed": "Đã xác nhận cho",
   "normalization.title": "Chuẩn hóa",

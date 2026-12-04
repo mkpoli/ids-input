@@ -1,7 +1,9 @@
 // @ts-check
 // The appendix's table: one row per form no code point names, gathered from
 // `data/custom-components.json.gz`, and the test a query puts to a row.
-import { customKind, customLength, isCustom } from '../../src/core/index.js'
+import { unalias } from '../../src/core/aliases.js'
+import { customKind, customLength, isCustom, isSequence } from '../../src/core/index.js'
+import { matchFormStrokeOrder, matchesStrokeCount } from './unencoded-strokes.js'
 
 /**
  * @typedef {'babelstone' | 'chise' | 'zi-tools'} Notation
@@ -24,7 +26,15 @@ import { customKind, customLength, isCustom } from '../../src/core/index.js'
  * @property {FormCharacter[]} derived
  * @property {'confirmed' | 'candidate' | 'editorial' | 'none'} status
  * @property {string} hay Everything a query may match, lower case.
+ * @property {string} [foldedHay] `hay` with component variants folded via `component-forms.tsv`.
  */
+
+/** Fold every character in `text` through `forms`. @param {string} text @param {Map<string, string>} forms */
+const foldText = (text, forms) => {
+  let out = ''
+  for (const ch of text) out += forms.get(ch) ?? ch
+  return out
+}
 
 /** A reader's pair side as the table writes it: bsp:7 as {7}, chise:CDP-8BD0 as &CDP-8BD0;, a code
  * point as its character. @param {string} cid @returns {string} */
@@ -39,9 +49,10 @@ export function sideText(cid) {
 /**
  * @param {import('../../src/core/custom-components.js').CustomComponentsData & { characters?: (FormDerived & { ids?: string[] })[] }} doc
  * @param {{ a: string, b: string, note: string }[]} [mine]
+ * @param {{ forms?: Map<string, string> | null }} [options]
  * @returns {FormRow[]}
  */
-export function formRows(doc, mine = []) {
+export function formRows(doc, mine = [], { forms = null } = {}) {
   const by = new Map(doc.components.map(row => [row.text, row]))
   // Each character once per form, with every notation it is written in: a table's own description
   // and what follows from another table's stand side by side, the derived one saying what from.
@@ -128,26 +139,76 @@ export function formRows(doc, mine = []) {
     const hay = [form.id, `&${form.id};`, ...subtractions, character?.text ?? '', ...names.flatMap(name => [name.text, name.description ?? '']),
       ...equivalents.flatMap(item => [item.text, item.characters.join(''), item.id ?? '']), ...of.map(other => other.id),
       usedIn, ...mentions.flatMap(row => [row.char, ...row.spellings.map(one => one.text)]), ...mineHere.flatMap(pair => [pair.other, pair.note])].join('\n').toLowerCase()
+    const foldedHay = forms ? foldText(hay, forms) : undefined
     return {
       id: form.id, number: Number(form.id.slice(2)), shown: named.find(row => row.draw)?.text ?? form.names[0], names, subtractions, ...(character ? { character } : {}), of, equivalents, yours: mineHere,
-      uses: [...usedIn].length, usedIn, derived: mentions, status: /** @type {FormRow['status']} */ (status), hay,
+      uses: [...usedIn].length, usedIn, derived: mentions, status: /** @type {FormRow['status']} */ (status), hay, ...(foldedHay !== undefined ? { foldedHay } : {}),
     }
   }).sort((a, b) => a.number - b.number)
 }
 
 /** A query as the terms a row must all hold: split at spaces, lower case, an identifier written
  * &X-00053; read as X-00053. @param {string} query @returns {string[]} */
-export const querySummary = query => query.trim().toLowerCase().split(/\s+/u).filter(Boolean).map(term => /^&x-\d+;$/.test(term) ? term.slice(1, -1) : term)
+export const querySummary = query => query.trim().toLowerCase().split(/[\s　]+/u).filter(Boolean).map(term => /^&x-\d+;$/.test(term) ? term.slice(1, -1) : term)
+
+/** Whether a single query term matches `row`, supporting ID shorthand (`X-53`), Unicode code points
+ * (`U+9E1F`), ASCII operator aliases (`su馬灬`), component-form folding (`水` ↔ `氵`), and multi-character
+ * CJK component runs (`馬灬`).
+ * @param {FormRow} row @param {string} term @param {Map<string, string> | null} forms */
+function matchesTerm(row, term, forms) {
+  if (row.hay.includes(term)) return true
+  const shortId = /^x-?(\d+)$/.exec(term)
+  if (shortId) {
+    const padded = `x-${shortId[1].padStart(5, '0')}`
+    if (row.id.toLowerCase() === padded) return true
+  }
+  const codePoint = /^u\+([0-9a-f]{1,6})$/.exec(term)
+  if (codePoint) {
+    const hex = codePoint[1]
+    if (row.hay.includes(`(${hex})`)) return true
+    const cp = parseInt(hex, 16)
+    if (cp <= 0x10ffff) {
+      const char = String.fromCodePoint(cp)
+      if (row.hay.includes(char)) return true
+      if (forms && row.foldedHay && row.foldedHay.includes(forms.get(char) ?? char)) return true
+    }
+  }
+  if (term !== 'or') {
+    const expanded = unalias(term)
+    if (expanded !== term) {
+      if (row.hay.includes(expanded)) return true
+      if (forms && row.foldedHay && row.foldedHay.includes(foldText(expanded, forms))) return true
+    }
+  }
+  const chars = [...term]
+  const hasNonAscii = chars.some(ch => (ch.codePointAt(0) ?? 0) > 0x7f)
+  if (hasNonAscii) {
+    const folded = forms && row.foldedHay ? foldText(term, forms) : null
+    if (folded && row.foldedHay && row.foldedHay.includes(folded)) return true
+    if (!/[&{#]/.test(term) && !isSequence(term)) {
+      if (chars.length > 1 && chars.every(ch => (ch.codePointAt(0) ?? 0) > 0x7f)) {
+        const hay = folded && row.foldedHay ? row.foldedHay : row.hay
+        const check = folded ? [...folded] : chars
+        if (check.every(ch => hay.includes(ch))) return true
+      }
+    }
+  }
+  return false
+}
 
 /**
- * Whether a row answers a query.
+ * Whether a row answers a query and active filters.
  * @param {FormRow} row @param {string[]} terms
  * @param {'all' | Notation | 'unnamed' | 'yours'} source @param {'any' | 'confirmed' | 'candidate' | 'editorial' | 'none'} status
+ * @param {{ forms?: Map<string, string> | null, strokeInfo?: import('./unencoded-strokes.js').FormStrokeInfo, strokes?: number | 'tail' | 'unknown' | null, order?: string }} [options]
  */
-export function matches(row, terms, source, status) {
+export function matches(row, terms, source, status, options = {}) {
   if (status !== 'any' && row.status !== status) return false
   if (source === 'yours' ? !row.yours.length : source !== 'all' && !row.names.some(name => name.source === source)) return false
-  return terms.every(term => row.hay.includes(term))
+  if (options.strokes != null && !matchesStrokeCount(options.strokeInfo?.strokes, options.strokes)) return false
+  if (options.order && matchFormStrokeOrder(options.strokeInfo, options.order) === null) return false
+  const forms = options.forms ?? null
+  return terms.every(term => matchesTerm(row, term, forms))
 }
 
 /** The notation a custom component is written in, as the table names its sources. */

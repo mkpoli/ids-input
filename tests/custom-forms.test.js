@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { readForms } from '../src/core/index.js'
 import { formRows, matches, querySummary, segments, sideText } from '../demo/lib/custom-forms.js'
+import { STROKE_TAIL, chainStrokeOrder, deriveFormStrokes, matchFormStrokeOrder, matchesStrokeCount, nextFormStrokes } from '../demo/lib/unencoded-strokes.js'
 
 const doc = JSON.parse(gunzipSync(readFileSync(new URL('../data/custom-components.json.gz', import.meta.url))).toString('utf8'))
 const rows = formRows(doc)
 const find = (query, source = 'all', status = 'any') => rows.filter(row => matches(row, querySummary(query), source, status))
 const outside = rows.find(row => row.names.some(name => name.text === '{53}'))
+
+const han = JSON.parse(gunzipSync(readFileSync(new URL('../data/han-parts.json.gz', import.meta.url))).toString('utf8'))
+const hanRecords = new Map(han.keys.map((k, i) => [k, { strokes: han.strokes[i] ?? null, first: han.firsts?.[i] ?? null }]))
+const partsDoc = JSON.parse(readFileSync(new URL('../data/ids-parts.json', import.meta.url), 'utf8'))
+const partRecords = new Map(partsDoc.parts.filter(r => typeof r[0] === 'string' && (r[2] != null || r[4] != null)).map(r => [r[0], { strokes: r[2] ?? null, first: r[4] ?? null }]))
+const ordersDoc = JSON.parse(gunzipSync(readFileSync(new URL('../data/stroke-orders.json.gz', import.meta.url))).toString('utf8'))
+const strokeOrders = new Map(ordersDoc.keys.map((k, i) => [k, ordersDoc.orders[i].split(' ')]))
+const forms = readForms(readFileSync(new URL('../data/component-forms.tsv', import.meta.url), 'utf8'))
+const foldedRows = formRows(doc, [], { forms })
+const strokeMap = deriveFormStrokes(doc, { hanRecords, partRecords, orders: strokeOrders })
+const findRich = (query, options = {}) => foldedRows.filter(row => matches(row, querySummary(query), 'all', 'any', { forms, strokeInfo: strokeMap.get(row.id), ...options }))
 
 describe('the appendix table of forms', () => {
   it('has one row per form, in the order of their identifiers', () => {
@@ -141,5 +154,80 @@ describe('a form found by its subtraction', () => {
     expect(horse.subtractions).toContain('㇯馬灬')
     expect(find('㇯馬灬').map(row => row.id)).toEqual([horse.id])
     expect(find('㇯鸟一').map(row => row.id)).toContain(outside.id)
+  })
+})
+
+describe('stroke search and robust queries for unencoded forms', () => {
+  it('parses zi.tools stroke chains into five-stroke codes', () => {
+    expect(chainStrokeOrder('#(-𠃌㇉)')).toBe('zz')
+    expect(chainStrokeOrder('#(-一丨b𠃌)')).toBe('hsz')
+    expect(chainStrokeOrder('#(H-S)')).toBe('hs')
+    expect(chainStrokeOrder('#(P-N-Dz)')).toBe('pnn')
+    expect(chainStrokeOrder('not-a-chain')).toBeNull()
+  })
+
+  it('derives stroke counts and five-stroke orders for most forms', () => {
+    const knownCounts = [...strokeMap.values()].filter(info => info.strokes != null).length
+    expect(knownCounts).toBeGreaterThan(1500)
+    const knownOrders = [...strokeMap.values()].filter(info => info.orders.length > 0).length
+    expect(knownOrders).toBeGreaterThan(1000)
+    // X-00001 is ⿹⿺㇉一灬 (6 strokes, starts with 折横點...)
+    const first = strokeMap.get('X-00001')
+    expect(first?.strokes).toBe(6)
+    expect(first?.orders.some(code => code.startsWith('zhn'))).toBe(true)
+    // X-00011 is ⿰冫⿱丿丶 (4 strokes, nhpn)
+    const eleven = strokeMap.get('X-00011')
+    expect(eleven?.strokes).toBe(4)
+    expect(eleven?.orders).toContain('nhpn')
+  })
+
+  it('filters by stroke count, tail, unknown, and stroke-order prefix', () => {
+    expect(matchesStrokeCount(4, 4)).toBe(true)
+    expect(matchesStrokeCount(4, 5)).toBe(false)
+    expect(matchesStrokeCount(STROKE_TAIL, 'tail')).toBe(true)
+    expect(matchesStrokeCount(STROKE_TAIL - 1, 'tail')).toBe(false)
+    expect(matchesStrokeCount(null, 'unknown')).toBe(true)
+    expect(matchesStrokeCount(3, 'unknown')).toBe(false)
+
+    const fourStrokes = findRich('', { strokes: 4 })
+    expect(fourStrokes.length).toBeGreaterThan(100)
+    expect(fourStrokes.every(row => strokeMap.get(row.id)?.strokes === 4)).toBe(true)
+
+    const byOrder = findRich('', { order: 'nhpn' })
+    expect(byOrder.map(row => row.id)).toContain('X-00011')
+    expect(matchFormStrokeOrder(strokeMap.get('X-00011'), 'nhp')).toBe(4)
+
+    const next = nextFormStrokes(foldedRows, strokeMap, 'nhp')
+    expect(next.has('n')).toBe(true)
+  })
+
+  it('supports ID shorthand, Unicode code points, operator aliases, form folding, and multi-char runs', () => {
+    // ID shorthand without zero padding
+    expect(findRich('X-53').map(row => row.id)).toContain(outside.id)
+    expect(findRich('x53').map(row => row.id)).toContain(outside.id)
+    // Unicode code point U+9E1F = 鸟
+    expect(findRich('U+9E1F').map(row => row.id)).toContain(outside.id)
+    // ASCII operator alias SU -> ㇯
+    const horse = foldedRows.find(row => row.names.some(name => name.text === '{51}'))
+    expect(findRich('su馬灬').map(row => row.id)).toEqual([horse.id])
+    // Component form folding: 火 finds forms with 灬 (like X-00001: ⿹⿺㇉一灬), 鸟 also finds 鳥 (X-00047)
+    expect(findRich('火').map(row => row.id)).toContain('X-00001')
+    expect(findRich('outside of 鸟').map(row => row.id)).toEqual(['X-00047', outside.id])
+    // Multi-character CJK component run matches non-adjacent components in the row
+    expect(findRich('鳥一').map(row => row.id).length).toBeGreaterThan(0)
+    // U+ code point does not match unrelated IDs like X-00001 via bare hex
+    expect(findRich('U+0001')).toEqual([])
+    // U+ PUA code point still matches BabelStone (F2E7) description
+    expect(findRich('U+F2E7').map(row => row.id)).toContain(outside.id)
+  })
+
+  it('handles ⿴ enclosures and avoids caching cycle-blocked results', () => {
+    // X-00031 is ⿴囗...: 囗 closes with its final horizontal after the interior strokes
+    const thirtyOne = strokeMap.get('X-00031')
+    expect(thirtyOne?.orders.every(code => !code.startsWith('szh'))).toBe(true)
+    expect(thirtyOne?.orders.some(code => code.startsWith('sz') && code.endsWith('h'))).toBe(true)
+    // Order of doc.forms does not leave cycle-blocked forms (like X-01109) with empty cached results
+    const reversedMap = deriveFormStrokes({ ...doc, forms: [...doc.forms].reverse() }, { hanRecords, partRecords, orders: strokeOrders })
+    expect(strokeMap.get('X-01109')).toEqual(reversedMap.get('X-01109'))
   })
 })

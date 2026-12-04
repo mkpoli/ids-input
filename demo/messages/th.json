@@ -454,6 +454,7 @@
   "appendix.sortLabel": "ลำดับ",
   "appendix.sort.id": "ตาม ID",
   "appendix.sort.uses": "ตามจำนวนการใช้งาน",
+  "appendix.sort.strokes": "ตามจำนวนขีด",
   "appendix.count.one": "{count} รูปแบบ",
   "appendix.count.other": "{count} รูปแบบ",
   "appendix.relation.confirmed": "ยืนยันสำหรับ",
