@@ -460,6 +460,7 @@
   "appendix.sortLabel": "Порядок",
   "appendix.sort.id": "По ID",
   "appendix.sort.uses": "По использованию",
+  "appendix.sort.strokes": "По числу черт",
   "appendix.count.one": "{count} форма",
   "appendix.count.few": "{count} формы",
   "appendix.count.many": "{count} форм",

@@ -454,6 +454,7 @@
   "appendix.sortLabel": "Эрэмбэ",
   "appendix.sort.id": "ID-аар",
   "appendix.sort.uses": "Хэрэглээгээр",
+  "appendix.sort.strokes": "Зураасны тоогоор",
   "appendix.count.one": "{count} хэлбэр",
   "appendix.count.other": "{count} хэлбэр",
   "appendix.relation.confirmed": "Баталгаажсан",

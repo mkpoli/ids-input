@@ -452,6 +452,7 @@
   "appendix.sortLabel": "並び順",
   "appendix.sort.id": "ID順",
   "appendix.sort.uses": "使用数順",
+  "appendix.sort.strokes": "画数順",
   "appendix.count.other": "{count}個の字形",
   "appendix.relation.confirmed": "確認の元",
   "normalization.title": "正規化",

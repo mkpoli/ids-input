@@ -454,6 +454,7 @@
   "appendix.sortLabel": "Sıralama",
   "appendix.sort.id": "ID'ye göre",
   "appendix.sort.uses": "Kullanıma göre",
+  "appendix.sort.strokes": "Çizgi sayısına göre",
   "appendix.count.one": "{count} biçim",
   "appendix.count.other": "{count} biçim",
   "appendix.relation.confirmed": "Onaylandığı",
