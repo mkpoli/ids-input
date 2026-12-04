@@ -5,6 +5,7 @@
   import { onDestroy } from 'svelte'
   import { MIN_CUT, analyseInk, clamp, clampCrop, cropForMargin, isImageFile, makeModelInput } from '../lib/han2ids-image.js'
   import Icon from './Icon.svelte'
+  import RangeField from './controls/RangeField.svelte'
 
   const READ_DELAY = 280
   const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
@@ -165,9 +166,7 @@
     setCrop({ x: 0, y: 0, w: 1, h: 1 }, 0)
   }
 
-  /** @param {Event} event */
-  function marginInput(event) {
-    margin = Number(/** @type {HTMLInputElement} */ (event.currentTarget).value)
+  function marginChanged() {
     if (natural.width) setCrop(cropForMargin(inkBox, natural.width, natural.height, margin))
   }
 
@@ -330,12 +329,14 @@
 
 <svelte:window onpaste={windowPaste} onpointermove={moveDrag} onpointerup={endDrag} onpointercancel={endDrag} />
 
-<section class="glyph-reader" class:over={dragOver} aria-label={t('app.fromImage.title')} aria-busy={busy}
+<section class="ui-card glyph-reader" data-variant="sunken" data-padding="sm" class:over={dragOver}
+  aria-label={t('app.fromImage.title')} aria-busy={busy}
   ondragover={stageDragOver} ondragleave={stageDragLeave} ondrop={stageDrop}>
   <div class="reader-head">
     <span class="reader-title">{t('app.fromImage.title')}</span>
-    <span class="reader-scope">{t('app.fromImage.scope')}</span>
-    <button type="button" class="reader-close" title={t('app.close')} aria-label={t('app.close')} onclick={() => onclose?.()}>
+    <span class="ui-chip">{t('app.fromImage.scope')}</span>
+    <button type="button" class="ui-button reader-close" data-variant="quiet" data-size="xs"
+      title={t('app.close')} aria-label={t('app.close')} onclick={() => onclose?.()}>
       <Icon name="close" size={14} />
     </button>
   </div>
@@ -343,9 +344,9 @@
   {#if !imageUrl}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="reader-empty" onclick={event => { if (!(/** @type {HTMLElement} */ (event.target)).closest('button')) fileInput?.click() }}>
-      <p class="reader-hint">{t('app.fromImage.dropHint')}</p>
-      <button type="button" class="reader-choose" {disabled} onclick={() => fileInput?.click()}>
+    <div class="ui-empty reader-empty" onclick={event => { if (!(/** @type {HTMLElement} */ (event.target)).closest('button')) fileInput?.click() }}>
+      <p class="ui-hint reader-hint">{t('app.fromImage.dropHint')}</p>
+      <button type="button" class="ui-button" data-variant="primary" data-size="sm" {disabled} onclick={() => fileInput?.click()}>
         <Icon name="image" size={15} />
         <span>{t('app.fromImage.choose')}</span>
       </button>
@@ -377,16 +378,16 @@
     </div>
 
     <div class="reader-controls">
-      <label class="margin-field">
-        <span class="margin-label">{t('app.fromImage.margin')}</span>
-        <input type="range" min="0" max="20" step="1" value={margin} oninput={marginInput} />
-        <output class="margin-value">{margin}%</output>
-      </label>
+      <RangeField label={t('app.fromImage.margin')} bind:value={margin} min={0} max={20} step={1} oninput={marginChanged}>
+        {#snippet valueLabel()}<span class="margin-value">{margin}%</span>{/snippet}
+      </RangeField>
       <div class="reader-actions">
-        <button type="button" class="reader-btn" onclick={applyAutoCut}>{t('app.fromImage.autoCut')}</button>
-        <button type="button" class="reader-btn" onclick={applyFullImage}>{t('app.fromImage.full')}</button>
-        <button type="button" class="reader-btn" onclick={() => fileInput?.click()}>{t('app.fromImage.replace')}</button>
-        <button type="button" class="reader-btn primary" disabled={busy} onclick={() => { clearTimeout(readTimer); void readNow() }}>{t('app.fromImage.read')}</button>
+        <button type="button" class="ui-button" data-size="sm" onclick={applyAutoCut}>{t('app.fromImage.autoCut')}</button>
+        <button type="button" class="ui-button" data-size="sm" data-variant="quiet" onclick={applyFullImage}>{t('app.fromImage.full')}</button>
+        <button type="button" class="ui-button" data-size="sm" data-variant="quiet" onclick={() => fileInput?.click()}>{t('app.fromImage.replace')}</button>
+        <button type="button" class="ui-button reader-read" data-variant="primary" data-size="sm"
+          disabled={busy} aria-busy={busy ? 'true' : undefined}
+          onclick={() => { clearTimeout(readTimer); void readNow() }}>{t('app.fromImage.read')}</button>
       </div>
     </div>
   {/if}
@@ -394,50 +395,44 @@
   {#if loadingModel}
     <div class="reader-progress">
       <div class="progress-row">
-        <span>{t('app.fromImage.loading')}</span>
-        <span class="progress-pct">{progress}%</span>
+        <span class="ui-label">{t('app.fromImage.loading')}</span>
+        <span class="margin-value">{progress}%</span>
       </div>
-      <div class="progress-track" aria-hidden="true"><span class="progress-fill" style:width="{progress}%"></span></div>
+      <div class="ui-progress" style:--ui-progress="{progress}%" aria-hidden="true"></div>
     </div>
   {:else if busy}
-    <p class="reader-status" role="status">{t('app.fromImage.reading')}</p>
+    <div class="reader-status" role="status">
+      <span class="ui-spinner" aria-hidden="true"></span>
+      <span class="ui-hint">{t('app.fromImage.reading')}</span>
+    </div>
   {:else if errorKey}
-    <p class="reader-status fault" role="alert">{t(errorKey)}</p>
+    <p class="ui-error" role="alert">{t(errorKey)}</p>
   {:else if reading}
     <div class="reader-meta">
-      <span class="reader-chip">{t('app.fromImage.confidence', { value: (reading.confidence * 100).toFixed(1) })}</span>
-      <span class="reader-chip" class:accent={reading.valid} class:fault={!reading.valid}>
+      <span class="ui-chip">{t('app.fromImage.confidence', { value: (reading.confidence * 100).toFixed(1) })}</span>
+      <span class="ui-chip" data-variant={reading.valid ? 'accent' : 'danger'}>
         {t(reading.valid ? 'app.fromImage.valid' : 'app.fromImage.invalid')}
       </span>
     </div>
   {/if}
 
-  <p class="sr-only" role="status" aria-live="polite">{live}</p>
+  <p class="ui-visually-hidden" role="status" aria-live="polite">{live}</p>
   <input bind:this={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden onchange={chooseChange} />
 </section>
 
 <style>
-  .glyph-reader{display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--ui-color-border,var(--ids-line));
-    border-radius:var(--ui-radius-lg,10px);background:var(--ui-color-surface-sunken,var(--ids-surface-subtle))}
-  .glyph-reader.over{outline:2px dashed var(--ui-color-accent,var(--ids-accent));outline-offset:2px}
-  .reader-head{display:flex;align-items:center;gap:6px;min-width:0}
-  .reader-title{font-size:12px;font-weight:600;color:var(--ui-color-ink,var(--ids-ink))}
-  .reader-scope{font-size:11px;color:var(--ui-color-ink-muted,var(--ids-muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .reader-close{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
-    border:0;border-radius:6px;background:transparent;color:var(--ui-color-ink-muted,var(--ids-muted));cursor:pointer}
-  .reader-close:hover{background:var(--ui-color-surface,var(--ids-surface));color:var(--ui-color-ink,var(--ids-ink))}
+  .glyph-reader{gap:var(--ui-space-sm)}
+  .glyph-reader.over{outline:2px dashed var(--ui-color-accent);outline-offset:2px}
+  .reader-head{display:flex;align-items:center;gap:var(--ui-space-xs);min-width:0}
+  .reader-title{font-size:var(--ui-text-xs);font-weight:var(--ui-weight-semibold);color:var(--ui-color-ink)}
+  .reader-close{margin-inline-start:auto;padding-inline:var(--ui-space-2xs)}
 
-  .reader-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px;
-    border:1px dashed var(--ui-color-border-strong,var(--ids-line-strong));border-radius:8px;
-    background:var(--ui-color-surface,var(--ids-surface));text-align:center;cursor:pointer}
-  .reader-hint{margin:0;font-size:12px;color:var(--ui-color-ink-muted,var(--ids-muted))}
-  .reader-choose{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;font-size:12.5px;font-weight:500;
-    border:1px solid var(--ui-color-accent,var(--ids-accent));border-radius:7px;
-    background:var(--ui-color-accent,var(--ids-accent));color:var(--ui-color-on-accent,#fff);cursor:pointer}
-  .reader-choose:hover{filter:brightness(1.06)}
+  .reader-empty{padding:var(--ui-space-lg) var(--ui-space-md);border:1px dashed var(--ui-color-border-strong);
+    border-radius:var(--ui-radius-md);background:var(--ui-color-surface);cursor:pointer}
+  .reader-hint{margin:0}
 
-  .reader-stage{display:flex;justify-content:center;padding:6px;border-radius:8px;
-    background:var(--ui-color-surface,var(--ids-surface));border:1px solid var(--ui-color-border,var(--ids-line));overflow:hidden}
+  .reader-stage{display:flex;justify-content:center;padding:var(--ui-space-xs);border-radius:var(--ui-radius-md);
+    background:var(--ui-color-surface);border:1px solid var(--ui-color-border);overflow:hidden}
   .image-wrap{position:relative;display:inline-block;max-width:100%;max-height:144px;line-height:0;
     background:var(--image-bg,#fff);user-select:none;touch-action:none}
   .image-wrap img{display:block;max-width:100%;max-height:144px;width:auto;height:auto;pointer-events:none}
@@ -449,12 +444,12 @@
   .shade-right{right:0;top:var(--cut-y);left:calc(var(--cut-x) + var(--cut-w));height:var(--cut-h)}
   .crop-box{position:absolute;left:var(--cut-x);top:var(--cut-y);width:var(--cut-w);height:var(--cut-h);
     cursor:move;outline:none}
-  .crop-line{position:absolute;inset:0;border:1.5px solid var(--ui-color-accent,#2944c7);
+  .crop-line{position:absolute;inset:0;border:1.5px solid var(--ui-color-accent);
     box-shadow:inset 0 0 0 1px rgb(255 255 255 / .75)}
-  .crop-box:focus-visible .crop-line{box-shadow:0 0 0 2px var(--ui-color-focus,#2944c7),inset 0 0 0 1px #fff}
+  .crop-box:focus-visible .crop-line{box-shadow:0 0 0 2px var(--ui-color-focus),inset 0 0 0 1px #fff}
   .image-wrap.cropping .crop-line{border-width:2px}
   .crop-handle{position:absolute;width:10px;height:10px;border-radius:2px;background:#fff;
-    border:1.5px solid var(--ui-color-accent,#2944c7);transform:translate(-50%,-50%)}
+    border:1.5px solid var(--ui-color-accent);transform:translate(-50%,-50%)}
   .crop-handle[data-handle="nw"]{left:0;top:0;cursor:nwse-resize}
   .crop-handle[data-handle="n"]{left:50%;top:0;cursor:ns-resize}
   .crop-handle[data-handle="ne"]{left:100%;top:0;cursor:nesw-resize}
@@ -464,35 +459,13 @@
   .crop-handle[data-handle="sw"]{left:0;top:100%;cursor:nesw-resize}
   .crop-handle[data-handle="w"]{left:0;top:50%;cursor:ew-resize}
 
-  .reader-controls{display:flex;flex-direction:column;gap:6px}
-  .margin-field{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ui-color-ink-muted,var(--ids-muted))}
-  .margin-label{flex:none}
-  .margin-field input[type="range"]{flex:1;min-width:0;accent-color:var(--ui-color-accent,#2944c7);border:0;background:transparent;padding:0}
-  .margin-value{flex:none;min-width:3ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--ui-color-ink,var(--ids-ink))}
-  .reader-actions{display:flex;flex-wrap:wrap;gap:4px}
-  .reader-btn{padding:3px 8px;font-size:11.5px;border:1px solid var(--ui-color-border,var(--ids-line));border-radius:6px;
-    background:var(--ui-color-surface,var(--ids-surface));color:var(--ui-color-ink,var(--ids-ink));cursor:pointer}
-  .reader-btn:hover:not(:disabled){border-color:var(--ui-color-accent,var(--ids-accent))}
-  .reader-btn:disabled{opacity:.55;cursor:default}
-  .reader-btn.primary{margin-inline-start:auto;background:var(--ui-color-accent,var(--ids-accent));
-    border-color:var(--ui-color-accent,var(--ids-accent));color:var(--ui-color-on-accent,#fff)}
+  .reader-controls{display:flex;flex-direction:column;gap:var(--ui-space-xs)}
+  .margin-value{font-size:var(--ui-text-xs);font-variant-numeric:tabular-nums;color:var(--ui-color-ink)}
+  .reader-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2xs)}
+  .reader-read{margin-inline-start:auto}
 
-  .reader-progress{display:flex;flex-direction:column;gap:4px}
-  .progress-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ui-color-ink-muted,var(--ids-muted))}
-  .progress-pct{font-variant-numeric:tabular-nums;color:var(--ui-color-ink,var(--ids-ink))}
-  .progress-track{height:5px;border-radius:999px;background:var(--ui-color-border,var(--ids-line));overflow:hidden}
-  .progress-fill{display:block;height:100%;background:var(--ui-color-accent,var(--ids-accent));transition:width .12s ease}
-
-  .reader-status{margin:0;font-size:11.5px;color:var(--ui-color-ink-muted,var(--ids-muted))}
-  .reader-status.fault{color:var(--ui-color-danger,var(--ids-fault))}
-  .reader-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .reader-chip{padding:1px 7px;border-radius:999px;font-size:11px;font-variant-numeric:tabular-nums;
-    border:1px solid var(--ui-color-border,var(--ids-line));background:var(--ui-color-surface,var(--ids-surface));
-    color:var(--ui-color-ink-muted,var(--ids-muted))}
-  .reader-chip.accent{border-color:color-mix(in oklab,var(--ui-color-accent,#2944c7) 40%,transparent);
-    background:var(--ui-color-accent-soft,var(--ids-accent-light));color:var(--ui-color-accent,#2944c7)}
-  .reader-chip.fault{border-color:color-mix(in oklab,var(--ui-color-danger,#b42318) 40%,transparent);
-    color:var(--ui-color-danger,var(--ids-fault))}
-  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-  @media (prefers-reduced-motion:reduce){.progress-fill{transition:none}}
+  .reader-progress{display:flex;flex-direction:column;gap:var(--ui-space-2xs)}
+  .progress-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--ui-space-xs)}
+  .reader-status{display:flex;align-items:center;gap:var(--ui-space-xs)}
+  .reader-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-xs)}
 </style>

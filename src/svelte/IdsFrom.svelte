@@ -407,10 +407,10 @@
     --_fault:var(--ids-fault,light-dark(#b42318,#ff8a80));
     --_font:var(--ids-font,"IDS Numbered","IDS Strokes","IDS Seal","IDS Parts","IDS Tangut","IDS New Korean","IDS Shuishu","IDS Jurchen","IDS Operators","Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic","Microsoft YaHei","PingFang SC",var(--ids-glyph-fallback, var(--fallback-font, "IDS Fallback")),sans-serif);
     position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;color:var(--_ink)}
-  :where(.ids-from) :is(button,input){font:inherit;color:inherit;border:1px solid var(--_line);border-radius:6px;background:var(--_surface)}
-  :where(.ids-from) input{border-color:var(--_control-border)}
-  :where(.ids-from) button{cursor:pointer}
-  :where(.ids-from) :is(button,input):focus-visible{outline:2px solid var(--_focus);outline-offset:1px}
+  :where(.ids-from) :is(button,input):not([class*="ui-"]){font:inherit;color:inherit;border:1px solid var(--_line);border-radius:6px;background:var(--_surface)}
+  :where(.ids-from) input:not([class*="ui-"]){border-color:var(--_control-border)}
+  :where(.ids-from) button:not([class*="ui-"]){cursor:pointer}
+  :where(.ids-from) :is(button,input):not([class*="ui-"]):focus-visible{outline:2px solid var(--_focus);outline-offset:1px}
   .from-row{display:flex;gap:6px;align-items:stretch}
   .from-field{display:flex;flex-direction:column;flex:1;min-width:0}
   .from-field input{font-size:18px;padding:5px 8px;font-family:var(--_font)}

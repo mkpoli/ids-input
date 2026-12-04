@@ -1668,7 +1668,7 @@
         <div class="block grow">
           <IdsPicker {editor} pickers={['parts', 'templates', 'from', 'find']} bind:fromText={fromText_} title={false} {equivalents} onfromimage={readFromImage}>
             {#snippet fromAction()}
-              <button type="button" class="from-image-toggle" disabled={editor.disabled} aria-pressed={imageReaderOpen}
+              <button type="button" class="ui-button from-image-toggle" data-size="icon" disabled={editor.disabled} aria-pressed={imageReaderOpen}
                 title={t('app.fromImage.toggle')} aria-label={t('app.fromImage.toggle')}
                 onclick={() => { imageReaderOpen = !imageReaderOpen }}>
                 <Icon name="image" size={18} />
@@ -2124,9 +2124,7 @@
     .work :global(.ids-preview){touch-action:pan-y}
     .output.adjusting :global(.ids-preview){touch-action:none}
   }
-  .from-image-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;padding:0;color:var(--ui-color-ink-muted)}
-  .from-image-toggle:hover,.from-image-toggle[aria-pressed="true"]{color:var(--ui-color-accent);border-color:var(--ui-color-accent)}
-  .from-image-toggle[aria-pressed="true"]{background:var(--ui-color-accent-soft)}
+  .from-image-toggle{flex:none;inline-size:36px;min-block-size:36px}
   .drop-overlay{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ui-color-canvas) 72%,transparent);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .12s ease;z-index:100}
   .drop-overlay.show{opacity:1}
   .drop-overlay p{margin:0;padding:24px 32px;border:2px dashed var(--ui-color-accent);border-radius:var(--ui-radius-3xl);background:var(--ui-color-surface);color:var(--ui-color-ink);font-size:15px;font-weight:600;box-shadow:var(--ui-shadow-2)}
