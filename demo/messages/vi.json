@@ -952,5 +952,20 @@
   "app.fromImage.errorType": "Tệp này không phải ảnh.",
   "app.fromImage.errorOpen": "Không mở được ảnh.",
   "app.fromImage.errorModel": "Không tải được mô hình trình duyệt.",
-  "app.fromImage.errorRead": "Không đọc được hình dạng chữ."
+  "app.fromImage.errorRead": "Không đọc được hình dạng chữ.",
+  "app.fromImage.preprocess": "Tiền xử lý",
+  "app.fromImage.modelPreview": "Đầu vào mô hình (224×224)",
+  "app.fromImage.rotate": "Xoay 90°",
+  "app.fromImage.reset": "Đặt lại",
+  "app.fromImage.binarize": "Nhị phân hóa",
+  "app.fromImage.binarizeOff": "Tắt",
+  "app.fromImage.binarizeAuto": "Tự động",
+  "app.fromImage.binarizeManual": "Thủ công",
+  "app.fromImage.threshold": "Ngưỡng",
+  "app.fromImage.invert": "Đảo màu",
+  "app.fromImage.invertAuto": "Tự động",
+  "app.fromImage.invertOff": "Tắt",
+  "app.fromImage.invertOn": "Bật",
+  "app.fromImage.contrast": "Tự động tương phản",
+  "app.fromImage.denoise": "Khử nhiễu"
 }

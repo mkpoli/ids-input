@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "यह फ़ाइल छवि नहीं है।",
   "app.fromImage.errorOpen": "यह छवि खोली नहीं जा सकी।",
   "app.fromImage.errorModel": "ब्राउज़र मॉडल लोड नहीं हो सका।",
-  "app.fromImage.errorRead": "अक्षर पढ़ा नहीं जा सका।"
+  "app.fromImage.errorRead": "अक्षर पढ़ा नहीं जा सका।",
+  "app.fromImage.preprocess": "प्रीप्रोसेस",
+  "app.fromImage.modelPreview": "मॉडल इनपुट (224×224)",
+  "app.fromImage.rotate": "90° घुमाएँ",
+  "app.fromImage.reset": "रीसेट",
+  "app.fromImage.binarize": "बाइनराइज़",
+  "app.fromImage.binarizeOff": "बंद",
+  "app.fromImage.binarizeAuto": "ऑटो",
+  "app.fromImage.binarizeManual": "मैनुअल",
+  "app.fromImage.threshold": "थ्रेशोल्ड",
+  "app.fromImage.invert": "उलटें",
+  "app.fromImage.invertAuto": "ऑटो",
+  "app.fromImage.invertOff": "बंद",
+  "app.fromImage.invertOn": "चालू",
+  "app.fromImage.contrast": "ऑटो कंट्रास्ट",
+  "app.fromImage.denoise": "शोर हटाएँ"
 }

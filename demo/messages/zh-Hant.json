@@ -952,5 +952,20 @@
   "app.fromImage.errorType": "該檔案不是圖像。",
   "app.fromImage.errorOpen": "無法開啟該圖像。",
   "app.fromImage.errorModel": "無法載入瀏覽器模型。",
-  "app.fromImage.errorRead": "無法讀取該字形。"
+  "app.fromImage.errorRead": "無法讀取該字形。",
+  "app.fromImage.preprocess": "前處理",
+  "app.fromImage.modelPreview": "模型輸入（224×224）",
+  "app.fromImage.rotate": "旋轉90°",
+  "app.fromImage.reset": "重設",
+  "app.fromImage.binarize": "二值化",
+  "app.fromImage.binarizeOff": "關閉",
+  "app.fromImage.binarizeAuto": "自動",
+  "app.fromImage.binarizeManual": "手動",
+  "app.fromImage.threshold": "閾值",
+  "app.fromImage.invert": "反白",
+  "app.fromImage.invertAuto": "自動",
+  "app.fromImage.invertOff": "關閉",
+  "app.fromImage.invertOn": "開啟",
+  "app.fromImage.contrast": "自動對比度",
+  "app.fromImage.denoise": "去噪"
 }

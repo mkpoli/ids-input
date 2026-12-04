@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Questo file non è un’immagine.",
   "app.fromImage.errorOpen": "Impossibile aprire l’immagine.",
   "app.fromImage.errorModel": "Impossibile caricare il modello nel browser.",
-  "app.fromImage.errorRead": "Impossibile leggere il glifo."
+  "app.fromImage.errorRead": "Impossibile leggere il glifo.",
+  "app.fromImage.preprocess": "Pre-elaborazione",
+  "app.fromImage.modelPreview": "Ingresso modello (224×224)",
+  "app.fromImage.rotate": "Ruota 90°",
+  "app.fromImage.reset": "Ripristina",
+  "app.fromImage.binarize": "Binarizza",
+  "app.fromImage.binarizeOff": "No",
+  "app.fromImage.binarizeAuto": "Auto",
+  "app.fromImage.binarizeManual": "Manuale",
+  "app.fromImage.threshold": "Soglia",
+  "app.fromImage.invert": "Inverti",
+  "app.fromImage.invertAuto": "Auto",
+  "app.fromImage.invertOff": "No",
+  "app.fromImage.invertOn": "Sì",
+  "app.fromImage.contrast": "Contrasto automatico",
+  "app.fromImage.denoise": "Riduci rumore"
 }

@@ -1,12 +1,24 @@
-// Image analysis, cropping and tensor preparation for the han2ids ONNX reader.
-// Mirrors han2ids's browser preprocessing: Otsu ink detection, margin-padded auto-cut,
-// 224x224 grayscale fit with automatic dark-on-light polarity inversion, normalized to [-1, 1].
+// Image analysis, cropping, preprocessing (auto-binarization, contrast, denoise, invert, rotation)
+// and tensor preparation for the han2ids ONNX reader.
 
 export const MIN_CUT = 0.02
 export const MODEL_SIZE = 224
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} CropBox */
 /** @typedef {{ inkBox: CropBox | null, transparent: boolean, inkLight: boolean }} InkAnalysis */
+/** @typedef {'off' | 'auto' | 'manual'} BinarizeMode */
+/** @typedef {'auto' | 'on' | 'off'} InvertMode */
+/**
+ * @typedef {{
+ *   binarize?: BinarizeMode,
+ *   threshold?: number,
+ *   invert?: InvertMode,
+ *   denoise?: boolean,
+ *   contrast?: boolean,
+ *   rotate?: 0 | 90 | 180 | 270,
+ * }} PreprocessOptions
+ */
+/** @typedef {{ tensor: Float32Array, preview: Uint8ClampedArray, threshold: number, inverted: boolean }} PreparedInput */
 
 /** @param {number} value @param {number} min @param {number} max */
 export function clamp(value, min, max) {
@@ -186,16 +198,96 @@ export function cropForMargin(inkBox, naturalWidth, naturalHeight, marginPercent
   })
 }
 
+/** 3x3 median filter over a grayscale buffer to suppress isolated scan noise.
+ * @param {Float32Array} source @param {number} width @param {number} height */
+function medianFilter3x3(source, width, height) {
+  const out = new Float32Array(source.length)
+  const win = new Float32Array(9)
+  for (let y = 0; y < height; y += 1) {
+    const y0 = y > 0 ? y - 1 : 0
+    const y2 = y + 1 < height ? y + 1 : height - 1
+    for (let x = 0; x < width; x += 1) {
+      const x0 = x > 0 ? x - 1 : 0
+      const x2 = x + 1 < width ? x + 1 : width - 1
+      win[0] = source[y0 * width + x0]
+      win[1] = source[y0 * width + x]
+      win[2] = source[y0 * width + x2]
+      win[3] = source[y * width + x0]
+      win[4] = source[y * width + x]
+      win[5] = source[y * width + x2]
+      win[6] = source[y2 * width + x0]
+      win[7] = source[y2 * width + x]
+      win[8] = source[y2 * width + x2]
+      for (let i = 1; i < 9; i += 1) {
+        const key = win[i]
+        let j = i - 1
+        while (j >= 0 && win[j] > key) {
+          win[j + 1] = win[j]
+          j -= 1
+        }
+        win[j + 1] = key
+      }
+      out[y * width + x] = win[4]
+    }
+  }
+  return out
+}
+
+/** Build a 256-bin histogram from a [0..255] grayscale buffer. @param {Float32Array} gray */
+function grayHistogram(gray) {
+  const hist = new Uint32Array(256)
+  for (let i = 0; i < gray.length; i += 1) {
+    hist[clamp(Math.round(gray[i]), 0, 255)] += 1
+  }
+  return hist
+}
+
+/** Percentile contrast stretch (1%..99%) to lift faded scans or tinted backgrounds. @param {Float32Array} gray */
+function stretchContrast(gray) {
+  if (!gray.length) return
+  const hist = grayHistogram(gray)
+  const lowCut = Math.floor(gray.length * 0.01)
+  const highCut = Math.ceil(gray.length * 0.99)
+  let acc = 0
+  let lo = 0
+  let hi = 255
+  for (let v = 0; v < 256; v += 1) {
+    acc += hist[v]
+    if (acc >= lowCut) { lo = v; break }
+  }
+  acc = 0
+  for (let v = 0; v < 256; v += 1) {
+    acc += hist[v]
+    if (acc >= highCut) { hi = v; break }
+  }
+  if (hi - lo < 16 || (lo <= 4 && hi >= 251)) return
+  const span = hi - lo
+  for (let i = 0; i < gray.length; i += 1) {
+    gray[i] = clamp(((gray[i] - lo) / span) * 255, 0, 255)
+  }
+}
+
 /**
- * Convert an RGBA cropped image (already resized to fit inside MODEL_SIZE x MODEL_SIZE)
- * into a 3 x 224 x 224 Float32Array tensor normalized to [-1, 1].
+ * Preprocess an RGBA cropped image (resized to fit inside MODEL_SIZE x MODEL_SIZE) into:
+ * - a 3 x 224 x 224 Float32Array tensor normalized to [-1, 1]
+ * - a 224 x 224 RGBA Uint8ClampedArray preview
+ * - the effective threshold and polarity decision
  * @param {Uint8ClampedArray} pixels
  * @param {number} width
  * @param {number} height
- * @returns {Float32Array}
+ * @param {PreprocessOptions} [options]
+ * @returns {PreparedInput}
  */
-export function pixelsToModelTensor(pixels, width, height) {
-  const gray = new Float32Array(width * height)
+export function preprocessPixels(pixels, width, height, options = {}) {
+  const {
+    binarize = 'auto',
+    threshold: manualThreshold = 127,
+    invert: invertMode = 'auto',
+    denoise = false,
+    contrast = true,
+  } = options
+
+  let gray = new Float32Array(width * height)
   let mean = 0
   for (let index = 0; index < gray.length; index += 1) {
     const offset = index * 4
@@ -203,34 +295,82 @@ export function pixelsToModelTensor(pixels, width, height) {
     gray[index] = value
     mean += value
   }
-  const invert = gray.length > 0 && mean / gray.length < 127
-  const data = new Float32Array(3 * MODEL_SIZE * MODEL_SIZE)
-  data.fill(1)
-  const left = Math.floor((MODEL_SIZE - width) / 2)
-  const top = Math.floor((MODEL_SIZE - height) / 2)
-  const plane = MODEL_SIZE * MODEL_SIZE
-  for (let row = 0; row < height; row += 1) {
-    for (let column = 0; column < width; column += 1) {
-      let value = gray[row * width + column]
-      if (invert) value = 255 - value
-      const normalized = (value / 255 - 0.5) / 0.5
-      const target = (top + row) * MODEL_SIZE + left + column
-      data[target] = normalized
-      data[plane + target] = normalized
-      data[2 * plane + target] = normalized
+
+  const autoInvert = gray.length > 0 && mean / gray.length < 127
+  const inverted = invertMode === 'on' ? true : invertMode === 'off' ? false : autoInvert
+  if (inverted) {
+    for (let i = 0; i < gray.length; i += 1) gray[i] = 255 - gray[i]
+  }
+
+  if (denoise && width >= 3 && height >= 3) {
+    gray = medianFilter3x3(gray, width, height)
+  }
+
+  if (contrast) {
+    stretchContrast(gray)
+  }
+
+  const autoThreshold = otsu(grayHistogram(gray), gray.length)
+  const effectiveThreshold = binarize === 'manual' ? clamp(Math.round(manualThreshold), 0, 255) : autoThreshold
+
+  if (binarize === 'auto' || binarize === 'manual') {
+    for (let i = 0; i < gray.length; i += 1) {
+      gray[i] = gray[i] <= effectiveThreshold ? 0 : 255
     }
   }
-  return data
+
+  const plane = MODEL_SIZE * MODEL_SIZE
+  const tensor = new Float32Array(3 * plane)
+  tensor.fill(1)
+  const preview = new Uint8ClampedArray(plane * 4)
+  preview.fill(255)
+
+  const left = Math.floor((MODEL_SIZE - width) / 2)
+  const top = Math.floor((MODEL_SIZE - height) / 2)
+  for (let row = 0; row < height; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const value = gray[row * width + column]
+      const normalized = (value / 255 - 0.5) / 0.5
+      const target = (top + row) * MODEL_SIZE + left + column
+      tensor[target] = normalized
+      tensor[plane + target] = normalized
+      tensor[2 * plane + target] = normalized
+      const px = target * 4
+      const byte = clamp(Math.round(value), 0, 255)
+      preview[px] = byte
+      preview[px + 1] = byte
+      preview[px + 2] = byte
+      preview[px + 3] = 255
+    }
+  }
+
+  return { tensor, preview, threshold: effectiveThreshold, inverted }
 }
 
 /**
- * Extract the crop from `image` and build the 3 x 224 x 224 input tensor for han2ids.
- * @param {HTMLImageElement} image
- * @param {CropBox} crop
- * @param {{ transparent?: boolean, inkLight?: boolean }} [options]
+ * Backward-compatible wrapper returning only the 3 x 224 x 224 Float32Array tensor.
+ * @param {Uint8ClampedArray} pixels
+ * @param {number} width
+ * @param {number} height
+ * @param {PreprocessOptions} [options]
  * @returns {Float32Array}
  */
-export function makeModelInput(image, crop, { transparent = false, inkLight = false } = {}) {
+export function pixelsToModelTensor(pixels, width, height, options = { binarize: 'off', contrast: false }) {
+  return preprocessPixels(pixels, width, height, options).tensor
+}
+
+/**
+ * Extract the crop from `image`, apply rotation and preprocessing, and return both
+ * the ONNX input tensor and a 224x224 RGBA preview buffer.
+ * @param {HTMLImageElement} image
+ * @param {CropBox} crop
+ * @param {{ transparent?: boolean, inkLight?: boolean }} [imageInfo]
+ * @param {PreprocessOptions} [preprocess]
+ * @returns {PreparedInput}
+ */
+export function prepareModelInput(image, crop, imageInfo = {}, preprocess = {}) {
+  const { transparent = false, inkLight = false } = imageInfo
+  const rotate = preprocess.rotate ?? 0
   const naturalWidth = image.naturalWidth
   const naturalHeight = image.naturalHeight
   const sx = clamp(Math.floor(crop.x * naturalWidth), 0, naturalWidth - 1)
@@ -239,9 +379,12 @@ export function makeModelInput(image, crop, { transparent = false, inkLight = fa
   const ey = clamp(Math.ceil((crop.y + crop.h) * naturalHeight), sy + 1, naturalHeight)
   const sourceWidth = ex - sx
   const sourceHeight = ey - sy
-  const scale = MODEL_SIZE / Math.max(sourceWidth, sourceHeight)
-  const width = Math.max(1, Math.round(sourceWidth * scale))
-  const height = Math.max(1, Math.round(sourceHeight * scale))
+  const rotated = rotate === 90 || rotate === 270
+  const boxW = rotated ? sourceHeight : sourceWidth
+  const boxH = rotated ? sourceWidth : sourceHeight
+  const scale = MODEL_SIZE / Math.max(boxW, boxH)
+  const width = Math.max(1, Math.round(boxW * scale))
+  const height = Math.max(1, Math.round(boxH * scale))
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -251,7 +394,27 @@ export function makeModelInput(image, crop, { transparent = false, inkLight = fa
   context.imageSmoothingQuality = 'high'
   context.fillStyle = transparent && inkLight ? '#000' : '#fff'
   context.fillRect(0, 0, width, height)
-  context.drawImage(image, sx, sy, sourceWidth, sourceHeight, 0, 0, width, height)
+  if (rotate) {
+    context.translate(width / 2, height / 2)
+    context.rotate((rotate * Math.PI) / 180)
+    const drawW = rotated ? height : width
+    const drawH = rotated ? width : height
+    context.drawImage(image, sx, sy, sourceWidth, sourceHeight, -drawW / 2, -drawH / 2, drawW, drawH)
+  } else {
+    context.drawImage(image, sx, sy, sourceWidth, sourceHeight, 0, 0, width, height)
+  }
   const pixels = context.getImageData(0, 0, width, height).data
-  return pixelsToModelTensor(pixels, width, height)
+  return preprocessPixels(pixels, width, height, preprocess)
+}
+
+/**
+ * Extract the crop from `image` and build the 3 x 224 x 224 input tensor for han2ids.
+ * @param {HTMLImageElement} image
+ * @param {CropBox} crop
+ * @param {{ transparent?: boolean, inkLight?: boolean }} [options]
+ * @param {PreprocessOptions} [preprocess]
+ * @returns {Float32Array}
+ */
+export function makeModelInput(image, crop, options = {}, preprocess = {}) {
+  return prepareModelInput(image, crop, options, preprocess).tensor
 }

@@ -1,5 +1,17 @@
 import { describe, expect, test } from 'bun:test'
-import { MODEL_SIZE, MIN_CUT, analyseInkPixels, clampCrop, cropForMargin, isImageFile, otsu, pixelsToModelTensor } from '../demo/lib/han2ids-image.js'
+import { MODEL_SIZE, MIN_CUT, analyseInkPixels, clampCrop, cropForMargin, isImageFile, otsu, pixelsToModelTensor, preprocessPixels } from '../demo/lib/han2ids-image.js'
+
+/** Helper to create a grayscale RGBA buffer from an array of 0..255 luma values. */
+function makeRgba(values) {
+  const buf = new Uint8ClampedArray(values.length * 4)
+  for (let i = 0; i < values.length; i += 1) {
+    buf[i * 4] = values[i]
+    buf[i * 4 + 1] = values[i]
+    buf[i * 4 + 2] = values[i]
+    buf[i * 4 + 3] = 255
+  }
+  return buf
+}
 
 describe('han2ids-image', () => {
   test('otsu separates bimodal dark ink on white background', () => {
@@ -43,6 +55,7 @@ describe('han2ids-image', () => {
         pixels[i] = 240
         pixels[i + 1] = 240
         pixels[i + 2] = 240
+        pixels[i * 4 + 3] = 255
         pixels[i + 3] = 255
       }
     }
@@ -68,11 +81,7 @@ describe('han2ids-image', () => {
 
   test('pixelsToModelTensor produces 3x224x224 tensor and inverts dark backgrounds', () => {
     const pixels = new Uint8ClampedArray(4 * 4 * 4)
-    // Mostly black background with a white pixel -> should invert so background becomes +1
     for (let i = 0; i < 16; i++) {
-      pixels[i * 4] = 0
-      pixels[i * 4 + 1] = 0
-      pixels[i * 4 + 2] = 0
       pixels[i * 4 + 3] = 255
     }
     pixels[0] = 255
@@ -84,11 +93,73 @@ describe('han2ids-image', () => {
     const top = Math.floor((MODEL_SIZE - 4) / 2)
     const firstPixel = top * MODEL_SIZE + left
     const bgPixel = top * MODEL_SIZE + left + 1
-    // Inverted: white pixel becomes dark (-1), black background becomes light (+1)
     expect(tensor[firstPixel]).toBeCloseTo(-1, 5)
     expect(tensor[bgPixel]).toBeCloseTo(1, 5)
-    // Padding outside 4x4 is +1 (white)
     expect(tensor[0]).toBe(1)
+  })
+
+  test('preprocessPixels auto-binarizes faded scan ink to pure black and white', () => {
+    // Simulated yellowed/faded scan: background ~200, ink ~80
+    const values = Array.from({ length: 16 }, (_, i) => (i < 4 ? 80 : 200))
+    const { tensor, preview, threshold, inverted } = preprocessPixels(makeRgba(values), 4, 4, {
+      binarize: 'auto',
+      contrast: true,
+      invert: 'auto',
+    })
+    expect(inverted).toBe(false)
+    expect(threshold).toBeGreaterThanOrEqual(0)
+    expect(threshold).toBeLessThan(255)
+    const left = Math.floor((MODEL_SIZE - 4) / 2)
+    const top = Math.floor((MODEL_SIZE - 4) / 2)
+    const inkIdx = top * MODEL_SIZE + left
+    const bgIdx = (top + 2) * MODEL_SIZE + left
+    expect(tensor[inkIdx]).toBeCloseTo(-1, 5)
+    expect(tensor[bgIdx]).toBeCloseTo(1, 5)
+    expect(preview[inkIdx * 4]).toBe(0)
+    expect(preview[bgIdx * 4]).toBe(255)
+  })
+
+  test('preprocessPixels respects manual threshold and explicit invert modes', () => {
+    const values = [40, 110, 180, 240]
+    const lowCut = preprocessPixels(makeRgba(values), 2, 2, {
+      binarize: 'manual',
+      threshold: 90,
+      contrast: false,
+      invert: 'off',
+    })
+    expect(lowCut.threshold).toBe(90)
+    expect(lowCut.inverted).toBe(false)
+    const left = Math.floor((MODEL_SIZE - 2) / 2)
+    const top = Math.floor((MODEL_SIZE - 2) / 2)
+    const p0 = top * MODEL_SIZE + left
+    const p1 = top * MODEL_SIZE + left + 1
+    // 40 <= 90 -> black (0), 110 > 90 -> white (255)
+    expect(lowCut.preview[p0 * 4]).toBe(0)
+    expect(lowCut.preview[p1 * 4]).toBe(255)
+
+    const forcedInvert = preprocessPixels(makeRgba([240, 240, 240, 20]), 2, 2, {
+      binarize: 'off',
+      contrast: false,
+      invert: 'on',
+    })
+    expect(forcedInvert.inverted).toBe(true)
+    expect(forcedInvert.preview[p0 * 4]).toBe(15)
+  })
+
+  test('preprocessPixels denoise suppresses isolated single-pixel speckle', () => {
+    // 5x5 white image with a single black dust pixel in the center
+    const values = new Array(25).fill(250)
+    values[12] = 10
+    const { preview } = preprocessPixels(makeRgba(values), 5, 5, {
+      binarize: 'auto',
+      contrast: false,
+      denoise: true,
+      invert: 'off',
+    })
+    const left = Math.floor((MODEL_SIZE - 5) / 2)
+    const top = Math.floor((MODEL_SIZE - 5) / 2)
+    const center = (top + 2) * MODEL_SIZE + (left + 2)
+    expect(preview[center * 4]).toBe(255)
   })
 
   test('isImageFile matches mime types and extensions', () => {

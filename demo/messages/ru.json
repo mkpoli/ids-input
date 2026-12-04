@@ -965,5 +965,20 @@
   "app.fromImage.errorType": "Этот файл не является изображением.",
   "app.fromImage.errorOpen": "Не удалось открыть изображение.",
   "app.fromImage.errorModel": "Не удалось загрузить модель в браузере.",
-  "app.fromImage.errorRead": "Не удалось прочитать глиф."
+  "app.fromImage.errorRead": "Не удалось прочитать глиф.",
+  "app.fromImage.preprocess": "Предобработка",
+  "app.fromImage.modelPreview": "Вход модели (224×224)",
+  "app.fromImage.rotate": "Повернуть 90°",
+  "app.fromImage.reset": "Сбросить",
+  "app.fromImage.binarize": "Бинаризация",
+  "app.fromImage.binarizeOff": "Выкл",
+  "app.fromImage.binarizeAuto": "Авто",
+  "app.fromImage.binarizeManual": "Вручную",
+  "app.fromImage.threshold": "Порог",
+  "app.fromImage.invert": "Инверсия",
+  "app.fromImage.invertAuto": "Авто",
+  "app.fromImage.invertOff": "Выкл",
+  "app.fromImage.invertOn": "Вкл",
+  "app.fromImage.contrast": "Автоконтраст",
+  "app.fromImage.denoise": "Шумоподавление"
 }

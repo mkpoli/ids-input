@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "ไฟล์นี้ไม่ใช่ภาพ",
   "app.fromImage.errorOpen": "ไม่สามารถเปิดภาพนี้ได้",
   "app.fromImage.errorModel": "ไม่สามารถโหลดโมเดลในเบราว์เซอร์ได้",
-  "app.fromImage.errorRead": "ไม่สามารถอ่านอักขระนี้ได้"
+  "app.fromImage.errorRead": "ไม่สามารถอ่านอักขระนี้ได้",
+  "app.fromImage.preprocess": "ประมวลผลล่วงหน้า",
+  "app.fromImage.modelPreview": "อินพุตโมเดล (224×224)",
+  "app.fromImage.rotate": "หมุน 90°",
+  "app.fromImage.reset": "รีเซ็ต",
+  "app.fromImage.binarize": "แปลงขาวดำ",
+  "app.fromImage.binarizeOff": "ปิด",
+  "app.fromImage.binarizeAuto": "อัตโนมัติ",
+  "app.fromImage.binarizeManual": "กำหนดเอง",
+  "app.fromImage.threshold": "ค่าเกณฑ์",
+  "app.fromImage.invert": "กลับสี",
+  "app.fromImage.invertAuto": "อัตโนมัติ",
+  "app.fromImage.invertOff": "ปิด",
+  "app.fromImage.invertOn": "เปิด",
+  "app.fromImage.contrast": "คอนทราสต์อัตโนมัติ",
+  "app.fromImage.denoise": "ลดจุดรบกวน"
 }

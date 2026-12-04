@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Berkas itu bukan gambar.",
   "app.fromImage.errorOpen": "Gambar itu tidak dapat dibuka.",
   "app.fromImage.errorModel": "Model peramban tidak dapat dimuat.",
-  "app.fromImage.errorRead": "Glif tidak dapat dibaca."
+  "app.fromImage.errorRead": "Glif tidak dapat dibaca.",
+  "app.fromImage.preprocess": "Praproses",
+  "app.fromImage.modelPreview": "Input model (224×224)",
+  "app.fromImage.rotate": "Putar 90°",
+  "app.fromImage.reset": "Atur ulang",
+  "app.fromImage.binarize": "Binerisasi",
+  "app.fromImage.binarizeOff": "Mati",
+  "app.fromImage.binarizeAuto": "Otomatis",
+  "app.fromImage.binarizeManual": "Manual",
+  "app.fromImage.threshold": "Ambang",
+  "app.fromImage.invert": "Balikkan",
+  "app.fromImage.invertAuto": "Otomatis",
+  "app.fromImage.invertOff": "Mati",
+  "app.fromImage.invertOn": "Nyala",
+  "app.fromImage.contrast": "Kontras otomatis",
+  "app.fromImage.denoise": "Kurangi derau"
 }

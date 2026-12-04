@@ -955,5 +955,20 @@
   "app.fromImage.errorType": "Энэ файл зураг биш байна.",
   "app.fromImage.errorOpen": "Зургийг нээж чадсангүй.",
   "app.fromImage.errorModel": "Хөтчийн загварыг ачаалж чадсангүй.",
-  "app.fromImage.errorRead": "Үсгийг уншиж чадсангүй."
+  "app.fromImage.errorRead": "Үсгийг уншиж чадсангүй.",
+  "app.fromImage.preprocess": "Урьдчилсан боловсруулалт",
+  "app.fromImage.modelPreview": "Загварын оролт (224×224)",
+  "app.fromImage.rotate": "90° эргүүлэх",
+  "app.fromImage.reset": "Сэргээх",
+  "app.fromImage.binarize": "Хоёртын болгох",
+  "app.fromImage.binarizeOff": "Унтраах",
+  "app.fromImage.binarizeAuto": "Авто",
+  "app.fromImage.binarizeManual": "Гараар",
+  "app.fromImage.threshold": "Босго",
+  "app.fromImage.invert": "Урвуулах",
+  "app.fromImage.invertAuto": "Авто",
+  "app.fromImage.invertOff": "Унтраах",
+  "app.fromImage.invertOn": "Асаах",
+  "app.fromImage.contrast": "Авто ялгарал",
+  "app.fromImage.denoise": "Шуугиан арилгах"
 }

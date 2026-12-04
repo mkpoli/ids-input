@@ -1,17 +1,23 @@
 <script>
   // Inline glyph image reader for the From tab (powered by han2ids int8 ONNX in a Web Worker).
-  // Paste, drop or choose a Mincho/Song glyph image, refine the auto-cut box, and the recognized
-  // IDS is sent to `onread` so the From tree decomposes it right below.
+  // Paste, drop or choose a Mincho/Song glyph image, refine the auto-cut box and preprocessing
+  // (auto-binarization, contrast, denoise, polarity, rotation), and the recognized IDS is sent
+  // to `onread` so the From tree decomposes it right below.
   import { onDestroy } from 'svelte'
-  import { MIN_CUT, analyseInk, clamp, clampCrop, cropForMargin, isImageFile, makeModelInput } from '../lib/han2ids-image.js'
+  import { MIN_CUT, MODEL_SIZE, analyseInk, clamp, clampCrop, cropForMargin, isImageFile, prepareModelInput } from '../lib/han2ids-image.js'
   import Icon from './Icon.svelte'
   import RangeField from './controls/RangeField.svelte'
+  import Segmented from './controls/Segmented.svelte'
+  import Switch from './controls/Switch.svelte'
 
   const READ_DELAY = 280
   const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 
   /**
    * @typedef {import('../lib/han2ids-image.js').CropBox} CropBox
+   * @typedef {import('../lib/han2ids-image.js').BinarizeMode} BinarizeMode
+   * @typedef {import('../lib/han2ids-image.js').InvertMode} InvertMode
+   * @typedef {import('../lib/han2ids-image.js').PreprocessOptions} PreprocessOptions
    * @typedef {import('../lib/han2ids-recognizer.js').GlyphReading} GlyphReading
    */
   /** @type {{ disabled?: boolean, t: (key: string, params?: Record<string, string | number>) => string, onread?: (ids: string) => void, onclose?: () => void }} */
@@ -21,6 +27,7 @@
   let glyphImage = $state(/** @type {HTMLImageElement | null} */ (null))
   let imageWrap = $state(/** @type {HTMLDivElement | null} */ (null))
   let cropBoxEl = $state(/** @type {HTMLDivElement | null} */ (null))
+  let previewCanvas = $state(/** @type {HTMLCanvasElement | null} */ (null))
 
   let imageUrl = $state('')
   let natural = $state({ width: 0, height: 0 })
@@ -31,6 +38,18 @@
   let transparent = $state(false)
   let inkLight = $state(false)
   let margin = $state(2)
+
+  /** @type {BinarizeMode} */
+  let binarize = $state('auto')
+  let threshold = $state(127)
+  let autoThreshold = $state(127)
+  /** @type {InvertMode} */
+  let invertMode = $state('auto')
+  let contrast = $state(true)
+  let denoise = $state(false)
+  /** @type {0 | 90 | 180 | 270} */
+  let rotate = $state(0)
+  let preprocessOpen = $state(false)
 
   let busy = $state(false)
   let loadingModel = $state(false)
@@ -49,11 +68,28 @@
   let readTimer
   let running = false
   let queued = false
+  let lastPreprocessKey = ''
   /** @type {Promise<typeof import('../lib/han2ids-recognizer.js')> | null} */
   let recognizer = null
 
   /** @type {{ mode: string, startX: number, startY: number, crop: CropBox, moved: boolean, target: Element, pointerId: number } | null} */
   let drag = null
+
+  const binarizeOptions = $derived([
+    { value: 'off', label: t('app.fromImage.binarizeOff') },
+    { value: 'auto', label: t('app.fromImage.binarizeAuto') },
+    { value: 'manual', label: t('app.fromImage.binarizeManual') },
+  ])
+
+  const invertOptions = $derived([
+    { value: 'auto', label: t('app.fromImage.invertAuto') },
+    { value: 'off', label: t('app.fromImage.invertOff') },
+    { value: 'on', label: t('app.fromImage.invertOn') },
+  ])
+
+  const hasCustomPreprocess = $derived(
+    binarize !== 'auto' || invertMode !== 'auto' || !contrast || denoise || rotate !== 0,
+  )
 
   onDestroy(() => {
     clearTimeout(readTimer)
@@ -65,6 +101,43 @@
     recognizer ??= import('../lib/han2ids-recognizer.js')
     return recognizer
   }
+
+  /** @returns {PreprocessOptions} */
+  function currentPreprocess() {
+    return { binarize, threshold, invert: invertMode, denoise, contrast, rotate }
+  }
+
+  /** Draw the current 224x224 preprocessed preview into the small preview canvas. @param {Uint8ClampedArray} preview */
+  function paintPreview(preview) {
+    if (!previewCanvas) return
+    const ctx = previewCanvas.getContext('2d')
+    if (!ctx) return
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(preview), MODEL_SIZE, MODEL_SIZE), 0, 0)
+  }
+
+  function refreshPreview() {
+    if (!natural.width || !glyphImage || !glyphImage.naturalWidth) return
+    try {
+      const prepared = prepareModelInput(glyphImage, crop, { transparent, inkLight }, currentPreprocess())
+      if (binarize !== 'manual') autoThreshold = prepared.threshold
+      paintPreview(prepared.preview)
+    } catch { /* ignore transient draw errors before decode */ }
+  }
+
+  // Live-update preview and re-read when any preprocessing setting changes.
+  $effect(() => {
+    const key = `${imageUrl}|${binarize}|${binarize === 'manual' ? threshold : ''}|${invertMode}|${contrast}|${denoise}|${rotate}`
+    const open = preprocessOpen
+    if (!imageUrl || !natural.width) {
+      lastPreprocessKey = ''
+      return
+    }
+    if (open) refreshPreview()
+    if (lastPreprocessKey && lastPreprocessKey !== key) {
+      scheduleRead(220)
+    }
+    lastPreprocessKey = key
+  })
 
   /** Load an image File into the crop stage and run auto-cut + recognition. @param {File} file */
   export async function loadFile(file) {
@@ -93,12 +166,14 @@
     if (imageUrl) URL.revokeObjectURL(imageUrl)
     imageUrl = url
     natural = { width: probe.naturalWidth, height: probe.naturalHeight }
+    rotate = 0
 
     const analysis = analyseInk(probe)
     inkBox = analysis.inkBox
     transparent = analysis.transparent
     inkLight = analysis.inkLight
     crop = cropForMargin(inkBox, natural.width, natural.height, margin)
+    lastPreprocessKey = `${url}|${binarize}|${binarize === 'manual' ? threshold : ''}|${invertMode}|${contrast}|${denoise}|${rotate}`
     scheduleRead(80)
   }
 
@@ -147,6 +222,7 @@
   /** @param {CropBox} next @param {number} [delay] */
   function setCrop(next, delay = READ_DELAY) {
     crop = clampCrop(next)
+    if (preprocessOpen) refreshPreview()
     scheduleRead(delay)
   }
 
@@ -168,6 +244,24 @@
 
   function marginChanged() {
     if (natural.width) setCrop(cropForMargin(inkBox, natural.width, natural.height, margin))
+  }
+
+  function rotateClockwise() {
+    rotate = /** @type {0 | 90 | 180 | 270} */ ((rotate + 90) % 360)
+  }
+
+  function resetPreprocess() {
+    binarize = 'auto'
+    threshold = autoThreshold
+    invertMode = 'auto'
+    contrast = true
+    denoise = false
+    rotate = 0
+  }
+
+  /** @param {string} mode */
+  function binarizeChanged(mode) {
+    if (mode === 'manual') threshold = autoThreshold
   }
 
   /** @param {PointerEvent} event */
@@ -234,7 +328,10 @@
     target.releasePointerCapture?.(pointerId)
     drag = null
     cropping = false
-    if (moved) scheduleRead()
+    if (moved) {
+      if (preprocessOpen) refreshPreview()
+      scheduleRead()
+    }
   }
 
   /** @param {KeyboardEvent} event */
@@ -274,10 +371,12 @@
     busy = true
     errorKey = null
 
-    /** @type {Float32Array} */
-    let input
+    /** @type {import('../lib/han2ids-image.js').PreparedInput} */
+    let prepared
     try {
-      input = makeModelInput(glyphImage, crop, { transparent, inkLight })
+      prepared = prepareModelInput(glyphImage, crop, { transparent, inkLight }, currentPreprocess())
+      if (binarize !== 'manual') autoThreshold = prepared.threshold
+      paintPreview(prepared.preview)
     } catch {
       running = false
       busy = false
@@ -293,7 +392,7 @@
 
     try {
       const { recognizeGlyph } = await loadRecognizer()
-      const readings = await recognizeGlyph(input, {
+      const readings = await recognizeGlyph(prepared.tensor, {
         onProgress(fraction) {
           if (request !== requestSeq || !firstLoad || !loadingModel) return
           progress = Math.max(progress, Math.round(clamp(fraction, 0, 1) * 100))
@@ -390,6 +489,58 @@
           onclick={() => { clearTimeout(readTimer); void readNow() }}>{t('app.fromImage.read')}</button>
       </div>
     </div>
+
+    <details class="reader-preprocess" bind:open={preprocessOpen}>
+      <summary class="preprocess-summary">
+        <span>{t('app.fromImage.preprocess')}</span>
+        {#if binarize === 'auto'}
+          <span class="ui-chip" data-variant="accent">{t('app.fromImage.binarizeAuto')}</span>
+        {:else if binarize === 'manual'}
+          <span class="ui-chip" data-variant="accent">{threshold}</span>
+        {/if}
+        {#if rotate !== 0}
+          <span class="ui-chip">{rotate}°</span>
+        {/if}
+      </summary>
+      <div class="preprocess-body">
+        <div class="preprocess-preview-row">
+          <canvas class="preprocess-canvas" bind:this={previewCanvas} width={MODEL_SIZE} height={MODEL_SIZE}
+            aria-label={t('app.fromImage.modelPreview')}></canvas>
+          <div class="preprocess-preview-actions">
+            <span class="ui-hint">{t('app.fromImage.modelPreview')}</span>
+            <div class="preprocess-btns">
+              <button type="button" class="ui-button" data-size="xs" onclick={rotateClockwise}>
+                {t('app.fromImage.rotate')}{rotate ? ` · ${rotate}°` : ''}
+              </button>
+              {#if hasCustomPreprocess}
+                <button type="button" class="ui-button" data-size="xs" data-variant="quiet" onclick={resetPreprocess}>
+                  {t('app.fromImage.reset')}
+                </button>
+              {/if}
+            </div>
+          </div>
+        </div>
+
+        <div class="ui-field">
+          <span class="ui-label">{t('app.fromImage.binarize')}</span>
+          <Segmented label={t('app.fromImage.binarize')} bind:value={binarize} options={binarizeOptions} onchange={binarizeChanged} />
+        </div>
+
+        {#if binarize === 'manual'}
+          <RangeField label={t('app.fromImage.threshold')} bind:value={threshold} min={0} max={255} step={1}>
+            {#snippet valueLabel()}<span class="margin-value">{threshold}</span>{/snippet}
+          </RangeField>
+        {/if}
+
+        <div class="ui-field">
+          <span class="ui-label">{t('app.fromImage.invert')}</span>
+          <Segmented label={t('app.fromImage.invert')} bind:value={invertMode} options={invertOptions} />
+        </div>
+
+        <Switch label={t('app.fromImage.contrast')} bind:checked={contrast} />
+        <Switch label={t('app.fromImage.denoise')} bind:checked={denoise} />
+      </div>
+    </details>
   {/if}
 
   {#if loadingModel}
@@ -463,6 +614,20 @@
   .margin-value{font-size:var(--ui-text-xs);font-variant-numeric:tabular-nums;color:var(--ui-color-ink)}
   .reader-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-2xs)}
   .reader-read{margin-inline-start:auto}
+
+  .reader-preprocess{border-top:1px solid var(--ui-color-border);padding-top:var(--ui-space-xs)}
+  .preprocess-summary{display:flex;align-items:center;gap:var(--ui-space-xs);font-size:var(--ui-text-xs);
+    font-weight:var(--ui-weight-medium);color:var(--ui-color-ink-muted);cursor:pointer;list-style:none}
+  .preprocess-summary::-webkit-details-marker{display:none}
+  .preprocess-summary::before{content:'▸';font-size:10px;transition:transform var(--ui-duration-fast) var(--ui-ease)}
+  .reader-preprocess[open] > .preprocess-summary::before{transform:rotate(90deg)}
+  .preprocess-summary:hover{color:var(--ui-color-ink)}
+  .preprocess-body{display:flex;flex-direction:column;gap:var(--ui-space-sm);padding-top:var(--ui-space-sm)}
+  .preprocess-preview-row{display:flex;align-items:center;gap:var(--ui-space-sm)}
+  .preprocess-canvas{flex:none;width:56px;height:56px;border-radius:var(--ui-radius-sm);
+    border:1px solid var(--ui-color-border);background:#fff;image-rendering:auto}
+  .preprocess-preview-actions{display:flex;flex-direction:column;gap:var(--ui-space-2xs);min-width:0}
+  .preprocess-btns{display:flex;flex-wrap:wrap;gap:var(--ui-space-2xs)}
 
   .reader-progress{display:flex;flex-direction:column;gap:var(--ui-space-2xs)}
   .progress-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--ui-space-xs)}
