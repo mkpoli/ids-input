@@ -52,10 +52,10 @@ function start() {
  * Run han2ids ONNX inference on a prepared 3 x 224 x 224 Float32Array tensor.
  * Note: transfers `input.buffer` to the Worker.
  * @param {Float32Array} input
- * @param {{ onProgress?: (fraction: number) => void, modelBase?: string }} [options]
+ * @param {{ onProgress?: (fraction: number) => void, modelBase?: string, dialect?: string }} [options]
  * @returns {Promise<GlyphReading[]>}
  */
-export function recognizeGlyph(input, { onProgress, modelBase } = {}) {
+export function recognizeGlyph(input, { onProgress, modelBase, dialect } = {}) {
   const active = start()
   const requestId = ++sequence
   const resolvedModelBase = modelBase
@@ -65,7 +65,7 @@ export function recognizeGlyph(input, { onProgress, modelBase } = {}) {
   return new Promise((resolve, reject) => {
     pending.set(requestId, { resolve, reject, onProgress })
     active.postMessage(
-      { type: 'recognize', requestId, input: input.buffer, modelBase: resolvedModelBase, ortBase: resolvedOrtBase },
+      { type: 'recognize', requestId, input: input.buffer, modelBase: resolvedModelBase, ortBase: resolvedOrtBase, dialect },
       [input.buffer],
     )
   })
