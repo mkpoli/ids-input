@@ -27,7 +27,7 @@ const BADGE_SCALE = 0.42
 const BADGE_MIN = 13
 const BADGE_PAD = 0.36
 const BADGE_GAP = 0.16
-const SHAPE_CELL = 1.12
+const SHAPE_CELL = 1.16
 /** @param {number} size */
 const badgeSize = size => Math.max(BADGE_MIN, Math.round(size * BADGE_SCALE * 10) / 10)
 /** Short human-readable hint for a custom component token (`&X-00047;` -> `X-00047`). @param {string} token */
@@ -303,20 +303,20 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
         const shape = customDrawings[character]
         if (shape) {
           const cellW = size * SHAPE_CELL
-          const chip = size * 0.96
-          const chipX = cursor + (cellW - chip) / 2
-          const chipY = baseline - size * 0.34 - chip / 2
-          const pad = chip * 0.08
-          const inner = chip - 2 * pad
-          const inset = 16, span = 1000 + 2 * inset
+          const box = size * 1.04
+          const boxX = cursor + (cellW - box) / 2
+          const glyphX = cursor + (cellW - size) / 2
+          const glyphY = baseline - size * 0.88
+          const boxY = glyphY - (box - size) / 2
           const cx = cursor + cellW / 2
           cursor += cellW
-          const shapeSvg = drawingSvg(shape, { ink: p.ink, padding: inset / 1000, placeholders: true, size: inner })
-            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${(chipX + pad).toFixed(1)}" y="${(chipY + pad).toFixed(1)}" width="${inner.toFixed(1)}" height="${inner.toFixed(1)}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+          const shapeSvg = drawingSvg(shape, { ink: p.ink, padding: 0, placeholders: true, size })
+            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${glyphX.toFixed(1)}" y="${glyphY.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`)
+          const hintSize = Math.max(14, Math.round(size * 0.21))
           const hint = showHint
-            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(chipY + chip + 16).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${size >= 64 ? 13 : 11}" fill="${p.accent}">${escaped(customHint(character))}</text>`
+            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(boxY + box + hintSize + 6).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${hintSize}" fill="${p.muted}">${escaped(customHint(character))}</text>`
             : ''
-          return `<rect data-custom="true" x="${chipX.toFixed(1)}" y="${chipY.toFixed(1)}" width="${chip.toFixed(1)}" height="${chip.toFixed(1)}" rx="${(chip * 0.14).toFixed(1)}" fill="${p.soft}" stroke="${p.line}"/>`
+          return `<rect data-custom="true" x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${box.toFixed(1)}" height="${box.toFixed(1)}" rx="${(box * 0.1).toFixed(1)}" fill="${p.soft}"/>`
             + shapeSvg + hint
         }
         const { font, pillW, cellW } = customMetrics(character, size)
