@@ -209,20 +209,43 @@ async function drawDocument(env, sequence, document) {
 }
 
 /**
+ * Draw every distinct custom component token in `sequence` so the card can show its shape inline.
+ * @param {any} env @param {string} sequence @returns {Promise<Record<string, any>>}
+ */
+async function drawCustomTokens(env, sequence) {
+  /** @type {Set<string>} */
+  const tokens = new Set()
+  for (let at = 0; at < sequence.length;) {
+    const len = customLength(sequence, at)
+    if (len > 0) { tokens.add(sequence.slice(at, at + len)); at += len }
+    else at += (sequence.codePointAt(at) ?? 0) > 0xffff ? 2 : 1
+  }
+  if (!tokens.size) return {}
+  /** @type {Record<string, any>} */
+  const drawings = {}
+  await Promise.all([...tokens].map(async token => {
+    const made = await draw(env, token).catch(() => null)
+    if (made) drawings[token] = made
+  }))
+  return drawings
+}
+
+/**
  * What `cardSvg` is given for a card. The units are passed only where the card draws several, so a
  * card of one drawing is laid out and labelled as a sequence.
  * @param {string} sequence @param {any} drawing @param {string | null} char
  * @param {{ units: string[], drawings: (any | null)[], codepoint?: string } | null} [shown] @param {any} [document]
+ * @param {Record<string, any>} [customDrawings]
  */
-export const cardParts = (sequence, drawing, char, shown = null, document = null) =>
-  ({ sequence, drawing, char, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document })
+export const cardParts = (sequence, drawing, char, shown = null, document = null, customDrawings = {}) =>
+  ({ sequence, drawing, char, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document, customDrawings })
 
 /** Rasterized card PNG. @param {any} env @param {string} sequence @param {any} drawing @param {string | null} char */
-async function png(env, sequence, drawing, char, shown = null, document = null) {
+async function png(env, sequence, drawing, char, shown = null, document = null, customDrawings = {}) {
   const Resvg = await ready()
   const units = shown?.units ?? [sequence]
   const { buffers, familyOf } = await facesFor(env, units.join('') + (char ?? '') + (shown?.codepoint ?? '') + (document?.title ?? ''))
-  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document), familyOf }), {
+  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document, customDrawings), familyOf }), {
     font: { fontBuffers: buffers, defaultFontFamily: 'Noto Sans CJK JP', sansSerifFamily: 'Noto Sans CJK JP', loadSystemFonts: false },
     fitTo: { mode: 'original' },
   })
@@ -311,7 +334,8 @@ export async function cardResponse(env, ctx, sequence, document = null, token = 
     .filter(frame => frame.node.kind === 'slot')
     .map(frame => boxCorners(frame.canvas, frame.box)) : []
   const drawn = document ? { scopes: made?.view.complete ? made.view.scopes : null, title: document.title ?? null, slots } : null
-  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn)
+  const customDrawings = await drawCustomTokens(env, sequence)
+  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings)
   const answer = new Response(body, { headers: {
     'content-type': 'image/png', 'content-length': String(body.length), 'cache-control': KEPT,
     'x-og-card': document ? drawn.scopes ? 'document' : 'document-fallback' : 'sequence',

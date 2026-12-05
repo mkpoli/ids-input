@@ -27,8 +27,15 @@ const BADGE_SCALE = 0.42
 const BADGE_MIN = 13
 const BADGE_PAD = 0.36
 const BADGE_GAP = 0.16
+const SHAPE_CELL = 1.12
 /** @param {number} size */
 const badgeSize = size => Math.max(BADGE_MIN, Math.round(size * BADGE_SCALE * 10) / 10)
+/** Short human-readable hint for a custom component token (`&X-00047;` -> `X-00047`). @param {string} token */
+function customHint(token) {
+  const bare = token.startsWith('&') && token.endsWith(';') ? token.slice(1, -1) : token
+  const chars = [...bare]
+  return chars.length > 10 ? chars.slice(0, 9).join('') + '…' : bare
+}
 /** Conservative advance width of one character inside a custom pill, in badge-em units. @param {string} ch */
 function badgeAdvance(ch) {
   const cp = ch.codePointAt(0) ?? 0
@@ -78,15 +85,17 @@ function tokenize(sequence) {
 
 /** Pack tokens into lines of at most `COLUMN.width` pixels at `size`, never splitting a token.
  * Returns `null` if any single token exceeds `COLUMN.width`.
- * @param {{ text: string, custom: boolean }[]} tokens @param {number} size */
-function packTokens(tokens, size) {
+ * @param {{ text: string, custom: boolean }[]} tokens @param {number} size @param {Record<string, any>} [customDrawings] */
+function packTokens(tokens, size, customDrawings = {}) {
   /** @type {{ text: string, custom: boolean }[][]} */
   const lines = []
   /** @type {{ text: string, custom: boolean }[]} */
   let cur = []
   let width = 0
   for (const token of tokens) {
-    const w = token.custom ? customMetrics(token.text, size).cellW : size
+    const w = token.custom
+      ? (customDrawings[token.text] ? size * SHAPE_CELL : customMetrics(token.text, size).cellW)
+      : size
     if (w > COLUMN.width + 1e-6) return null
     if (cur.length && width + w > COLUMN.width + 1e-6) {
       lines.push(cur)
@@ -104,8 +113,8 @@ function packTokens(tokens, size) {
 // Fit full-width grapheme cells and indivisible custom component tokens continuously. Wrap before
 // shrinking below a legible size; exceptionally long descriptions end with an ellipsis inside the
 // same fixed-height region.
-/** @param {string} sequence */
-export function sequenceLayout(sequence) {
+/** @param {string} sequence @param {Record<string, any>} [customDrawings] */
+export function sequenceLayout(sequence, customDrawings = {}) {
   const tokens = tokenize(sequence)
   if (!tokens.length) return { size: MAX_SIZE, lines: [], truncated: false }
   if (tokens.every(token => !token.custom)) {
@@ -133,8 +142,8 @@ export function sequenceLayout(sequence) {
     let lo = MIN_SIZE, hi = upper, fit = 0
     /** @type {{ text: string, custom: boolean }[][] | null} */
     let fitLines = null
-    const atUpper = packTokens(tokens, upper)
-    const atMin = atUpper && atUpper.length <= rows ? null : packTokens(tokens, MIN_SIZE)
+    const atUpper = packTokens(tokens, upper, customDrawings)
+    const atMin = atUpper && atUpper.length <= rows ? null : packTokens(tokens, MIN_SIZE, customDrawings)
     if (atUpper && atUpper.length <= rows) {
       fit = upper
       fitLines = atUpper
@@ -142,7 +151,7 @@ export function sequenceLayout(sequence) {
       for (let iter = 0; iter < 16; iter++) {
         const mid = Math.floor(((lo + hi) / 2) * 10) / 10
         if (mid <= lo) break
-        const packed = packTokens(tokens, mid)
+        const packed = packTokens(tokens, mid, customDrawings)
         if (packed && packed.length <= rows) { fit = mid; fitLines = packed; lo = mid } else hi = mid
       }
       if (!fitLines) { fit = MIN_SIZE; fitLines = atMin }
@@ -153,12 +162,12 @@ export function sequenceLayout(sequence) {
   const kept = []
   const ellipsis = { text: '…', custom: false }
   for (const token of tokens) {
-    const packed = packTokens([...kept, token, ellipsis], MIN_SIZE)
+    const packed = packTokens([...kept, token, ellipsis], MIN_SIZE, customDrawings)
     if (packed && packed.length <= 3) kept.push(token)
     else break
   }
   kept.push(ellipsis)
-  const packed = packTokens(kept, MIN_SIZE) ?? [[ellipsis]]
+  const packed = packTokens(kept, MIN_SIZE, customDrawings) ?? [[ellipsis]]
   return { size: MIN_SIZE, lines: packed.map(line => line.map(token => token.text)), truncated: true }
 }
 /** @param {string[]} characters @param {number} columns */
@@ -275,21 +284,41 @@ function faceOfOperator(familyOf, cell) {
 
 /**
  * @param {{ sequence: string, drawing?: any, char?: string | null, familyOf?: (character: string) => string,
- *   units?: string[], drawings?: (any | null)[], theme?: 'light' | 'dark', codepoint?: string,
+ *   units?: string[], drawings?: (any | null)[], customDrawings?: Record<string, any>, theme?: 'light' | 'dark', codepoint?: string,
  *   document?: { scopes: any, title: string | null, slots?: number[][] } | null }} card
  */
-export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], theme = 'light', codepoint, document = null }) {
+export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], customDrawings = {}, theme = 'light', codepoint, document = null }) {
   const p = PALETTES[theme]
   // A sequence read with a character it does not compose draws only the cells of that character.
   const faceOf = faces({ units: shown ?? (char && codepoint ? [char] : glyphemes(sequence)), familyOf })
-  const { size, lines } = sequenceLayout(sequence)
+  const { size, lines } = sequenceLayout(sequence, customDrawings)
   const height = size * (1 + (lines.length - 1) * SEQUENCE_BOX.leading)
   const first = SEQUENCE_BOX.centerY - height / 2 + size * 0.8
+  const showHint = lines.length === 1 || size >= 52
   const text = lines.map((line, row) => {
     const baseline = first + row * size * SEQUENCE_BOX.leading
     let cursor = COLUMN.left
     return line.map(character => {
       if (customLength(character, 0) === character.length) {
+        const shape = customDrawings[character]
+        if (shape) {
+          const cellW = size * SHAPE_CELL
+          const chip = size * 0.96
+          const chipX = cursor + (cellW - chip) / 2
+          const chipY = baseline - size * 0.34 - chip / 2
+          const pad = chip * 0.08
+          const inner = chip - 2 * pad
+          const inset = 16, span = 1000 + 2 * inset
+          const cx = cursor + cellW / 2
+          cursor += cellW
+          const shapeSvg = drawingSvg(shape, { ink: p.ink, padding: inset / 1000, placeholders: true, size: inner })
+            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${(chipX + pad).toFixed(1)}" y="${(chipY + pad).toFixed(1)}" width="${inner.toFixed(1)}" height="${inner.toFixed(1)}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+          const hint = showHint
+            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(chipY + chip + 16).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${size >= 64 ? 13 : 11}" fill="${p.accent}">${escaped(customHint(character))}</text>`
+            : ''
+          return `<rect data-custom="true" x="${chipX.toFixed(1)}" y="${chipY.toFixed(1)}" width="${chip.toFixed(1)}" height="${chip.toFixed(1)}" rx="${(chip * 0.14).toFixed(1)}" fill="${p.soft}" stroke="${p.line}"/>`
+            + shapeSvg + hint
+        }
         const { font, pillW, cellW } = customMetrics(character, size)
         const pillH = Math.max(26, size * 0.72)
         const pillX = cursor + (cellW - pillW) / 2
