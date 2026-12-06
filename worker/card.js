@@ -355,13 +355,13 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
   const characterIdentity = char
     ? `<text x="568" y="398" font-size="14" fill="${p.muted}">Character</text>`
       + `<text data-character="true" x="568" y="441" font-family="${family(char)}" font-size="40" fill="${p.ink}">${escaped(char)}</text>`
-      + `<path d="M628 397V437" stroke="${p.line}"/>`
-      + `<text x="650" y="402" font-size="14" fill="${p.muted}">Unicode</text>`
-      + `<text data-codepoint="true" x="650" y="433" font-size="22" letter-spacing="1.1" fill="${p.ink}">${escaped(point ?? '')}</text>`
+      + `<path d="M656 392V440" stroke="${p.line}"/>`
+      + `<text x="678" y="398" font-size="14" fill="${p.muted}">Unicode</text>`
+      + `<text data-codepoint="true" x="678" y="433" font-size="22" letter-spacing="1.1" fill="${p.ink}">${escaped(point ?? '')}</text>`
       + (isEditorial(sequence, char)
-        ? `<path d="M780 397V437" stroke="${p.line}"/>`
-          + `<text x="802" y="402" font-size="14" fill="${p.muted}">Description</text>`
-          + `<text data-editorial="true" x="802" y="433" font-size="22" fill="${p.ink}">Editorial</text>`
+        ? `<path d="M816 392V440" stroke="${p.line}"/>`
+          + `<text x="838" y="398" font-size="14" fill="${p.muted}">Description</text>`
+          + `<text data-editorial="true" x="838" y="433" font-size="22" fill="${p.ink}">Editorial</text>`
         : '')
     : `<text x="568" y="398" font-size="14" fill="${p.muted}">Composes</text>`
       + `<text x="568" y="436" font-size="20" fill="${p.muted}">No character at this code point</text>`

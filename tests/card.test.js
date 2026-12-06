@@ -176,4 +176,14 @@ describe('a workshop share card', () => {
       expect(layout.lines.flat().at(-1)).toBe('…')
     }
   })
+  it('leaves room for the Character label before the Unicode divider and aligns metadata baselines', () => {
+    const svg = cardSvg({ sequence: '⿰釒哥', char: '鎶' })
+    const charLabel = svg.match(/<text x="(\d+)" y="(\d+)"[^>]*>Character<\/text>/)
+    const unicodeLabel = svg.match(/<text x="(\d+)" y="(\d+)"[^>]*>Unicode<\/text>/)
+    const divider = svg.match(/<path d="M(\d+) \d+V\d+"/)
+    expect(charLabel && unicodeLabel && divider).toBeTruthy()
+    expect(Number(divider[1]) - Number(charLabel[1])).toBeGreaterThanOrEqual(80)
+    expect(Number(unicodeLabel[1])).toBeGreaterThan(Number(divider[1]))
+    expect(charLabel[2]).toBe(unicodeLabel[2])
+  })
 })
