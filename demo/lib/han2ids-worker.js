@@ -211,7 +211,7 @@ function topAllowed(model, stack, logits, step, requireOp, k) {
  * @param {Float32Array} input
  * @param {number} topK
  */
-async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'babelstone') {
+async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitools') {
   const beamSize = Math.max(1, Math.min(6, topK))
   const images = new ort.Tensor('float32', input, [1, 3, 224, 224])
   const encoded = await model.encoder.run({ images })
