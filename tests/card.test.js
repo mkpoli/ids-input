@@ -160,7 +160,8 @@ describe('a workshop share card', () => {
     const shapedSvg = cardSvg({ sequence: '⿹&X-00047;灬', drawing, char: '鳥', customDrawings: { '&X-00047;': drawing } })
     expect(shapedSvg).toContain('data-custom-shape="true"')
     expect(shapedSvg).toContain('data-custom-hint="true"')
-    expect(shapedSvg).toContain('>X-00047</text>')
+    expect(shapedSvg).toContain('>X</tspan>')
+    expect(shapedSvg).toContain('>00047</tspan>')
     expect(shapedSvg).toContain('>鳥</text>')
     expect(shapedSvg).toContain('U+9CE5')
 

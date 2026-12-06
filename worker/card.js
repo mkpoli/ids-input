@@ -36,6 +36,16 @@ function customHint(token) {
   const chars = [...bare]
   return chars.length > 10 ? chars.slice(0, 9).join('') + '…' : bare
 }
+/** Split `X-00047` into source prefix and code; codes without a prefix keep the whole hint as code. @param {string} hint */
+function splitHint(hint) {
+  const match = /^([A-Za-z]+)-(.+)$/.exec(hint)
+  return match ? { source: match[1], code: match[2] } : { source: '', code: hint }
+}
+/** Rounded L-corner at `(x, y)` opening towards `(dx, dy)` (`+1|-1`), echoing the main glyph frame.
+ * @param {number} x @param {number} y @param {number} dx @param {number} dy @param {number} arm @param {number} r */
+function roundCorner(x, y, dx, dy, arm, r) {
+  return `M${x.toFixed(1)} ${(y + dy * arm).toFixed(1)}V${(y + dy * r).toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + dx * r).toFixed(1)} ${y.toFixed(1)}H${(x + dx * arm).toFixed(1)}`
+}
 /** Conservative advance width of one character inside a custom pill, in badge-em units. @param {string} ch */
 function badgeAdvance(ch) {
   const cp = ch.codePointAt(0) ?? 0
@@ -303,21 +313,26 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
         const shape = customDrawings[character]
         if (shape) {
           const cellW = size * SHAPE_CELL
-          const box = size * 1.04
-          const boxX = cursor + (cellW - box) / 2
-          const glyphX = cursor + (cellW - size) / 2
-          const glyphY = baseline - size * 0.88
-          const boxY = glyphY - (box - size) / 2
+          const gx = cursor + (cellW - size) / 2
+          const gy = baseline - size * 0.88
           const cx = cursor + cellW / 2
+          const o = size * 0.05
+          const arm = size * 0.24
+          const r = size * 0.07
+          const stroke = Math.max(2, size * 0.03)
+          const left = gx - o, top = gy - o, right = gx + size + o, bottom = gy + size + o
           cursor += cellW
+          const marks = `<path data-custom="true" d="${roundCorner(left, top, 1, 1, arm, r)}${roundCorner(right, bottom, -1, -1, arm, r)}" fill="none" stroke="${p.accent}" stroke-width="${stroke.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
           const shapeSvg = drawingSvg(shape, { ink: p.ink, padding: 0, placeholders: true, size })
-            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${glyphX.toFixed(1)}" y="${glyphY.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`)
-          const hintSize = Math.max(14, Math.round(size * 0.21))
+            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`)
+          const font = Math.max(15, Math.round(size * 0.22))
+          const { source, code } = splitHint(customHint(character))
           const hint = showHint
-            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(boxY + box + hintSize + 6).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${hintSize}" fill="${p.muted}">${escaped(customHint(character))}</text>`
+            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(bottom + stroke / 2 + font * 1.12).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${font}" letter-spacing="${(font * 0.04).toFixed(1)}">`
+              + (source ? `<tspan fill="${p.accent}" font-weight="700">${escaped(source)}</tspan><tspan fill="${p.muted}">-</tspan>` : '')
+              + `<tspan fill="${p.ink}">${escaped(code)}</tspan></text>`
             : ''
-          return `<rect data-custom="true" x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${box.toFixed(1)}" height="${box.toFixed(1)}" rx="${(box * 0.1).toFixed(1)}" fill="${p.soft}"/>`
-            + shapeSvg + hint
+          return marks + shapeSvg + hint
         }
         const { font, pillW, cellW } = customMetrics(character, size)
         const pillH = Math.max(26, size * 0.72)
