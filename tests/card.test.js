@@ -153,4 +153,27 @@ describe('a workshop share card', () => {
     expect(svg).toContain('>&gt;</text>')
     expect(svg).toContain('font-family="a&quot;&lt;b"')
   })
+  it('renders custom components as inline shapes with a hint when drawn, and falls back to pills otherwise', () => {
+    const withShape = sequenceLayout('⿹&X-00047;灬', { '&X-00047;': drawing })
+    expect(withShape.lines).toEqual([['⿹', '&X-00047;', '灬']])
+    expect(withShape.truncated).toBe(false)
+    const shapedSvg = cardSvg({ sequence: '⿹&X-00047;灬', drawing, char: '鳥', customDrawings: { '&X-00047;': drawing } })
+    expect(shapedSvg).toContain('data-custom-shape="true"')
+    expect(shapedSvg).toContain('data-custom-hint="true"')
+    expect(shapedSvg).toContain('>X</tspan>')
+    expect(shapedSvg).toContain('>00047</tspan>')
+    expect(shapedSvg).toContain('>鳥</text>')
+    expect(shapedSvg).toContain('U+9CE5')
+
+    const fallbackSvg = cardSvg({ sequence: '⿰氵&GW-none;' })
+    expect(fallbackSvg).toContain('data-custom="true"')
+    expect(fallbackSvg).toContain('>&amp;GW-none;</text>')
+  })
+  it('truncates oversized custom tokens instead of letting pill text overflow', () => {
+    for (const oversized of [`#(${'一'.repeat(46)})`, `&${'W'.repeat(46)};`]) {
+      const layout = sequenceLayout(oversized)
+      expect(layout.truncated).toBe(true)
+      expect(layout.lines.flat().at(-1)).toBe('…')
+    }
+  })
 })

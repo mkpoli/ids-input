@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import { cardSvg } from '../worker/card.js'
-import { cardParts, characterFor, firstDrawn, namedFor, unitsFor, waysToDraw } from '../worker/render.js'
+import { cardParts, characterFor, characterOf, firstDrawn, namedFor, unitsFor, waysToDraw } from '../worker/render.js'
 
 const env = { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }
 const drawing = { d: 'M0 0L100 0L100 100Z' }
@@ -63,5 +63,23 @@ describe('the ways a card may draw a sequence', () => {
     for (const seq of ['㇯雋隹', '{33}', '&CDP-8DDF;', '&X-00033;']) {
       expect(await waysToDraw(withCustom, seq)).toEqual([{ sequence: '\uF2C1', forms: false }])
     }
+  })
+  it('resolves custom component aliases against ids-index (e.g. ⿹&X-00047;灬 -> 鳥)', async () => {
+    const { gzipSync } = await import('node:zlib')
+    const customBytes = readFileSync(join(import.meta.dirname, '../data/custom-components.json.gz'))
+    const indexBytes = gzipSync(JSON.stringify({ '⿹{47}灬': '鳥', '⿹{47}山': '島' }))
+    const withData = {
+      ASSETS: {
+        fetch: async url => {
+          const href = String(url)
+          if (href.endsWith('/og/data/custom-components.json.gz')) return new Response(customBytes, { headers: { 'content-type': 'application/gzip' } })
+          if (href.endsWith('/og/data/ids-index.json.gz')) return new Response(indexBytes, { headers: { 'content-type': 'application/gzip' } })
+          return new Response(null, { status: 404 })
+        },
+      },
+    }
+    expect(await characterOf(withData, '⿹&X-00047;灬')).toBe('鳥')
+    expect(await characterOf(withData, '⿹&CDP-8CBB;灬')).toBe('鳥')
+    expect(await characterOf(withData, '⿹&X-00047;山')).toBe('島')
   })
 })
