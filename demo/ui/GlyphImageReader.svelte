@@ -55,8 +55,10 @@
   let loadingModel = $state(false)
   let modelLoaded = $state(false)
   let progress = $state(0)
-  /** @type {GlyphReading | null} */
-  let reading = $state(null)
+  /** @type {GlyphReading[]} */
+  let readings = $state([])
+  let selectedIndex = $state(0)
+  const reading = $derived(readings[selectedIndex] ?? readings[0] ?? null)
   /** @type {string | null} */
   let errorKey = $state(null)
   let dragOver = $state(false)
@@ -150,7 +152,8 @@
     clearTimeout(readTimer)
     busy = false
     errorKey = null
-    reading = null
+    readings = []
+    selectedIndex = 0
 
     const url = URL.createObjectURL(file)
     const probe = new Image()
@@ -392,7 +395,8 @@
 
     try {
       const { recognizeGlyph } = await loadRecognizer()
-      const readings = await recognizeGlyph(prepared.tensor, {
+      const found = await recognizeGlyph(prepared.tensor, {
+        topK: 4,
         onProgress(fraction) {
           if (request !== requestSeq || !firstLoad || !loadingModel) return
           progress = Math.max(progress, Math.round(clamp(fraction, 0, 1) * 100))
@@ -402,12 +406,13 @@
       modelLoaded = true
       loadingModel = false
       busy = false
-      const best = readings[0]
+      const best = found[0]
       if (!best?.ids) {
         errorKey = 'app.fromImage.errorRead'
         return
       }
-      reading = best
+      readings = found
+      selectedIndex = 0
       live = `${best.ids} ${(best.confidence * 100).toFixed(1)}%`
       onread?.(best.ids)
     } catch (error) {
@@ -565,6 +570,18 @@
         {t(reading.valid ? 'app.fromImage.valid' : 'app.fromImage.invalid')}
       </span>
     </div>
+    {#if readings.length > 1}
+      <div class="reader-candidates" role="group" aria-label={t('app.fromImage.title')}>
+        {#each readings as candidate, index (candidate.ids)}
+          <button type="button" class="ui-chip candidate-chip" data-interactive
+            aria-current={index === selectedIndex ? 'true' : undefined}
+            onclick={() => { selectedIndex = index; onread?.(candidate.ids) }}>
+            <span class="candidate-ids" lang="zh-Hani">{candidate.ids}</span>
+            <span class="candidate-pct">{Math.round(candidate.confidence * 100)}%</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
   {/if}
 
   <p class="ui-visually-hidden" role="status" aria-live="polite">{live}</p>
@@ -633,4 +650,8 @@
   .progress-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--ui-space-xs)}
   .reader-status{display:flex;align-items:center;gap:var(--ui-space-xs)}
   .reader-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-xs)}
+  .reader-candidates{display:flex;flex-wrap:wrap;gap:var(--ui-space-2xs)}
+  .candidate-chip{gap:var(--ui-space-2xs);font-family:var(--ids-font,inherit)}
+  .candidate-ids{font-size:13px}
+  .candidate-pct{font-size:var(--ui-text-2xs);font-variant-numeric:tabular-nums;opacity:.8}
 </style>
