@@ -51,8 +51,10 @@ it('uses canonical records for learned features in both editing modes', async ()
     const c = await readyComposer({ separate })
     const asked = [], rec = c.rec
     c.rec = key => { asked.push(key); return rec(key) }
-    c.predict('⿱', ['木', c.parse('⿰口寸')])
-    expect(asked.slice(-2)).toEqual(['木', '吋'])
+    const boxes = c.predict('⿱', ['木', c.parse('⿰口寸')])
+    expect(asked).toContain('木')
+    expect(asked).toContain('吋')
+    expect(boxes).toEqual(c.predict('⿱', ['木', '吋']))
   }
 })
 
