@@ -1,6 +1,6 @@
-// The han-compose export the demo draws from. `?composer=`, VITE_COMPOSER_BASE or Preferences point
-// the preview elsewhere; the prepared example drawings are made from this export, so a new export
-// means a new COMPOSER_BASE and `bun run build:example-drawings`.
+// The han-compose exports the demo draws from. `?composer=`, VITE_COMPOSER_BASE or Preferences
+// point the preview elsewhere; the prepared example drawings and card art are made from these
+// exports, so a new export means updating COMPOSER_BASES and `bun run build:example-drawings`.
 import { LOCAL_SANS } from './desktop.js'
 
 export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/6290a89809fd-sans-compose-layout-v4-f7/'
