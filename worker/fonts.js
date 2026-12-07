@@ -55,7 +55,7 @@ function nameOf(character) {
   if (within(point, [0x20000, 0x2FFFF])) return 'planes'
   if (point === 0x2B1A || within(point, [0x31C0, 0x31E3])) return 'strokes'
   if (hasUnicodeGlyph(String.fromCodePoint(point))) return `${SHARDS}/${shardOf(character)}`
-  return GENERAL
+  return point > 0xFFFF ? 'planes' : GENERAL
 }
 
 /**
