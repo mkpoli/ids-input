@@ -108,6 +108,7 @@ export async function waysToDraw(env, sequence) {
   const plain = plainText(resolved)
   const formed = await drawnText(resolved, async text => formedText(text, await ucvIndex(env)))
   const ways = formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
+  if (formed !== plain && formed.includes('\uFE0F')) ways.push({ sequence: formed.replaceAll('\uFE0F', ''), forms: true })
   if (plain.includes('\uFE0F')) ways.push({ sequence: plain.replaceAll('\uFE0F', ''), forms: false })
   return ways
 }
