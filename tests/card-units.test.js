@@ -82,4 +82,11 @@ describe('the ways a card may draw a sequence', () => {
     expect(await characterOf(withData, '⿹&CDP-8CBB;灬')).toBe('鳥')
     expect(await characterOf(withData, '⿹&X-00047;山')).toBe('島')
   })
+  it('adds a VS16-stripped fallback for emoji variation sequences', async () => {
+    expect(await waysToDraw(env, '⿰木🍽️')).toEqual([
+      { sequence: '⿰木🍽️', forms: false },
+      { sequence: '⿰木🍽', forms: false },
+    ])
+    expect(await waysToDraw(env, '⿰木🐱')).toEqual([{ sequence: '⿰木🐱', forms: false }])
+  })
 })

@@ -125,6 +125,14 @@ try {
   // An entry is drawn as its description, with or without a letter in it.
   assert.equal((await cardOf('{士}⿱士口')).drawing, 'drawn')
   assert.equal((await cardOf('^⿰氵骨$(GHTJKPV)')).drawing, 'drawn')
+  // Emoji in IDS (plain and with VS16) draw both the glyph and the sequence text from fallback shards.
+  const emojiCard = await cardOf('⿰⿱🐱🍽⿳亠⿶凵🐳⿲🔥🔥🔥')
+  assert.equal(emojiCard.drawing, 'drawn')
+  assert.equal(emojiCard.png.readUInt32BE(16), 1200)
+  assert.equal(emojiCard.png.readUInt32BE(20), 630)
+  const vs16EmojiCard = await cardOf('⿰木🍽️')
+  assert.equal(vs16EmojiCard.drawing, 'drawn')
+  assert.notEqual(Buffer.compare(emojiCard.png, (await cardOf('⿰⿱🐱🍽⿳亠⿶凵🐳⿲🔥🔥🔥', '/og/fonts/unicode/1f4.ttf')).png), 0, 'emoji sequence text uses its unicode fallback shard')
 
   // A component form fills a leaf that the bundled-only source would draw as one part; the card
   // must still find a scoped document rather than fall back to the sequence.
