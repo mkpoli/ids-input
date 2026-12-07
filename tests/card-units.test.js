@@ -82,4 +82,25 @@ describe('the ways a card may draw a sequence', () => {
     expect(await characterOf(withData, '⿹&CDP-8CBB;灬')).toBe('鳥')
     expect(await characterOf(withData, '⿹&X-00047;山')).toBe('島')
   })
+  it('adds a VS16-stripped fallback for emoji variation sequences, preserving UCV forms', async () => {
+    expect(await waysToDraw(env, '⿰木🍽️')).toEqual([
+      { sequence: '⿰木🍽️', forms: false },
+      { sequence: '⿰木🍽', forms: false },
+    ])
+    expect(await waysToDraw(env, '⿰木🐱')).toEqual([{ sequence: '⿰木🐱', forms: false }])
+    const { gzipSync } = await import('node:zlib')
+    const ucvBytes = gzipSync(readFileSync(join(import.meta.dirname, '../data/ucv.json')))
+    const withUcv = {
+      ASSETS: {
+        fetch: async url => String(url).endsWith('/og/data/ucv.json.gz')
+          ? new Response(ucvBytes, { headers: { 'content-type': 'application/gzip' } })
+          : new Response(null, { status: 404 }),
+      },
+    }
+    const ways = await waysToDraw(withUcv, '⿰壬q0012🍽️')
+    expect(ways).toHaveLength(4)
+    expect(ways[2].forms).toBe(true)
+    expect(ways[2].sequence.includes('\uFE0F')).toBe(false)
+    expect(ways[3]).toEqual({ sequence: '⿰壬🍽', forms: false })
+  })
 })
