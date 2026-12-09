@@ -582,7 +582,7 @@
 {/snippet}
 
 <div class="page">
-  <PageHeader page="unencoded" title={t('appendix.title')} {t} bind:locale />
+  <PageHeader page="unencoded" title={t('appendix.title')} {t} bind:locale links={[{ href: './ids-databases.html', label: t('app.idsDatabases') }]} />
 
   <main>
     <section class="notations" aria-label={t('appendix.notations')}>

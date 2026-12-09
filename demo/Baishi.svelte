@@ -248,7 +248,7 @@
 {/snippet}
 
 <div class="page" bind:this={page}>
-  <PageHeader page="baishi" title={t('baishi.title')} {t} bind:locale links={[{ href: `./baishi-cheatsheet.html?lang=${locale}`, label: t('cheatsheet.title') }]} />
+  <PageHeader page="baishi" title={t('baishi.title')} {t} bind:locale links={[{ href: `./baishi-cheatsheet.html?lang=${locale}`, label: t('cheatsheet.title') }, { href: './ids-databases.html', label: t('app.idsDatabases') }]} />
 
   <div class="body">
     <nav class="toc" aria-label={t('baishi.contents')}>
