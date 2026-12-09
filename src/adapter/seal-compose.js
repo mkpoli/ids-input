@@ -1,0 +1,196 @@
+// @ts-check
+import { EMPTY, isNode, parse, write } from '../core/ids.js'
+import { isSmallSeal } from './seal-data.js'
+import { createSealAssociations } from './seal-associations.js'
+
+/**
+ * @typedef {{
+ *   han: string,
+ *   seal: string | null,
+ *   char: string,
+ *   tier: 'source' | 'editorial' | 'derived' | 'unresolved',
+ *   basis: string,
+ *   via?: string,
+ *   ambiguous: boolean,
+ *   alternatives: string[],
+ * }} SealConvertedLeaf
+ */
+
+/**
+ * @typedef {{
+ *   sequence: string,
+ *   complete: boolean,
+ *   reconstructed: true,
+ *   leaves: SealConvertedLeaf[],
+ * }} HanToSealResult
+ */
+
+/**
+ * @typedef {{
+ *   expand?: (han: string) => string[] | null | undefined,
+ *   maxDepth?: number,
+ * }} HanToSealOptions
+ */
+
+const MOUND_SEAL = '\u{3FB00}' // 𿬀 (阜, left 阝)
+const CITY_SEAL = '\u{3E232}' // 𾈲 (邑, right 阝)
+
+/**
+ * Rank a `forHan` match so `source` > `grapheme-family` > `component-form` > other editorial/derived.
+ * @param {import('./seal-associations.js').HanToSealMatch} m
+ */
+function rankMatch(m) {
+  if (m.tier === 'source') return 0
+  if (m.basis === 'grapheme-family') return 1
+  if (m.basis === 'component-form') return 2
+  if (m.tier === 'editorial') return 3
+  return 4
+}
+
+/**
+ * Convert a modern Han IDS (or mixed Han/Small Seal IDS) into a reconstructed Small Seal IDS
+ * (`擬構篆形`) using `data/seal-component-associations.json.gz`.
+ *
+ * Every returned result is explicitly marked `reconstructed: true` so synthesized Small Seal
+ * compositions remain distinct from attested rubbings and editions.
+ *
+ * @param {string} sequence
+ * @param {import('./seal-associations.js').SealAssociationsData | ReturnType<typeof createSealAssociations>} associations
+ * @param {HanToSealOptions} [options]
+ * @returns {HanToSealResult}
+ */
+export function hanToSealIds(sequence, associations, options = {}) {
+  const index = 'forHan' in associations ? associations : createSealAssociations(associations)
+  const expand = options.expand
+  const maxDepth = options.maxDepth ?? 4
+  const parsed = parse(sequence)
+  if (parsed.problem || !parsed.tree) {
+    return { sequence: EMPTY, complete: false, reconstructed: true, leaves: [] }
+  }
+  const tree = parsed.tree
+
+  /** @type {SealConvertedLeaf[]} */
+  const leaves = []
+  let complete = true
+
+  /**
+   * @param {string} han
+   * @param {string | null} parentOp
+   * @param {number} childIdx
+   * @returns {SealConvertedLeaf | null}
+   */
+  function pickSeal(han, parentOp, childIdx) {
+    if (isSmallSeal(han)) {
+      const cp = han.codePointAt(0)?.toString(16).toUpperCase() ?? ''
+      return { han, seal: `u:${cp}`, char: han, tier: 'source', basis: 'literal', ambiguous: false, alternatives: [] }
+    }
+    // Slot-aware disambiguation for 阝: left is 阜 (U+3FB00), right is 邑 (U+3E232).
+    if (han === '阝' && (parentOp === '⿰' || parentOp === '⿲')) {
+      const isLeft = childIdx === 0
+      const ch = isLeft ? MOUND_SEAL : CITY_SEAL
+      const via = isLeft ? '阜' : '邑'
+      return {
+        han,
+        seal: isLeft ? 'u:3FB00' : 'u:3E232',
+        char: ch,
+        tier: 'editorial',
+        basis: 'slot-disambiguated',
+        via,
+        ambiguous: false,
+        alternatives: [isLeft ? CITY_SEAL : MOUND_SEAL],
+      }
+    }
+    const cands = index.forHan(han, { kinds: ['character'], tiers: ['source', 'editorial'] })
+      .filter(m => m.char)
+      .slice()
+      .sort((a, b) => rankMatch(a) - rankMatch(b) || (b.count ?? 0) - (a.count ?? 0) || (a.seal < b.seal ? -1 : a.seal > b.seal ? 1 : 0))
+    if (!cands.length) return null
+    const best = cands[0]
+    const bestRank = rankMatch(best)
+    const tied = cands.filter(c => rankMatch(c) === bestRank).map(c => /** @type {string} */ (c.char))
+    const allAlts = [...new Set(cands.slice(1).map(c => /** @type {string} */ (c.char)))]
+    // Also surface distinct-radical derived templates (e.g. 月 → 肉 u:3DBC8) as alternatives.
+    const derivedRadicals = new Set(
+      index.forHan(han, { kinds: ['template'], tiers: ['derived'] })
+        .map(m => m.radical)
+        .filter(Boolean)
+        .map(r => index.forSeal(/** @type {string} */ (r))?.char)
+        .filter(c => c && c !== best.char),
+    )
+    for (const c of derivedRadicals) {
+      if (c && !allAlts.includes(c)) allAlts.push(c)
+    }
+    /** @type {SealConvertedLeaf} */
+    const leaf = {
+      han,
+      seal: best.seal,
+      char: /** @type {string} */ (best.char),
+      tier: best.tier,
+      basis: best.basis,
+      ambiguous: tied.length > 1 || derivedRadicals.size > 0,
+      alternatives: allAlts,
+    }
+    if (best.via !== undefined) leaf.via = best.via
+    return leaf
+  }
+
+  /**
+   * @param {import('../core/ids.js').Part} part
+   * @param {string | null} parentOp
+   * @param {number} childIdx
+   * @param {number} depth
+   * @param {Set<string>} visiting
+   * @returns {import('../core/ids.js').Part}
+   */
+  function convert(part, parentOp, childIdx, depth, visiting) {
+    if (part === null) {
+      complete = false
+      return null
+    }
+    if (isNode(part)) {
+      return {
+        ...part,
+        parts: part.parts.map((child, idx) => convert(child, part.op, idx, depth + 1, visiting)),
+      }
+    }
+    const direct = pickSeal(part, parentOp, childIdx)
+    if (direct) {
+      leaves.push(direct)
+      return direct.char
+    }
+    if (expand && depth < maxDepth && !visiting.has(part)) {
+      const nextVisiting = new Set(visiting)
+      nextVisiting.add(part)
+      for (const candidate of expand(part) ?? []) {
+        const sub = parse(candidate)
+        if (sub.problem || !sub.tree || !isNode(sub.tree)) continue
+        const beforeLeaves = leaves.length
+        const beforeComplete = complete
+        const built = convert(sub.tree, parentOp, childIdx, depth + 1, nextVisiting)
+        if (complete) return built
+        // Roll back partial expansion and try next alternative description.
+        leaves.length = beforeLeaves
+        complete = beforeComplete
+      }
+    }
+    complete = false
+    leaves.push({
+      han: part,
+      seal: null,
+      char: EMPTY,
+      tier: 'unresolved',
+      basis: 'unmapped',
+      ambiguous: false,
+      alternatives: [],
+    })
+    return null
+  }
+
+  const outTree = convert(tree, null, 0, 0, new Set())
+  return {
+    sequence: write(outTree),
+    complete,
+    reconstructed: true,
+    leaves,
+  }
+}

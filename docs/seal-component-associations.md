@@ -32,6 +32,14 @@ index.forHan('口', { tiers: ['editorial'] }) // u:3D374 via 𠙵 + left-mouth t
 index.forSeal('𽍴') // { id: 'u:3D374', han: [{ han: '𠙵', tier: 'source' }, { han: '口', tier: 'editorial', via: '𠙵' }] }
 ```
 
+## Reconstructed Small Seal IDS (`hanToSealIds`)
+
+`hanToSealIds(sequence, associations, { expand })` converts a modern Han IDS into a reconstructed
+Small Seal IDS (`擬構篆形`) for unencoded Small Seal composition, disambiguating positional `阝`
+(`阜` at left vs `邑` at right), surfacing many-to-many alternatives (such as `月` → `肉`), and
+always tagging results with `reconstructed: true` so synthesized forms remain distinct from
+attested rubbings and editions.
+
 ## Rebuilding
 
 ```sh
