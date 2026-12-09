@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { compose, hasUnicodeGlyph, unicodeSource } from '@han-compose/composer'
+import { smallSealSource } from '@han-compose/composer/small-seal'
 import { babelStoneAdapter, parseSealIdsTable, readSealIdsMeta, isSmallSeal } from '../src/adapter/index.js'
 
 const sealIdsText = gunzipSync(readFileSync(new URL('../data/seal-ids.tsv.gz', import.meta.url))).toString('utf8')
@@ -46,5 +48,20 @@ describe('seal-ids.tsv.gz', () => {
 
   it('rejects unsupported format headers', () => {
     expect(() => readSealIdsMeta('# format=ids-input/seal-ids@99\n')).toThrow()
+  })
+
+  it('composes derived Small Seal IDS and previously missing Seal characters via @han-compose/composer', async () => {
+    const all = parseSealIdsTable(sealIdsText)
+    const fuSeq = all.get('\u{3D01E}')?.[0]?.text ?? ''
+    expect(fuSeq).toBe('⿰\u{3D012}⿱⿱\u{3D000}\u{3D374}\u{3F912}')
+    const source = smallSealSource({ fallback: unicodeSource() })
+    const fuDrawn = await compose(source, fuSeq)
+    expect(fuDrawn.d.length).toBeGreaterThan(100)
+
+    // U+3FC3F (previously missing from Kaiyuan) now draws via Sealie Unicode fallback shards
+    const lastSeal = '\u{3FC3F}'
+    expect(hasUnicodeGlyph(lastSeal)).toBe(true)
+    const lastDrawn = await compose(source, `⿰\u{3D06D}${lastSeal}`)
+    expect(lastDrawn.d.length).toBeGreaterThan(100)
   })
 })
