@@ -36,3 +36,4 @@ export { rateFormsOfPart, variationFamiliesOfPart } from './variation-families.j
 
 export { compatibilitySequences } from './compatibility.js'
 export { createPartIndex } from './part-index.js'
+export { exportIds, partTree } from './ids-dialects.js'
