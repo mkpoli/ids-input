@@ -142,4 +142,82 @@ describe('what draws a custom component', () => {
     expect(asked).toEqual(['⿹⿺㇉一一', '⿰木木'])
     expect(askDrawable(undefined, adapter.drawable)).toBeUndefined()
   })
+
+  it('preserves composer-owned rate, 𦈁, and surgical 幺 host spellings and falls back only when missing', async () => {
+    const adapter = babelStoneAdapter({ table: new Map(), custom: doc })
+    // 率 hosts (both {11} and &X-00011;, with or without trailing loose mark), 𦈁, and silk hosts ({86}) stay intact.
+    for (const seq of [
+      '⿳亠⿴{11}&VR-5E7A-03;十',
+      '⿳亠⿴&X-00011;&VR-5E7A-03;十',
+      '⿳亠⿴{11}&VR-5E7A-03;十ˊ',
+      '⿰⿳亠⿴{11}&VR-5E7A-03;十遺',
+      '⿰𦃃⿳亠⿴{11}&VR-5E7A-03;十',
+      '⿰⿱&VR-5E7A-03;{86}工',
+      '⿰⿱&VR-5E7A-03;{86}糸',
+      '⿱&VR-5E7A-03;{86}',
+      '⿱&VR-5E7A-03;{86}ˊ',
+    ]) {
+      expect((await adapter.drawable(seq)).text).toBe(seq)
+    }
+    // &X-00086; in ids-input's ledger is {87} (not {86}), so it must not be misclassified as 糹.
+    expect((await adapter.drawable('⿱&VR-5E7A-03;&X-00086;')).text).toBe(`⿱&VR-5E7A-03;${custom.get('{87}').draw}`)
+    // Ordinary custom components outside the composer-owned subtree still expand with exact leaf mapping.
+    const mixed = await adapter.drawable('⿰{51}⿳亠⿴{11}&VR-5E7A-03;十')
+    expect(mixed.text).toBe(`⿰${custom.get('{51}').draw}⿳亠⿴{11}&VR-5E7A-03;十`)
+    expect(mixed.leaves).toEqual([0, 1, 2, 3, 4])
+    // Explicit fallback expands composer subtrees when a face cannot draw a preserved numbered component.
+    expect((await adapter.drawable('⿱&VR-5E7A-03;{86}', { expandComposer: true })).text).toBe('⿱&VR-5E7A-03;⿲丶丶丶')
+    const seen = []
+    const ask = askDrawable(async text => {
+      seen.push(text)
+      if (text.includes('{86}')) return { d: '', missing: ['{86}'], faceFallback: 'serif', parts: [{ leaf: 0, d: '' }] }
+      return { d: 'M0 0', missing: [], faceFallback: 'serif', parts: [{ leaf: 0, d: '' }, { leaf: 1, d: '' }, { leaf: 2, d: '' }, { leaf: 3, d: '' }] }
+    }, adapter.drawable)
+    const retried = await ask('⿱&VR-5E7A-03;{86}')
+    expect(seen).toEqual(['⿱&VR-5E7A-03;{86}', '⿱&VR-5E7A-03;⿲丶丶丶'])
+    expect(retried.missing).toEqual([])
+    expect(retried.parts.map(part => part.leaf)).toEqual([0, 1, 1, 1])
+    // Retries on faceFallback and buffers onSketch so a discarded retry never corrupts caller sketch state.
+    const sketches = []
+    const askDiscarded = askDrawable(async (text, { onSketch } = {}) => {
+      onSketch?.([{ index: 0, box: text.includes('{86}') ? [0, 0, 100, 100] : [50, 50, 200, 200], empty: false }])
+      return { d: text, faceFallback: 'sans', parts: [{ leaf: 0, d: '' }] }
+    }, adapter.drawable)
+    const kept = await askDiscarded('⿰⿱&VR-5E7A-03;{86}工', { onSketch: s => sketches.push(s) })
+    expect(kept.d).toBe('⿰⿱&VR-5E7A-03;{86}工')
+    expect(sketches).toHaveLength(1)
+    expect(sketches[0][0].box).toEqual([0, 0, 100, 100])
+    // Retries when a non-default face succeeds after expanding {86}.
+    const seenFallback = []
+    const askFallback = askDrawable(async text => {
+      seenFallback.push(text)
+      if (text.includes('{86}')) return { d: 'M0 0', faceFallback: 'sans', parts: [{ leaf: 0, d: '' }] }
+      return { d: 'M1 1', missing: [], parts: [{ leaf: 0, d: '' }, { leaf: 1, d: '' }, { leaf: 2, d: '' }, { leaf: 3, d: '' }, { leaf: 4, d: '' }] }
+    }, adapter.drawable)
+    const stayedInFace = await askFallback('⿰⿱&VR-5E7A-03;{86}工')
+    expect(seenFallback).toEqual(['⿰⿱&VR-5E7A-03;{86}工', '⿰⿱&VR-5E7A-03;⿲丶丶丶工'])
+    expect(stayedInFace.faceFallback).toBeUndefined()
+    expect(stayedInFace.parts.map(part => part.leaf)).toEqual([0, 1, 1, 1, 2])
+    // An unrelated missing numbered component ({999}) must not trigger fallback expansion of a healthy 率 subtree.
+    const unrelatedSeen = []
+    const askUnrelated = askDrawable(async text => {
+      unrelatedSeen.push(text)
+      return { d: text, missing: ['{999}'], parts: [{ leaf: 0, d: '' }] }
+    }, adapter.drawable)
+    const unrelated = await askUnrelated('⿰{999}⿳亠⿴{11}&VR-5E7A-03;十')
+    expect(unrelatedSeen).toEqual(['⿰{999}⿳亠⿴{11}&VR-5E7A-03;十'])
+    expect(unrelated.d).toBe('⿰{999}⿳亠⿴{11}&VR-5E7A-03;十')
+    // Abort during retry propagates instead of resolving with a stale fallback drawing.
+    const ac = new AbortController()
+    const askAbort = askDrawable(async (text, { signal } = {}) => {
+      if (text.includes('{86}')) {
+        ac.abort()
+        return { d: 'M0 0', missing: ['{86}'], parts: [] }
+      }
+      signal?.throwIfAborted()
+      return { d: 'M1 1', missing: [], parts: [] }
+    }, adapter.drawable)
+    const aborted = await askAbort('⿱&VR-5E7A-03;{86}', { signal: ac.signal })
+    expect(aborted.missing).toEqual(['{86}'])
+  })
 })
