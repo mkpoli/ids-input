@@ -967,5 +967,7 @@
   "app.fromImage.invertOff": "关闭",
   "app.fromImage.invertOn": "开启",
   "app.fromImage.contrast": "自动对比度",
-  "app.fromImage.denoise": "去噪"
+  "app.fromImage.denoise": "去噪",
+  "app.idsDatabases": "IDS数据库综述",
+  "page.ids-databases.description": "IDS与汉字结构分解数据库调查：流派差异、覆盖范围、聚类分析、白式IDS分级与相关文献。"
 }

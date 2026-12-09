@@ -970,5 +970,7 @@
   "app.fromImage.invertOff": "ปิด",
   "app.fromImage.invertOn": "เปิด",
   "app.fromImage.contrast": "คอนทราสต์อัตโนมัติ",
-  "app.fromImage.denoise": "ลดจุดรบกวน"
+  "app.fromImage.denoise": "ลดจุดรบกวน",
+  "app.idsDatabases": "ฐานข้อมูล IDS",
+  "page.ids-databases.description": "การสำรวจฐานข้อมูล IDS และการแยกโครงสร้างอักษรจีน: รูปแบบย่อย ขอบเขต การจัดกลุ่ม ระดับ yi-bai และเอกสารอ้างอิง"
 }

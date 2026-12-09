@@ -967,5 +967,7 @@
   "app.fromImage.invertOff": "なし",
   "app.fromImage.invertOn": "あり",
   "app.fromImage.contrast": "自動コントラスト",
-  "app.fromImage.denoise": "ノイズ除去"
+  "app.fromImage.denoise": "ノイズ除去",
+  "app.idsDatabases": "IDSデータベース一覧",
+  "page.ids-databases.description": "IDSおよび漢字構造分解データベースの調査：変種、収録範囲、クラスタリング、yi-baiのレベル差と参考文献。"
 }

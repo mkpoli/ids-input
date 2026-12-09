@@ -970,5 +970,7 @@
   "app.fromImage.invertOff": "Aus",
   "app.fromImage.invertOn": "Ein",
   "app.fromImage.contrast": "Autokontrast",
-  "app.fromImage.denoise": "Entrauschen"
+  "app.fromImage.denoise": "Entrauschen",
+  "app.idsDatabases": "IDS-Datenbanken",
+  "page.ids-databases.description": "Übersicht über IDS- und Han-Zerlegungsdatenbanken: Varianten, Abdeckung, Clustering, yi-bai-Stufen und Literatur."
 }
