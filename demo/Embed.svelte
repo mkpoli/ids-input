@@ -8,6 +8,7 @@
   import components from '../data/ids-components.tsv?url'
   import sealData from '../data/small-seal.json.gz?url'
   import sealIds from '../data/seal-ids.tsv.gz?url'
+  import sealAssociations from '../data/seal-component-associations.json.gz?url'
   import shuishuData from '../data/shuishu.json.gz?url'
   import jurchenData from '../data/jurchen.json.gz?url'
   import parts from '../data/ids-parts.json?url'
@@ -16,7 +17,7 @@
   import folds from '../data/component-name-folds.tsv?url'
   import characterInfo from '../data/character-info.json.gz?url'
   import characters from '../data/character-vocabulary.tsv.gz?url'
-  const adapter = smallSealAdapter({ data: sealData, sealIds, shuishu: shuishuData, jurchen: jurchenData, ids, layers, project: projectIds, overwrite: overwriteIds, components, parts, forms, names, folds, characters, characterInfo })
+  const adapter = smallSealAdapter({ data: sealData, sealIds, sealAssociations, shuishu: shuishuData, jurchen: jurchenData, ids, layers, project: projectIds, overwrite: overwriteIds, components, parts, forms, names, folds, characters, characterInfo })
   let value = $state('')
   let used = $state('')
 </script>

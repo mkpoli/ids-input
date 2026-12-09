@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { createSealAssociations, SEAL_ASSOCIATIONS_FORMAT } from '../src/adapter/index.js'
+import { babelStoneAdapter, createSealAssociations, sealAssociationNames, SEAL_ASSOCIATIONS_FORMAT } from '../src/adapter/index.js'
+
+const sealIdsText = gunzipSync(readFileSync(new URL('../data/seal-ids.tsv.gz', import.meta.url))).toString('utf8')
 
 const doc = JSON.parse(
   gunzipSync(readFileSync(new URL('../data/seal-component-associations.json.gz', import.meta.url))).toString('utf8'),
@@ -62,5 +64,24 @@ describe('seal-component-associations', () => {
 
   it('rejects unsupported format versions', () => {
     expect(() => createSealAssociations({ ...doc, format: 99 })).toThrow()
+  })
+
+  it('powers bidirectional Han ↔ Small Seal lookup and component search in babelStoneAdapter', async () => {
+    const fuHits = sealAssociationNames(index, '福')
+    expect(fuHits.some(h => h.char === '\u{3D01E}' && !h.lookup)).toBe(true)
+
+    const fuReverse = sealAssociationNames(index, '\u{3D01E}')
+    expect(fuReverse.some(h => h.char === '福' && !h.lookup)).toBe(true)
+
+    const moundHits = sealAssociationNames(index, '阜')
+    expect(moundHits.some(h => h.char === '\u{3FB00}' && h.lookup)).toBe(true)
+
+    const adapter = babelStoneAdapter({ sealIdsText, sealAssociations: doc })
+    const searchFu = await adapter.search('福')
+    expect(searchFu.some(h => h.char === '\u{3D01E}')).toBe(true)
+
+    // Cross-script component search: modern 示 + 田 finds Small Seal 福 (U+3D01E) via kSEAL_MCJK forms
+    const byParts = await adapter.containing('示田')
+    expect(byParts.items).toContain('\u{3D01E}')
   })
 })

@@ -4,7 +4,7 @@ export { babelStoneAdapter, mergeIdsTables, parseIdsTable, paletteRows } from '.
 export { CORPUS_FORMAT, readCorpus } from './corpus.js'
 export { componentIndex } from './containing.js'
 export { smallSealAdapter, isSmallSeal } from './small-seal.js'
-export { createSealAssociations, SEAL_ASSOCIATIONS_FORMAT } from './seal-associations.js'
+export { createSealAssociations, sealAssociationNames, SEAL_ASSOCIATIONS_FORMAT } from './seal-associations.js'
 export { parseSealIdsTable, readSealIdsMeta, SEAL_IDS_FORMAT } from './seal-ids.js'
 export { shuishuAdapter, isShuishu, shuishuLabel, shuishuNames, shuishuTable } from './shuishu.js'
 export { jurchenAdapter, isJurchen, jurchenLabel, jurchenMatches, jurchenNames, jurchenSequences, jurchenTable } from './jurchen.js'

@@ -158,3 +158,33 @@ export function createSealAssociations(doc) {
     },
   }
 }
+
+/**
+ * Search-hit helper over a `createSealAssociations` index: returns labelled Small Seal ↔ Han
+ * correspondences for `query` (direct `source` links plus `grapheme-family` lookup bridges).
+ * @param {ReturnType<typeof createSealAssociations>} index
+ * @param {string} query
+ * @returns {{ char: string, label: string, lookup: boolean }[]}
+ */
+export function sealAssociationNames(index, query) {
+  if (isSmallSeal(query)) {
+    const comp = index.forSeal(query)
+    if (!comp) return []
+    return comp.han
+      .filter(h => h.tier === 'source' || h.basis === 'grapheme-family')
+      .map(h => {
+        const cp = h.han.codePointAt(0)?.toString(16).toUpperCase() ?? ''
+        const lookup = h.tier !== 'source'
+        return { char: h.han, label: `${lookup ? 'lookup · ' : ''}CJK · U+${cp}`, lookup }
+      })
+  }
+  const matches = index.forHan(query, { kinds: ['character'], tiers: ['source', 'editorial'] })
+    .filter(m => m.char && (m.tier === 'source' || m.basis === 'grapheme-family'))
+  return matches.map(m => {
+    const ch = /** @type {string} */ (m.char)
+    const cp = ch.codePointAt(0)?.toString(16).toUpperCase() ?? ''
+    const lookup = m.tier !== 'source'
+    const label = m.via ? `小篆 · ${m.via} → ${query} · U+${cp}` : `小篆 · ${query} · U+${cp}`
+    return { char: ch, label: lookup ? `lookup · ${label}` : label, lookup }
+  })
+}
