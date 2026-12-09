@@ -5,6 +5,7 @@ import { createRelationSearch } from './character-relations.js'
 import { createCharacterInfo, componentExamples, mergeSources, openTangutSource } from './character-info.js'
 import { sealTable, sealNames, sealForms, isSmallSeal } from './seal-data.js'
 import { parseSealIdsTable } from './seal-ids.js'
+import { createSealAssociations, sealAssociationNames } from './seal-associations.js'
 import { shuishuNames, shuishuSequences, shuishuTable } from './shuishu-data.js'
 import { jurchenNames, jurchenSequences, jurchenTable } from './jurchen-data.js'
 import { componentIndex } from './containing.js'
@@ -264,13 +265,14 @@ const codePoint = char => `U+${/** @type {number} */ (char.codePointAt(0)).toStr
  *   table?: Map<string, Sequence[]>, palette?: PalettePart[], fetch?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
  *   smallSeal?: string | URL | import('./seal-data.js').SmallSealData,
  *   sealIds?: string | URL, sealIdsText?: string,
+ *   sealAssociations?: string | URL | import('./seal-associations.js').SealAssociationsData,
  *   sketches?: string | URL | import('../core/sketch-data.js').SketchData,
  *   shuishu?: string | URL | import('./shuishu-data.js').ShuishuData,
  *   jurchen?: string | URL | import('./jurchen-data.js').JurchenData,
  *   worker?: (() => Worker) | null, after?: Promise<unknown>, pause?: () => Promise<void> }} options
  * @returns {IdsAdapter & { table: () => Promise<Map<string, Sequence[]>> }}
  */
-export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sealIds, sealIdsText, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
+export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sealIds, sealIdsText, sealAssociations, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
 
   worker = typeof Worker === 'undefined' || !ids ? null : () => new Worker(new URL('./table-worker.js', import.meta.url), { type: 'module' }) } = {}) {
   // A page with something to show first passes `after`: the description tables and the worker that
@@ -313,9 +315,9 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
   const localSearch = async () => {
     const { table, generation } = await readSearch()
     if (local && localGeneration === generation) return local
-    const building = local = Promise.all([Promise.resolve(table), formsText !== undefined ? formsText : forms ? load(forms).then(r => r.text()) : '', readSeal()]).then(([found, text, doc]) => {
+    const building = local = Promise.all([Promise.resolve(table), formsText !== undefined ? formsText : forms ? load(forms).then(r => r.text()) : '', readSeal(), readSealAssoc()]).then(([found, text, doc, assoc]) => {
       localGeneration = generation
-      return createSearch(new Map([...found].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { forms: sealForms(text, doc), structuralForms: readStructuralForms(text) })
+      return createSearch(new Map([...found].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { forms: sealForms(text, doc, assoc?.doc), structuralForms: readStructuralForms(text) })
     }).catch(error => { local = null; throw error })
     localGeneration = generation
     return building
@@ -334,7 +336,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       overwrite: at(overwrite), overwriteText, parts: at(parts), forms: at(forms), formsText, names: at(names), namesText,
       folds: at(folds), foldsText, characters: at(characters), charactersText, chains: at(chains), custom: at(custom),
       customOutlines: at(customOutlines), variations: at(variations), characterInfo: at(characterInfo), layers: at(layers), layersText,
-      smallSeal: at(smallSeal), sealIds: at(sealIds), sealIdsText, sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
+      smallSeal: at(smallSeal), sealIds: at(sealIds), sealIdsText, sealAssociations: at(sealAssociations), sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
   }
   /** The worker, built and told its files when first needed. @returns {boolean} whether there is one */
   const start = () => {
@@ -436,6 +438,14 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     sealTable(doc) // Validate the format before exposing any of its data.
     return doc
   })().catch(error => { seal = null; throw error })
+  /** @type {Promise<{ doc: import('./seal-associations.js').SealAssociationsData, index: ReturnType<typeof createSealAssociations> } | null> | null} */
+  let sealAssoc = null
+  const readSealAssoc = () => sealAssoc ??= (async () => {
+    if (!sealAssociations) return null
+    const doc = typeof sealAssociations === 'string' || sealAssociations instanceof URL
+      ? /** @type {import('./seal-associations.js').SealAssociationsData} */ (JSON.parse(await readText(await load(sealAssociations)))) : sealAssociations
+    return { doc, index: createSealAssociations(doc) }
+  })().catch(error => { sealAssoc = null; throw error })
 
   /** @type {Promise<import('./jurchen-data.js').JurchenData | null> | null} */
   let jur = null
@@ -768,16 +778,24 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         }
       } catch { /* Literal characters and meaning data remain searchable. */ }
     }
-    const doc = await readSeal()
+    const [doc, assoc] = await Promise.all([readSeal(), readSealAssoc()])
+    const query = direct.length === 1 ? direct[0].char : text
     if (doc) {
       const drawable = new Set([...Object.keys(doc.table), ...doc.parts.map(p => p.part)])
-      const query = direct.length === 1 ? direct[0].char : text
       for (const hit of sealNames(doc, query)) {
         if (isSmallSeal(hit.char) && !drawable.has(hit.char)) continue
         const old = isSmallSeal(query) ? query : hit.char
         const modern = isSmallSeal(query) ? hit.char : query
         const alias = modern === '口' && doc.modern[old]?.includes('𠙵')
         hits.push({ ...hit, label: alias ? `lookup · ${hit.label}` : hit.label })
+      }
+    }
+    if (assoc) {
+      const seen = new Set(hits.map(h => h.char))
+      for (const hit of sealAssociationNames(assoc.index, query)) {
+        if (seen.has(hit.char)) continue
+        seen.add(hit.char)
+        hits.push({ char: hit.char, label: hit.label })
       }
     }
     return hits
@@ -798,7 +816,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
   let relations = null
   let relationsGeneration = -1
   const relationIndex = async () => {
-    const built = given || ids || smallSeal || shuishu || jurchen ? await readSearch() : { generation: searchGeneration, table: new Map() }
+    const built = given || ids || smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen ? await readSearch() : { generation: searchGeneration, table: new Map() }
     if (relations && relationsGeneration === built.generation) return relations
     const building = relations = Promise.all([readInformation(), Promise.resolve(built.table)])
       .then(([{ doc, seal }, found]) => createRelationSearch(doc, seal, found))
@@ -848,7 +866,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       signal?.throwIfAborted()
       const { doc, lookup } = await readInformation()
       const info = lookup(char)
-      if (info?.script === 'component' && (given || ids || smallSeal || shuishu || jurchen)) {
+      if (info?.script === 'component' && (given || ids || smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen)) {
         info.relations.push(...componentExamples(char, doc, (await readSearch()).table))
         // The examples are glossed from Open Tangut and described in BabelStone's Tangut IDS; the card
         // shows each source once, so they join the record's own sources through the same merge.
@@ -961,9 +979,16 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
           signal?.throwIfAborted() // The other hits stand without the Jurchen index.
         }
       }
-      if (!characterInfo && smallSeal) {
-        const doc = await readSeal()
-        if (doc) hits = [...hits, ...sealNames(doc, direct.length === 1 ? direct[0].char : text)]
+      if (!characterInfo && (smallSeal || sealAssociations)) {
+        const [doc, assoc] = await Promise.all([readSeal(), readSealAssoc()])
+        const query = direct.length === 1 ? direct[0].char : text
+        if (doc) hits = [...hits, ...sealNames(doc, query)]
+        if (assoc) {
+          const seen = new Set(hits.map(h => h.char))
+          for (const hit of sealAssociationNames(assoc.index, query)) {
+            if (!seen.has(hit.char)) { seen.add(hit.char); hits = [...hits, { char: hit.char, label: hit.label }] }
+          }
+        }
       }
       let ranked = false
       if (characterInfo) {
@@ -1108,7 +1133,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       return result
     },
     async containing(asked, { limit = 24 } = {}) {
-      const [built, search] = await Promise.all([readSearch(), smallSeal ? localSearch() : null])
+      const [built, search] = await Promise.all([readSearch(), smallSeal || sealAssociations ? localSearch() : null])
       if (!index || indexGeneration !== built.generation) {
         index = componentIndex(new Map([...built.table].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { fold: search?.fold })
         indexGeneration = built.generation

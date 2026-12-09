@@ -11,6 +11,7 @@ import overwriteIds from '../../data/ids-overwrites.tsv?url'
 import components from '../../data/ids-components.tsv?url'
 import sealData from '../../data/small-seal.json.gz?url'
 import sealIds from '../../data/seal-ids.tsv.gz?url'
+import sealAssociations from '../../data/seal-component-associations.json.gz?url'
 import shuishuData from '../../data/shuishu.json.gz?url'
 import jurchenData from '../../data/jurchen.json.gz?url'
 import sealExtraParts from '../../data/seal-extra-parts.json'
@@ -33,7 +34,7 @@ import characters from '../../data/character-vocabulary.tsv.gz?url'
  * @param {{ after?: Promise<unknown> }} [options]
  */
 export function workshopAdapter({ after } = {}) {
-  const sealAdapter = smallSealAdapter({ after, data: sealData, sealIds, shuishu: shuishuData, jurchen: jurchenData, ids, layers, zitools, chise: corpus, project: projectIds, overwrite: overwriteIds, components, parts, sketches, forms, positional, names, folds, characters, customOutlines, characterInfo, chains, custom, variations })
+  const sealAdapter = smallSealAdapter({ after, data: sealData, sealIds, sealAssociations, shuishu: shuishuData, jurchen: jurchenData, ids, layers, zitools, chise: corpus, project: projectIds, overwrite: overwriteIds, components, parts, sketches, forms, positional, names, folds, characters, customOutlines, characterInfo, chains, custom, variations })
   return { ...sealAdapter, parts: async () => {
     const curated = await sealAdapter.parts()
     const seen = new Set(curated.map(part => part.part))
