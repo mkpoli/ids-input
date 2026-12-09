@@ -7,6 +7,7 @@
   let { title, label, more, locale = 'en', href, compact = false } = $props()
 
   const SITES = [
+    { id: 'atlas', name: 'Glyph Atlas', href: 'https://glyphatlas.org/', logo: '/brand/glyph-atlas.svg' },
     { id: 'tangut', name: 'Tangut Input', href: 'https://tangut.mkpo.li/', logo: '/brand/tangut-input.svg' },
     { id: 'jurchen', name: 'Jurchen Input', href: 'https://jurchen.mkpo.li/', logo: '/brand/jurchen-input.svg' },
     { id: 'han', name: 'Han Input', href: 'https://han.mkpo.li/', logo: '/brand/han-input.svg' },
