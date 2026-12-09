@@ -63,7 +63,7 @@ export function hanToSealIds(sequence, associations, options = {}) {
   const index = 'forHan' in associations ? associations : createSealAssociations(associations)
   const expand = options.expand
   const maxDepth = options.maxDepth ?? 4
-  const parsed = parse(sequence)
+  const parsed = parse(sequence, { open: true })
   if (parsed.problem || !parsed.tree) {
     return { sequence: EMPTY, complete: false, reconstructed: true, leaves: [] }
   }
@@ -193,4 +193,42 @@ export function hanToSealIds(sequence, associations, options = {}) {
     reconstructed: true,
     leaves,
   }
+}
+
+/**
+ * Whether a parsed IDS tree contains at least one non-Small-Seal string leaf.
+ * @param {import('../core/ids.js').Part | null | undefined} part
+ * @returns {boolean}
+ */
+export function hasNonSealLeaf(part) {
+  if (part == null) return false
+  if (isNode(part)) return part.parts.some(hasNonSealLeaf)
+  return !isSmallSeal(part)
+}
+
+/**
+ * Replace the `resolvedLeafIndex`-th non-null string leaf in reading order.
+ * Returns null if the sequence fails to parse or the index is out of range.
+ * @param {string} sequence
+ * @param {number} resolvedLeafIndex
+ * @param {string} replacement
+ * @returns {string | null}
+ */
+export function replaceSealLeaf(sequence, resolvedLeafIndex, replacement) {
+  const parsed = parse(sequence, { open: true })
+  if (parsed.problem || parsed.tree == null || resolvedLeafIndex < 0) return null
+  let seen = 0
+  let replaced = false
+  /** @param {import('../core/ids.js').Part} part @returns {import('../core/ids.js').Part} */
+  function visit(part) {
+    if (part === null) return null
+    if (isNode(part)) return { ...part, parts: part.parts.map(visit) }
+    if (seen++ === resolvedLeafIndex) {
+      replaced = true
+      return replacement
+    }
+    return part
+  }
+  const next = visit(parsed.tree)
+  return replaced ? write(next) : null
 }

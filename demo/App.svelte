@@ -23,6 +23,7 @@
   import { documentFile, readDocumentFile } from './lib/documents.js'
   import equivalencesUrl from '../data/ids-equivalences.json?url'
   import { workshopAdapter } from './lib/workshop-adapter.js'
+  import { hasNonSealLeaf, replaceSealLeaf } from '../src/adapter/index.js'
   import variationOutlines from '../data/ucv-outlines.json.gz?url'
   import variationOutlinesSans from '../data/ucv-outlines-sans.json.gz?url'
   import { LOCALES, appMessages } from './lib/locales.js'
@@ -870,6 +871,47 @@
     return out
   })
   const ziToolsHref = $derived(editor.whole ? `https://zi.tools/zi/?secondary=ids&seq=${encodeURIComponent(editor.whole)}` : '')
+  let sealConverting = $state(false)
+  let sealConvertRun = 0
+  /** @type {{ sequence: string, leaves: import('../src/adapter/seal-compose.js').SealConvertedLeaf[] } | null} */
+  let sealConverted = $state(null)
+  const canConvertToSeal = $derived(
+    !editor.disabled && !editor.problem && editor.tree !== null && hasNonSealLeaf(editor.tree) && typeof dataAdapter.convertToSeal === 'function',
+  )
+  const activeSealReconstructed = $derived(
+    sealConverted !== null && sealConverted.sequence === editor.whole ? sealConverted : null,
+  )
+  async function convertToSeal() {
+    if (!canConvertToSeal || !dataAdapter.convertToSeal) return
+    const source = editor.whole
+    const run = ++sealConvertRun
+    sealConverting = true
+    try {
+      const result = await dataAdapter.convertToSeal(source)
+      if (run !== sealConvertRun || editor.whole !== source || !result) return
+      const resolvedLeaves = result.leaves.filter(leaf => leaf.tier !== 'unresolved')
+      if (!resolvedLeaves.length || result.sequence === source) return
+      sealConverted = { sequence: result.sequence, leaves: resolvedLeaves }
+      editor.open(result.sequence)
+    } finally {
+      if (run === sealConvertRun) sealConverting = false
+    }
+  }
+  /** @param {number} leafIndex @param {string} alt */
+  function swapSealLeaf(leafIndex, alt) {
+    if (!activeSealReconstructed) return
+    const leaf = activeSealReconstructed.leaves[leafIndex]
+    if (!leaf) return
+    const next = replaceSealLeaf(editor.whole, leafIndex, alt)
+    if (!next || next === editor.whole) return
+    const leaves = activeSealReconstructed.leaves.map((item, idx) =>
+      idx === leafIndex
+        ? { ...item, char: alt, alternatives: [item.char, ...item.alternatives.filter(c => c !== alt)] }
+        : item,
+    )
+    sealConverted = { sequence: next, leaves }
+    editor.open(next)
+  }
   /** @param {string} text */
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); note(t('app.copied', { text })); return true } catch { note(t('app.copyFailed')); return false }
@@ -1674,6 +1716,9 @@
             <h2 class="label">{t('ids.label')}</h2>
             {#if points.length}
               <div class="label-actions">
+                {#if canConvertToSeal}
+                  <button type="button" class="points-btn seal-convert-btn" disabled={sealConverting} title={t('app.sealConvert.action')} onclick={convertToSeal}>{t('app.sealConvert.action')}</button>
+                {/if}
                 <button type="button" class="points-btn" aria-haspopup="dialog" title={t('app.codePoints', { count: points.length })} onclick={() => pointsOpen = true}>{t('app.codePoints', { count: points.length })}</button>
                 {#if ziToolsHref}
                   <a class="points-link" href={ziToolsHref} target="_blank" rel="noopener noreferrer" aria-label={t('info.site.zitools')} title={t('info.site.zitools')}><Icon name="link" size={15} /></a>
@@ -1685,6 +1730,24 @@
             <IdsSequence {editor} label={false} />
             <button type="button" class="ui-button seq-copy" disabled={!editor.whole} title={t('app.copySequence')} aria-label={t('app.copySequence')} onclick={() => copy(editor.whole)}><Icon name="copy" /></button>
           </div>
+          {#if activeSealReconstructed}
+            <div class="seal-reconstructed" role="status">
+              <span class="seal-badge">{t('app.sealConvert.badge')}</span>
+              {#each activeSealReconstructed.leaves as leaf, leafIndex (leafIndex)}
+                {#if leaf.alternatives.length}
+                  <span class="seal-swaps">
+                    {#each leaf.alternatives as alt (alt)}
+                      <button type="button" class="seal-swap-chip" title={t('app.sealConvert.swap', { char: alt })} aria-label={t('app.sealConvert.swap', { char: alt })} onclick={() => swapSealLeaf(leafIndex, alt)}>
+                        <FaceSample sequence={alt} draw={icons} delay={0}>
+                          {#snippet fallback()}<span>{alt}</span>{/snippet}
+                        </FaceSample>
+                      </button>
+                    {/each}
+                  </span>
+                {/if}
+              {/each}
+            </div>
+          {/if}
           <IdsDidYouMean {editor} />
           <button type="button" class="replacement-link" onclick={() => replacementOpen = true}>{t('app.replacement.title')}</button>
           {#if editor.problem}<p class="status fault" role="status">{editor.problem}</p>
@@ -2084,6 +2147,12 @@
   .points-btn{height:24px;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
   .points-btn:hover{color:var(--ui-color-ink);border-color:var(--ui-color-border-strong)}
   .points-btn:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
+  .seal-reconstructed{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+  .seal-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:var(--ui-radius-sm);background:var(--ui-color-accent-soft);color:var(--ui-color-accent);font-size:11px;font-weight:600;white-space:nowrap}
+  .seal-swaps{display:inline-flex;align-items:center;gap:4px}
+  .seal-swap-chip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:3px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-sm);background:var(--ui-color-surface);color:var(--ui-color-ink);font-family:var(--ids-font,var(--cjk-sans));font-size:15px;line-height:1;cursor:pointer}
+  .seal-swap-chip:hover{border-color:var(--ui-color-border-strong);background:var(--ui-color-surface-hover)}
+  .seal-swap-chip:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .point-sheet{display:flex;flex-direction:column;gap:14px}
   .point-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px 10px;margin:0;padding:0;list-style:none}
   .point-list li{display:flex;align-items:baseline;gap:5px;padding:4px 6px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-sm)}

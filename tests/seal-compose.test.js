@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { compose, unicodeSource } from '@han-compose/composer'
 import { smallSealSource } from '@han-compose/composer/small-seal'
-import { createSealAssociations, hanToSealIds, parseIdsTable } from '../src/adapter/index.js'
+import { babelStoneAdapter, createSealAssociations, hanToSealIds, hasNonSealLeaf, parseIdsTable, replaceSealLeaf } from '../src/adapter/index.js'
+import { parse } from '../src/core/ids.js'
 
 const assocDoc = JSON.parse(
   gunzipSync(readFileSync(new URL('../data/seal-component-associations.json.gz', import.meta.url))).toString('utf8'),
@@ -68,5 +69,25 @@ describe('hanToSealIds', () => {
     expect(partial.reconstructed).toBe(true)
     expect(partial.sequence).toBe('⿰\u{3EF5E}⬚')
     expect(partial.leaves[1]?.tier).toBe('unresolved')
+  })
+
+  it('detects non-Small-Seal leaves and replaces specific resolved leaves by index', () => {
+    expect(hasNonSealLeaf(parse('⿰月干').tree)).toBe(true)
+    expect(hasNonSealLeaf(parse('⿰\u{3E37E}\u{3D6BC}').tree)).toBe(false)
+    expect(hasNonSealLeaf(parse('⿰⬚\u{3E37E}').tree)).toBe(false)
+
+    // Duplicate leaves: replacing index 1 leaves index 0 intact.
+    expect(replaceSealLeaf('⿰\u{3E37E}\u{3E37E}', 1, '\u{3DBC8}')).toBe('⿰\u{3E37E}\u{3DBC8}')
+    // Empty slot before resolved leaf: resolved index 0 targets the first non-null leaf.
+    expect(replaceSealLeaf('⿰⬚\u{3E37E}', 0, '\u{3DBC8}')).toBe('⿰⬚\u{3DBC8}')
+    expect(replaceSealLeaf('⿰\u{3E37E}\u{3D6BC}', 5, '\u{3DBC8}')).toBe(null)
+  })
+
+  it('exposes convertToSeal on babelStoneAdapter when sealAssociations is supplied', async () => {
+    const adapter = babelStoneAdapter({ sealAssociations: assocDoc, table: babelTable })
+    const result = await adapter.convertToSeal('⿰月干')
+    expect(result?.reconstructed).toBe(true)
+    expect(result?.complete).toBe(true)
+    expect(result?.leaves[0]?.alternatives).toContain('\u{3DBC8}')
   })
 })
