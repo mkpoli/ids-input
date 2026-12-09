@@ -75,6 +75,7 @@
   "ids.source.babelstone": "BabelStone",
   "ids.source.zitools": "zi.tools",
   "ids.source.chise": "CHISE",
+  "ids.source.sealie": "Sealie",
   "ids.source.project": "This project",
   "ids.from.retry": "Try again",
   "ids.from.searchFailed": "The search failed.",
