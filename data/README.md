@@ -1282,6 +1282,16 @@ templates from `han-decompose`) and modern (隸定) Han components, with provena
 Licence: Unicode-3.0 (`SealSources.txt`), Unicode-3.0 / public domain (`component-forms.tsv`), and
 OFL-1.1 / MIT (`han-decompose` Sealie export). Contains no GPL CHISE rows.
 
+## `seal-ids.tsv.gz`
+
+Recursive all-Small-Seal IDS descriptions (8,230 rows) derived from `han-decompose`'s Sealie
+centerline cuts (`sealie_parts.sqlite`) and `data/seal-component-associations.json.gz`. Every leaf
+is strictly in `U+3D000–U+3FC3F` with no self-references, and each row records `tier`, `basis`,
+`min_sim`, and `modern`. Rebuild with `python3 scripts/build_seal_ids.py`; see
+[docs/seal-ids.md](../docs/seal-ids.md).
+
+Licence: Unicode-3.0 / public domain / OFL-1.1 / MIT. Contains no GPL CHISE rows.
+
 ## Unicode fallback outlines
 
 The engine's `data/unicode/outlines/*.json.gz` contains 56,657 glyph outlines in 590 chunks, each covering at most

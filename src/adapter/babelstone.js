@@ -4,6 +4,7 @@
 import { createRelationSearch } from './character-relations.js'
 import { createCharacterInfo, componentExamples, mergeSources, openTangutSource } from './character-info.js'
 import { sealTable, sealNames, sealForms, isSmallSeal } from './seal-data.js'
+import { parseSealIdsTable } from './seal-ids.js'
 import { shuishuNames, shuishuSequences, shuishuTable } from './shuishu-data.js'
 import { jurchenNames, jurchenSequences, jurchenTable } from './jurchen-data.js'
 import { componentIndex } from './containing.js'
@@ -262,19 +263,20 @@ const codePoint = char => `U+${/** @type {number} */ (char.codePointAt(0)).toStr
 
  *   table?: Map<string, Sequence[]>, palette?: PalettePart[], fetch?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
  *   smallSeal?: string | URL | import('./seal-data.js').SmallSealData,
+ *   sealIds?: string | URL, sealIdsText?: string,
  *   sketches?: string | URL | import('../core/sketch-data.js').SketchData,
  *   shuishu?: string | URL | import('./shuishu-data.js').ShuishuData,
  *   jurchen?: string | URL | import('./jurchen-data.js').JurchenData,
  *   worker?: (() => Worker) | null, after?: Promise<unknown>, pause?: () => Promise<void> }} options
  * @returns {IdsAdapter & { table: () => Promise<Map<string, Sequence[]>> }}
  */
-export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
+export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sealIds, sealIdsText, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
 
   worker = typeof Worker === 'undefined' || !ids ? null : () => new Worker(new URL('./table-worker.js', import.meta.url), { type: 'module' }) } = {}) {
   // A page with something to show first passes `after`: the description tables and the worker that
   // reads them wait for it, however it settles. Every other file loads when asked for.
   const held = after ? Promise.resolve(after).then(() => {}, () => {}) : null
-  const tables = new Set([ids, zitools, chise, project])
+  const tables = new Set([ids, zitools, chise, project, sealIds])
   /** @type {Promise<Map<string, Sequence[]>> | null} */
   let table = null
   /** Bumped whenever the search table is rebuilt with a fresh reading of the layer file. */
@@ -332,7 +334,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       overwrite: at(overwrite), overwriteText, parts: at(parts), forms: at(forms), formsText, names: at(names), namesText,
       folds: at(folds), foldsText, characters: at(characters), charactersText, chains: at(chains), custom: at(custom),
       customOutlines: at(customOutlines), variations: at(variations), characterInfo: at(characterInfo), layers: at(layers), layersText,
-      smallSeal: at(smallSeal), sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
+      smallSeal: at(smallSeal), sealIds: at(sealIds), sealIdsText, sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
   }
   /** The worker, built and told its files when first needed. @returns {boolean} whether there is one */
   const start = () => {
@@ -472,20 +474,22 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
 
   const read = () => table ??= Promise.all([
     given ? Promise.resolve(given) : ids ? load(ids).then(readText).then(text => parseIdsTable(text, 'babelstone'))
-      : smallSeal || shuishu || jurchen ? /** @type {Map<string, Sequence[]>} */ (new Map()) : Promise.reject(new Error('babelStoneAdapter: no `ids` URL or `table` given')),
+      : smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen ? /** @type {Map<string, Sequence[]>} */ (new Map()) : Promise.reject(new Error('babelStoneAdapter: no `ids` URL or `table` given')),
     zitools ? load(zitools).then(readText).then(text => parseIdsTable(text, 'zitools')) : null,
     chise ? load(chise).then(readText).then(readCorpus) : null,
     project ? load(project).then(readText).then(text => parseIdsTable(text, 'project')) : null,
     componentsText !== undefined ? componentsText : components ? load(components).then(readText) : '',
     readSeal(),
-  ]).then(([base, fromZitools, fromChise, fromProject, numbered, doc]) => {
+    sealIdsText !== undefined ? parseSealIdsTable(sealIdsText) : sealIds ? load(sealIds).then(readText).then(text => parseSealIdsTable(text)) : null,
+  ]).then(([base, fromZitools, fromChise, fromProject, numbered, doc, fromSealIds]) => {
     const parts = readNumberedComponents(/** @type {string} */ (numbered))
     // The project's descriptions come first: a curated reading of a character precedes the source's
     // spelling of the same description, which stays in the table as an alternative.
     let merged = fromProject ? expandNumberedComponents(/** @type {Map<string, Sequence[]>} */ (fromProject), parts) : /** @type {Map<string, Sequence[]>} */ (new Map())
     for (const extra of [base, fromZitools]) if (extra) merged = mergeIdsTables(merged, expandNumberedComponents(/** @type {Map<string, Sequence[]>} */ (extra), parts))
     if (fromChise) merged = mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromChise))
-    return doc ? mergeIdsTables(merged, sealTable(doc)) : merged
+    if (doc) merged = mergeIdsTables(merged, sealTable(doc))
+    return fromSealIds ? mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromSealIds)) : merged
   })
     .catch(error => { table = null; throw error })
 
