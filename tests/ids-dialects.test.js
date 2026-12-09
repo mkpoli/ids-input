@@ -44,10 +44,16 @@ describe('Dialectical IDS export', () => {
     expect(exportIds('⿱⺾化', 'ivs', index).text).toBe('⿱艹\u{E0100}化')
   })
 
-  it('normalizes duplicate radical encodings and unencoded parts cleanly', () => {
+  it('normalizes duplicate radical encodings, Kangxi radicals, walk/ear/eat forms, and unencoded parts cleanly', () => {
     expect(exportIds('⿰⺅木', 'unicode', index).text).toBe('⿰亻木')
     expect(exportIds('⿰木⺉', 'unicode', index).text).toBe('⿰木刂')
     expect(exportIds('⿰⺩主', 'unicode', index).text).toBe('⿰王主')
+    expect(exportIds('⿰⼈⽊', 'unicode', index).text).toBe('⿰人木')
+    expect(exportIds('⿰口⻏', 'unicode', index).text).toBe('⿰口阝')
+    expect(exportIds('⿰⻖口', 'unicode', index).text).toBe('⿰阝口')
+    expect(exportIds('⿰⻝反', 'unicode', index).text).toBe('⿰飠反')
+    expect(exportIds('⿺辶元', 'unicode', index).text).toBe('⿺辶元')
+    expect(exportIds('⿺⻎元', 'unicode', index).text).toBe('⿺⻎元')
     expect(exportIds('⿱{1}口', 'unicode', index).text).toBe('⿱&X-00001;口')
     expect(exportIds('⿱&X-00001;口', 'babelstone', index).text).toBe('⿱{1}口')
     // Unencoded part without BabelStone number stays &X-nnnnn; and reports lossy

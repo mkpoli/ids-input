@@ -4,8 +4,10 @@
 # kind:
 #   split      Remove `spelling` from its Unicode Equivalent_Unified_Ideograph target so it becomes its own Part;
 #              `relation` records the inter-part relation (`positional:<place>` or `sibling:<family>`) to `target`.
-#   spelling   Attach `spelling` to `target`'s Part with `tier` (`exact` or `near`), `source`, and `evidence`.
-#   family     Tag `target`'s Part with a named sibling `family` (e.g. `grass`, `small`).
+#   spelling   Attach `spelling` to `target`'s Part with `tier` (`exact` or `near`), `source`, and `evidence`
+#              (overrides any Unicode Equivalent_Unified_Ideograph target for `spelling`).
+#   family     Tag `target`'s Part with a named sibling `family` (e.g. `grass`, `small`, `walk`).
+#   relation   Record an inter-part relation (`positional:<place>` or `sibling:<family>`) from `target` to `spelling`.
 #
 # columns: kind	spelling	target	tier	relation	source	evidence
 kind	spelling	target	tier	relation	source	evidence
@@ -24,6 +26,12 @@ spelling	艹	⻀	exact	-	unicode-compat	U+FA5D
 spelling	艹󠄁	⻀	exact	-	ivd	AJ1:14199
 spelling	艹󠄃	⻀	exact	-	ivd	MJ030292
 spelling	卝	⻀	near	-	editorial	ucv:152,uts39
+# Walk radical family: 1-dot walk (辶/⻌/⻍/辶) vs 2-dot traditional walk (⻎)
+family	辶	辶	-	walk	editorial	unicode-eui
+split	⻎	辶	-	sibling:walk	editorial	unicode-eui
+spelling	辶	辶	exact	-	unicode-compat	U+FA66
+spelling	辶︀	辶	exact	-	unicode-svs	U+8FB6+FE00
+spelling	辶󠄂	辶	exact	-	ivd	U+FA66:E0102
 # Compositional splits where Unicode Equivalent_Unified_Ideograph merges distinct shapes
 family	小	小	-	small	editorial	unicode-eui
 split	⺌	小	-	sibling:small	editorial	unicode-eui
@@ -33,5 +41,12 @@ split	⺗	心	-	positional:bottom	editorial	unicode-eui
 split	⺜	日	-	positional:top	editorial	unicode-eui
 split	⺧	牛	-	positional:top	editorial	unicode-eui
 split	⺼	肉	-	positional:left	editorial	unicode-eui
-# Near-equivalent font-divergent pair: ⺩ (U+2EA9) vs 王 (U+738B)
+# Shape-first reassignments where Unicode EUI follows etymology instead of compositional shape
+spelling	⻏	阝	exact	-	editorial	unicode-eui-override
+relation	阝	阜	-	positional:left	editorial	unicode-eui
+spelling	⻝	飠	near	-	editorial	unicode-eui-override
+# Near-equivalent font-divergent radical pairs
 spelling	⺩	王	near	-	unicode-eui	EquivalentUnifiedIdeograph
+spelling	⺥	爫	near	-	unicode-eui	EquivalentUnifiedIdeograph
+spelling	⺟	母	near	-	unicode-eui	EquivalentUnifiedIdeograph
+spelling	⻗	雨	near	-	unicode-eui	EquivalentUnifiedIdeograph

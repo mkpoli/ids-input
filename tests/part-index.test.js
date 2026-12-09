@@ -62,6 +62,34 @@ describe('Han Part Index v1', () => {
     expect(index.partOf('&X-00001;')?.kind).toBe('unencoded')
   })
 
+  it('keeps shape-first radical reassignments and walk/near families accurate', () => {
+    // ⻏ (city right-ear) and ⻖ (mound left-ear) both belong to 阝, NOT 邑
+    expect(index.samePart('⻏', '阝')).toBe(true)
+    expect(index.samePart('⻖', '阝')).toBe(true)
+    expect(index.samePart('⻏', '邑')).toBe(false)
+    expect(index.relationsOf('邑', 'positional').some(r => r.to === index.partIdOf('阝'))).toBe(true)
+    expect(index.relationsOf('阜', 'positional').some(r => r.to === index.partIdOf('阝'))).toBe(true)
+
+    // ⻝ (left eat radical) belongs to 飠 (near), NOT full 食
+    expect(index.samePart('⻝', '飠')).toBe(true)
+    expect(index.spellingTier('⻝')).toBe('near')
+    expect(index.samePart('⻝', '食')).toBe(false)
+
+    // Walk family: 1-dot 辶/⻌/⻍/辶/辶+FE00/辶+E0102 vs 2-dot ⻎
+    expect(index.samePart('辶', '⻌')).toBe(true)
+    expect(index.samePart('辶', '辶')).toBe(true)
+    expect(index.samePart('辶', '辶\uFE00')).toBe(true)
+    expect(index.samePart('辶', '辶\u{E0102}')).toBe(true)
+    expect(index.samePart('辶', '⻎')).toBe(false)
+    expect(index.relationsOf('⻎', 'sibling').some(r => r.from === index.partIdOf('辶') || r.to === index.partIdOf('辶'))).toBe(true)
+
+    // Near-equivalent font-divergent radical pairs
+    for (const [near, head] of [['⺩', '王'], ['⺥', '爫'], ['⺟', '母'], ['⻗', '雨']]) {
+      expect(index.samePart(near, head)).toBe(true)
+      expect(index.spellingTier(near)).toBe('near')
+    }
+  })
+
   it('never merges any row from data/positional-forms.tsv into one part', () => {
     const rows = fs.readFileSync(path.join(ROOT, 'data/positional-forms.tsv'), 'utf8')
       .split(/\r?\n/).filter(l => l && !l.startsWith('#')).map(l => l.split('\t'))
