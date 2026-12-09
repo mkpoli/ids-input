@@ -129,6 +129,6 @@
   },
   "dependencies": {
     "@cf-wasm/resvg": "^0.4.0",
-    "@han-compose/composer": "github:mkpoli/han-compose#0a227604ae1c9324a2e16bbc2211815ab867f6b0"
+    "@han-compose/composer": "github:mkpoli/han-compose#f3e3eeeecf"
   }
 }
