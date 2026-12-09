@@ -970,5 +970,7 @@
   "app.fromImage.invertOff": "Kapalı",
   "app.fromImage.invertOn": "Açık",
   "app.fromImage.contrast": "Otomatik kontrast",
-  "app.fromImage.denoise": "Gürültü azalt"
+  "app.fromImage.denoise": "Gürültü azalt",
+  "app.idsDatabases": "IDS veritabanları",
+  "page.ids-databases.description": "IDS ve Han yapısal ayrıştırma veritabanları incelemesi: varyantlar, kapsam, kümeleme, yi-bai düzeyleri ve kaynakça."
 }

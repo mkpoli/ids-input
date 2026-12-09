@@ -970,5 +970,7 @@
   "app.fromImage.invertOff": "Não",
   "app.fromImage.invertOn": "Sim",
   "app.fromImage.contrast": "Contraste automático",
-  "app.fromImage.denoise": "Reduzir ruído"
+  "app.fromImage.denoise": "Reduzir ruído",
+  "app.idsDatabases": "Bases de dados IDS",
+  "page.ids-databases.description": "Levantamento de bases de dados IDS e de decomposição Han: variantes, cobertura, agrupamento, níveis yi-bai e bibliografia."
 }

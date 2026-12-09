@@ -970,5 +970,7 @@
   "app.fromImage.invertOff": "बंद",
   "app.fromImage.invertOn": "चालू",
   "app.fromImage.contrast": "ऑटो कंट्रास्ट",
-  "app.fromImage.denoise": "शोर हटाएँ"
+  "app.fromImage.denoise": "शोर हटाएँ",
+  "app.idsDatabases": "IDS डेटाबेस",
+  "page.ids-databases.description": "IDS और हान संरचनात्मक अपघटन डेटाबेस का सर्वेक्षण: प्रकार, कवरेज, क्लस्टरिंग, yi-bai स्तर और संदर्भ साहित्य।"
 }

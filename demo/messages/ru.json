@@ -980,5 +980,7 @@
   "app.fromImage.invertOff": "Выкл",
   "app.fromImage.invertOn": "Вкл",
   "app.fromImage.contrast": "Автоконтраст",
-  "app.fromImage.denoise": "Шумоподавление"
+  "app.fromImage.denoise": "Шумоподавление",
+  "app.idsDatabases": "Базы данных IDS",
+  "page.ids-databases.description": "Обзор баз данных IDS и структурного разложения иероглифов: варианты, покрытие, кластеризация, уровни yi-bai и литература."
 }
