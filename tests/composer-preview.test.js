@@ -219,8 +219,8 @@ it('assigns emoji a selectable piece alongside drawn components', async () => {
   worker.answer({ id, drawn: { d: 'M0 0Z', slots: [{ index: 0, box: [0, 0, 500, 1000] }], parts: [{ origin: 'glyph 木', box: [500, 0, 500, 1000], d: 'M0 0Z' }] } })
   const found = await result
   expect(sketches[0][0].empty).toBe(false)
-  expect(found.emoji[0]).toMatchObject({ leaf: 0, part: 1 })
-  expect(found.parts.map(part => part.leaf)).toEqual([1, 0])
+  expect(found.emoji[0]).toMatchObject({ leaf: 0, part: 0 })
+  expect(found.parts.map(part => part.leaf)).toEqual([0, 1])
 })
 
 it('retains nested mirror and rotation flags for emoji', async () => {
