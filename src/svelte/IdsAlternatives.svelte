@@ -1,13 +1,16 @@
 <script module>
   import { variationOf, withVariation } from '../core/variation.js'
   import { variationFamiliesOfPart } from '../core/variation-families.js'
-  import { grassIVS, grassShape } from '@han-compose/composer/variants'
+  import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
   import { isNode, partAt, write } from '../core/ids.js'
 
   /** @param {import('./editor.svelte.js').Editor} editor */
   export function grassForm(editor) {
     const { picked: part, chosen, tree } = editor
-    if (typeof part === 'string') return grassShape(variationOf(part))
+    if (typeof part === 'string') {
+      const varied = variationOf(part)
+      return grassShape(varied) ?? grassShape(partKey(varied)) ?? null
+    }
     if (!isNode(part) || write(part) !== '⿰十十' || chosen?.at(-1) !== 0) return null
     const parent = partAt(tree, chosen.slice(0, -1))
     return isNode(parent) && ['⿱', '⿳'].includes(parent.op) ? '⺿' : null

@@ -10,7 +10,7 @@
   import SiteSelect from './ui/SiteSelect.svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { watchFallback } from '../src/svelte/fallback-font.js'
-  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, OperatorIcon, createEditor, shortcut, translator } from '../src/svelte/index.js'
+  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, OperatorIcon, createEditor, formatDialect, shortcut, translator } from '../src/svelte/index.js'
   import { APPROXIMATE, composableDescription } from '@han-compose/composer/compose'
   import { hasTangut } from '@han-compose/composer/tangut'
   import { composerPreview as composerAt } from '@han-compose/composer'
@@ -1925,7 +1925,14 @@
 <Dialog bind:open={pointsOpen} title={t('app.codePoints', { count: points.length })} closeLabel={t('app.close')}>
   <div class="point-sheet">
     <ol class="point-list">{#each points as p, i (i)}<li>{#if p.vs}<span class="point-vs">{p.vs}</span>{:else}<span lang="ja">{p.ch}</span>{/if}<code>{p.cp}</code></li>{/each}</ol>
-    <button type="button" class="ui-button" onclick={() => copy(points.map(p => p.cp).join(' '))}><Icon name="copy" /><span>{t('app.copyPoints')}</span></button>
+    <div class="point-actions" style="display:flex;flex-wrap:wrap;gap:6px">
+      <button type="button" class="ui-button" onclick={() => copy(points.map(p => p.cp).join(' '))}><Icon name="copy" /><span>{t('app.copyPoints')}</span></button>
+      {#if editor.whole}
+        {#each /** @type {const} */ ([['unicode', 'Unicode'], ['ivs', 'IVS'], ['babelstone', 'BabelStone']]) as [dialect, label]}
+          <button type="button" class="ui-button" onclick={async () => { try { const res = await formatDialect(editor.whole, dialect); await copy(res.text) } catch { note(t('app.copyFailed')) } }}><Icon name="copy" /><span>{label}</span></button>
+        {/each}
+      {/if}
+    </div>
   </div>
 </Dialog>
 <Dialog bind:open={closeAllOpen} title={t('app.tabs.closeAll')} closeLabel={t('app.close')}>

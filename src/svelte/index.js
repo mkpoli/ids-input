@@ -26,3 +26,4 @@ export { default as IdsVariations } from './IdsVariations.svelte'
 export { default as IdsCharacterInfo } from './IdsCharacterInfo.svelte'
 
 export { createUnifiable } from './unifiable.svelte.js'
+export { formatDialect, loadPartIndex } from './part-index.js'
