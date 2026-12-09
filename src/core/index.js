@@ -35,3 +35,4 @@ export { readPositionalForms, positionalRespellings, positionalSuggestion } from
 export { rateFormsOfPart, variationFamiliesOfPart } from './variation-families.js'
 
 export { compatibilitySequences } from './compatibility.js'
+export { createPartIndex } from './part-index.js'
