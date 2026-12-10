@@ -47,6 +47,9 @@ export function buildHanPartIndex() {
   /** @type {Map<string, string>} */
   const partFamilies = new Map()
 
+  /** @type {Array<{ spelling: string, target: string, relation: string, source: string }>} */
+  const extraRelations = []
+
   for (const [kind, spelling, target, tier, relation, source, evidence] of ledgerRows) {
     if (kind === 'split') {
       splits.set(spelling, { target, relation, source, evidence })
@@ -60,6 +63,8 @@ export function buildHanPartIndex() {
       })
     } else if (kind === 'family') {
       partFamilies.set(target, relation)
+    } else if (kind === 'relation') {
+      extraRelations.push({ spelling, target, relation, source })
     }
   }
 
@@ -95,7 +100,7 @@ export function buildHanPartIndex() {
   }
 
   // 2. Seed encoded Parts from Unicode Equivalent_Unified_Ideograph families
-  const nearOverrides = new Set(extraSpellings.filter(e => e.tier === 'near').map(e => e.spelling))
+  const spellingOverrides = new Set(extraSpellings.map(e => e.spelling))
   for (const [headHex, memberHexes] of Object.entries(identity.families)) {
     const head = fromHex(headHex)
     ensurePart(head, 'encoded')
@@ -109,7 +114,7 @@ export function buildHanPartIndex() {
         }
         continue
       }
-      if (nearOverrides.has(member)) continue
+      if (spellingOverrides.has(member)) continue
       addSpelling(head, { text: member, tier: 'exact', source: 'unicode-eui' })
     }
   }
@@ -153,7 +158,7 @@ export function buildHanPartIndex() {
     addRelation({ type: 'positional', from: base, to: form, place, source: 'cjkvi-variants' })
   }
 
-  // Curated split relations from ledger
+  // Curated split and explicit relations from ledger
   for (const [spelling, info] of splits) {
     ensurePart(spelling, 'encoded')
     ensurePart(info.target, 'encoded')
@@ -161,6 +166,15 @@ export function buildHanPartIndex() {
       addRelation({ type: 'sibling', from: info.target, to: spelling, family: info.relation.slice('sibling:'.length), source: info.source })
     } else if (info.relation.startsWith('positional:')) {
       addRelation({ type: 'positional', from: info.target, to: spelling, place: info.relation.slice('positional:'.length), source: info.source })
+    }
+  }
+  for (const info of extraRelations) {
+    ensurePart(info.spelling, 'encoded')
+    ensurePart(info.target, 'encoded')
+    if (info.relation.startsWith('sibling:')) {
+      addRelation({ type: 'sibling', from: info.target, to: info.spelling, family: info.relation.slice('sibling:'.length), source: info.source })
+    } else if (info.relation.startsWith('positional:')) {
+      addRelation({ type: 'positional', from: info.target, to: info.spelling, place: info.relation.slice('positional:'.length), source: info.source })
     }
   }
 
