@@ -83,8 +83,12 @@ describe('Han Part Index v1', () => {
     expect(index.samePart('辶', '⻎')).toBe(false)
     expect(index.relationsOf('⻎', 'sibling').some(r => r.from === index.partIdOf('辶') || r.to === index.partIdOf('辶'))).toBe(true)
 
+    // ⺫ (horizontal/top eye) stays distinct from vertical 目
+    expect(index.samePart('⺫', '目')).toBe(false)
+    expect(index.relationsOf('目', 'positional').some(r => r.to === index.partIdOf('⺫'))).toBe(true)
+
     // Near-equivalent font-divergent radical pairs
-    for (const [near, head] of [['⺩', '王'], ['⺥', '爫'], ['⺟', '母'], ['⻗', '雨']]) {
+    for (const [near, head] of [['⺩', '王'], ['⺥', '爫'], ['⺟', '母'], ['⺶', '羊'], ['⻗', '雨']]) {
       expect(index.samePart(near, head)).toBe(true)
       expect(index.spellingTier(near)).toBe('near')
     }

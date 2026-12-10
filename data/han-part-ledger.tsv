@@ -40,6 +40,7 @@ split	⺈	刀	-	positional:top	editorial	unicode-eui
 split	⺗	心	-	positional:bottom	editorial	unicode-eui
 split	⺜	日	-	positional:top	editorial	unicode-eui
 split	⺧	牛	-	positional:top	editorial	unicode-eui
+split	⺫	目	-	positional:top	editorial	unicode-eui
 split	⺼	肉	-	positional:left	editorial	unicode-eui
 # Shape-first reassignments where Unicode EUI follows etymology instead of compositional shape
 spelling	⻏	阝	exact	-	editorial	unicode-eui-override
@@ -49,4 +50,5 @@ spelling	⻝	飠	near	-	editorial	unicode-eui-override
 spelling	⺩	王	near	-	unicode-eui	EquivalentUnifiedIdeograph
 spelling	⺥	爫	near	-	unicode-eui	EquivalentUnifiedIdeograph
 spelling	⺟	母	near	-	unicode-eui	EquivalentUnifiedIdeograph
+spelling	⺶	羊	near	-	unicode-eui	EquivalentUnifiedIdeograph
 spelling	⻗	雨	near	-	unicode-eui	EquivalentUnifiedIdeograph
