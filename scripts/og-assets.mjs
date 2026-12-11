@@ -6,7 +6,7 @@
 //   bun scripts/og-assets.mjs
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { buildIdsIndex } from './lib/ids-index.mjs'
@@ -108,7 +108,9 @@ console.log(`fonts general.otf, planes.ttf, ${pairs.length - Object.keys(FONTS).
 // The scripts with bundled outlines, and the glyphs of the parts beyond what an installed font draws.
 // They are the drawing engine's data, so they come from its package.
 const ENGINE = join(import.meta.dirname, '../node_modules/@han-compose/composer/data')
-const DATA = ['tangut', 'bopomofo', 'small-seal', 'new-korean', 'shuishu', 'jurchen', 'palette']
+const DATA = readdirSync(join(ENGINE, 'sources'))
+  .filter(name => existsSync(join(ENGINE, 'sources', name, 'outlines.json.gz')))
+  .sort()
 const NUMBERED = 'numbered-sans-outlines.json.gz'
 const CUSTOM_FORMS = 'custom-forms.json.gz'
 for (const name of DATA) {
