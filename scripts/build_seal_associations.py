@@ -197,11 +197,50 @@ def read_sealie_cuts(db_path: Path) -> tuple[
     return agg, template_cps
 
 
+def read_shuowen_variants(
+    path: Path,
+    mcjk: dict[str, list[str]],
+) -> dict[str, list[tuple[str, str, str]]]:
+    """Return seal_ref -> [(han_char, via_mcjk, basis)] from kanji-variants.tsv.
+
+    Uses only non-GPL orthographic mappings:
+      - (`shuowen`, `opencc`): Shuowen 隸定 ↔ modern Han (Apache-2.0)
+      - (`compatibility`, `unicode-ucd`): Unicode CJK compatibility ideographs (Unicode-3.0)
+    """
+    mcjk_to_seals: dict[str, list[str]] = collections.defaultdict(list)
+    for sref, chars in mcjk.items():
+        for ch in chars:
+            mcjk_to_seals[ch].append(sref)
+    allowed = {
+        ("shuowen", "opencc"): "shuowen-variant",
+        ("compatibility", "unicode-ucd"): "compatibility-variant",
+    }
+    out: dict[str, list[tuple[str, str, str]]] = collections.defaultdict(list)
+    seen: set[tuple[str, str]] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#") or line.startswith("a\t"):
+            continue
+        parts = line.split("\t")
+        if len(parts) < 4:
+            continue
+        a, b, rel, src = parts[0], parts[1], parts[2], parts[3]
+        basis = allowed.get((rel, src))
+        if not basis or len(a) != 1 or len(b) != 1 or a == b:
+            continue
+        for via_ch, target_ch in ((a, b), (b, a)):
+            for sref in mcjk_to_seals.get(via_ch, ()):
+                if (sref, target_ch) not in seen:
+                    seen.add((sref, target_ch))
+                    out[sref].append((target_ch, via_ch, basis))
+    return dict(out)
+
+
 def build_associations(
     seal_sources_path: Path,
     component_forms_path: Path,
     grapheme_families_path: Path | None = None,
     han_decompose_dir: Path | None = None,
+    kanji_variants_path: Path | None = None,
 ) -> dict[str, Any]:
     mcjk, rads, heads = read_seal_sources(seal_sources_path)
     comp_forms = read_component_forms(component_forms_path)
@@ -234,6 +273,19 @@ def build_associations(
                 "file": grapheme_families_path.name,
                 "sha256": sha256_file(grapheme_families_path),
                 "role": "Grapheme-family bridges from Shuowen kSEAL_MCJK head forms to modern Han members (tier: editorial)",
+            }
+        )
+
+    variant_bridges: dict[str, list[tuple[str, str, str]]] = {}
+    if kanji_variants_path and kanji_variants_path.exists():
+        variant_bridges = read_shuowen_variants(kanji_variants_path, mcjk)
+        sources.append(
+            {
+                "id": "shuowen-variants",
+                "file": kanji_variants_path.name,
+                "sha256": sha256_file(kanji_variants_path),
+                "license": "Apache-2.0 / Unicode-3.0",
+                "role": "Shuowen 隸定 ↔ modern Han and Unicode compatibility bridges (tier: editorial)",
             }
         )
 
@@ -333,6 +385,19 @@ def build_associations(
         for member, via in pairs:
             add_link(sref, member, "grapheme-family", "editorial", via=via)
 
+    # 2b. Editorial tier: Shuowen 隸定 and Unicode compatibility bridges (e.g. 𠅃 → 衣, 𡰣 → 尸, 𡗓 → 立).
+    for sref, triples in variant_bridges.items():
+        if sref not in components:
+            continue
+        for member, via, basis in triples:
+            add_link(sref, member, basis, "editorial", via=via)
+
+    # Track Han chars that already have a direct source-tier kSEAL_MCJK mapping.
+    source_han_owner: dict[str, set[str]] = collections.defaultdict(set)
+    for sref, chars in mcjk.items():
+        for ch in chars:
+            source_han_owner[ch].add(sref)
+
     # 3. Editorial tier: Sealie shared component templates from han-decompose.
     for tref, han_list in sorted(hd_templates.items()):
         m = TEMPLATE_RAD_RE.match(tref)
@@ -359,6 +424,15 @@ def build_associations(
                 "editorial",
                 slots={slot_code} if slot_code else None,
             )
+            # Propagate reviewed template labels to radical heads whose kSEAL_MCJK is an archaic
+            # non-BMP form (e.g. 𠅃→衣, 𡗓→立, 𣦵→歹) or for CJK radical forms (e.g. 冫→仌), without
+            # attaching compound characters like 滷 onto an already-modern BMP radical head (水).
+            if rad_ref and rad_ref in heads and rad_ref in components:
+                owners = source_han_owner.get(ch)
+                has_bmp_mcjk = any(0x4E00 <= ord(m) <= 0x9FFF for m in mcjk.get(rad_ref, ()))
+                is_radical_form = (0x2E80 <= ord(ch) <= 0x2FDF) or ch == "冫"
+                if (not owners or rad_ref in owners) and (not has_bmp_mcjk or is_radical_form):
+                    add_link(rad_ref, ch, "sealie-template-radical", "editorial", via=tref)
 
     # 4. Derived tier: occurrence-aggregated cuts from han-decompose sealie_parts.sqlite.
     for (sref, han, tier), stats in sorted(cut_agg.items()):
@@ -441,6 +515,11 @@ def main() -> None:
         default=ROOT.parent / "glyph-atlas" / "data" / "vocab" / "grapheme-families.tsv",
     )
     parser.add_argument(
+        "--kanji-variants",
+        type=Path,
+        default=ROOT.parent / "glyph-atlas" / "data" / "vocab" / "kanji-variants.tsv",
+    )
+    parser.add_argument(
         "--han-decompose-dir",
         type=Path,
         default=Path.home() / ".cache" / "han-decompose" / "sealie",
@@ -453,6 +532,7 @@ def main() -> None:
         args.component_forms,
         args.grapheme_families if args.grapheme_families.exists() else None,
         args.han_decompose_dir if args.han_decompose_dir.exists() else None,
+        args.kanji_variants if args.kanji_variants.exists() else None,
     )
     payload = (json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
     args.out.write_bytes(gzip.compress(payload, mtime=0))

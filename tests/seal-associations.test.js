@@ -38,6 +38,16 @@ describe('seal-component-associations', () => {
 
     // 阜 bridges to u:3FB00 (𿬀) via 𨸏
     expect(index.forHan('阜').some(m => m.seal === 'u:3FB00' && m.via === '𨸏')).toBe(true)
+
+    // Shuowen 隸定 and radical-head bridges: 衣→u:3E7B5, 尸→u:3E857, 立→u:3EE0A, 冫→u:3F19A, 歹→u:3DB7C
+    expect(index.forHan('衣').some(m => m.seal === 'u:3E7B5' && m.tier === 'editorial')).toBe(true)
+    expect(index.forHan('衤').some(m => m.seal === 'u:3E7B5' && m.tier === 'editorial')).toBe(true)
+    expect(index.forHan('尸').some(m => m.seal === 'u:3E857' && m.tier === 'editorial')).toBe(true)
+    expect(index.forHan('立').some(m => m.seal === 'u:3EE0A' && m.tier === 'editorial')).toBe(true)
+    expect(index.forHan('冫').some(m => m.seal === 'u:3F19A' && m.tier === 'editorial')).toBe(true)
+    expect(index.forHan('歹').some(m => m.seal === 'u:3DB7C' && m.tier === 'editorial')).toBe(true)
+    // Source-owned chars (e.g. 滷) are never hijacked onto another radical head (u:3EF5E 水)
+    expect(index.forHan('滷').some(m => m.seal === 'u:3EF5E')).toBe(false)
   })
 
   it('captures many-to-many Han ↔ Seal correspondences and positional forms', () => {

@@ -12,8 +12,8 @@ The format is `ids-input/open-seal`, version 1.
 ## Counts
 
 - **11,499** Small Seal components (11,328 Unicode 18.0 Seal characters + 171 reviewed Sealie templates)
-- **44,880** Han↔Small Seal links (11,328 `source`, 33,536 `editorial`, 16 `derived`)
-- **8,230** strict all-Small-Seal recursive IDS descriptions (1 `editorial`, 8,229 `derived`)
+- **45,142** Han↔Small Seal links (11,328 `source`, 33,798 `editorial`, 16 `derived`)
+- **8,409** strict all-Small-Seal recursive IDS descriptions (1 `editorial`, 8,408 `derived`)
 
 ## Files
 
