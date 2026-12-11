@@ -47,7 +47,10 @@ function lazyFallbackFont() {
 // engine reads it at.
 const ENGINE_DATA = fileURLToPath(new URL('../node_modules/@han-compose/composer/data/', import.meta.url))
 const ENGINE_OUTLINES = [
-  ...['tangut', 'bopomofo', 'new-korean', 'small-seal', 'shuishu', 'jurchen', 'palette'].map(name => `sources/${name}/outlines.json.gz`),
+  ...readdirSync(join(ENGINE_DATA, 'sources'))
+    .filter(name => existsSync(join(ENGINE_DATA, 'sources', name, 'outlines.json.gz')))
+    .sort()
+    .map(name => `sources/${name}/outlines.json.gz`),
   // The Sans cuts of the numbered components, which the palette lays over its own outlines.
   'numbered-sans-outlines.json.gz',
   // Custom component cuts and positional host libraries across Sans and Serif.
