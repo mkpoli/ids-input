@@ -364,6 +364,90 @@ function loadMakeMeAHanzi() {
   return map
 }
 
+const KVG_SURROUND_TOP = new Set([...'冂門鬥𠘨冋冃月'])
+const KVG_SURROUND_LEFT = new Set([...'匚匸'])
+const KVG_SURROUND_TR = new Set([...'勹弋戈气习句勺'])
+const KVG_SURROUND_BOT = new Set([...'凵凶'])
+
+function loadKanjiVg() {
+  /** @type {Map<string, string[]>} */
+  const map = new Map()
+  const kvgPath = [
+    findSibling('han-compose', 'cache', 'fonts', 'kanjivg-20260714.xml.gz'),
+    join(EXT_DIR, 'kanjivg.xml.gz'),
+  ].find(p => existsSync(p))
+  if (!kvgPath) return map
+
+  const raw = gunzipSync(readFileSync(kvgPath)).toString('utf8')
+  const kanjiRe = /<kanji id="kvg:kanji_([0-9a-fA-F]+)">([\s\S]*?)<\/kanji>/g
+  let km
+  while ((km = kanjiRe.exec(raw))) {
+    const cp = parseInt(km[1], 16)
+    if (blockName(cp) === 'Other') continue
+    const ch = String.fromCodePoint(cp)
+    const body = km[2]
+
+    // Parse immediate <g> children under the root <g> of this <kanji>
+    /** @type {{ el: string, pos: string, children: any[] }[]} */
+    const stack = []
+    let root = null
+    const tagRe = /<(\/?)g\b([^>]*)>/g
+    let tm
+    while ((tm = tagRe.exec(body))) {
+      const isClose = tm[1] === '/'
+      if (isClose) {
+        stack.pop()
+      } else {
+        const attrs = tm[2]
+        const selfClose = attrs.endsWith('/')
+        const el = attrs.match(/kvg:element="([^"]+)"/)?.[1] ?? ''
+        const pos = attrs.match(/kvg:position="([^"]+)"/)?.[1] ?? ''
+        const node = { el, pos, children: [] }
+        if (!root) root = node
+        else if (stack.length) stack[stack.length - 1].children.push(node)
+        if (!selfClose) stack.push(node)
+      }
+    }
+    if (!root) continue
+
+    /** @param {{ el: string, pos: string, children: any[] }} n @returns {string} */
+    function toIds(n) {
+      const kids = n.children.filter(c => c.el || c.children.length)
+      if (kids.length === 0) return n.el || ch
+      if (kids.length === 1) return kids[0].el || toIds(kids[0])
+      const positions = kids.map(c => c.pos)
+      const parts = kids.map(c => c.el || toIds(c))
+      if (positions.includes('tare') || positions.includes('tarec')) return '⿸' + parts.slice(0, 2).join('')
+      if (positions.includes('nyo') || positions.includes('nyoc')) return '⿺' + parts.slice(0, 2).join('')
+      if (positions.includes('kamae') || positions.includes('kamaec')) {
+        const outer = parts[0]
+        const op = KVG_SURROUND_TOP.has(outer) ? '⿵'
+          : KVG_SURROUND_LEFT.has(outer) ? '⿷'
+          : KVG_SURROUND_TR.has(outer) ? '⿹'
+          : KVG_SURROUND_BOT.has(outer) ? '⿶'
+          : '⿴'
+        return op + parts.slice(0, 2).join('')
+      }
+      if (positions.some(p => p.startsWith('⿵'))) return '⿵' + parts.slice(0, 2).join('')
+      if (positions.some(p => p.startsWith('⿶'))) return '⿶' + parts.slice(0, 2).join('')
+      if (positions.includes('left') || positions.includes('right')) {
+        if (parts.length === 3) return '⿲' + parts.join('')
+        return '⿰' + parts.slice(0, 2).join('')
+      }
+      if (positions.includes('top') || positions.includes('bottom')) {
+        if (parts.length === 3) return '⿳' + parts.join('')
+        return '⿱' + parts.slice(0, 2).join('')
+      }
+      return '⿻' + parts.slice(0, 2).join('')
+    }
+
+    const topKids = root.children.filter(c => c.el || c.children.length)
+    const seq = topKids.length >= 2 ? toIds(root) : ch
+    map.set(ch, [seq])
+  }
+  return map
+}
+
 /**
  * Compute exact UPGMA (average-linkage) hierarchical clustering on a distance matrix.
  * @param {string[]} labels
@@ -413,6 +497,7 @@ const cjkvi = loadCjkvi()
 const hfhchan = loadHfhchan()
 const cjkDecomp = loadCjkDecomp()
 const mmah = loadMakeMeAHanzi()
+const kanjivg = loadKanjiVg()
 
 /** @type {[string, Map<string, string[]>][]} */
 const dbs = [
@@ -425,6 +510,7 @@ const dbs = [
   ['yibai-lv2', yb2.map],
   ['cjk-decomp', cjkDecomp],
   ['MakeMeAHanzi', mmah],
+  ['KanjiVG', kanjivg],
 ]
 const dbNames = dbs.map(([n]) => n)
 
@@ -620,6 +706,7 @@ const examples = WANTED.map(([ch, category]) => ({
   yibai_lv2: yb2.map.get(ch) ?? [],
   cjk_decomp: cjkDecomp.get(ch) ?? [],
   makemeahanzi: mmah.get(ch) ?? [],
+  kanjivg: kanjivg.get(ch) ?? [],
 }))
 
 const topEntries = (/** @type {Map<string, number>} */ m, n = 15) =>

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import survey from '../demo/lib/ids-databases.json' with { type: 'json' }
 
 describe('ids-databases appendix dataset', () => {
-  test('contains all nine empirically aligned corpora and positive core shared count', () => {
+  test('contains all ten empirically aligned corpora and positive core shared count', () => {
     expect(survey.db_names).toEqual([
       'CHISE-UCS',
       'BabelStone',
@@ -13,11 +13,12 @@ describe('ids-databases appendix dataset', () => {
       'yibai-lv2',
       'cjk-decomp',
       'MakeMeAHanzi',
+      'KanjiVG',
     ])
     expect(survey.shared_count).toBeGreaterThan(95_000)
   })
 
-  test('pairwise similarity and overlap matrices are 9x9 symmetric', () => {
+  test('pairwise similarity and overlap matrices are 10x10 symmetric', () => {
     const n = survey.db_names.length
     for (const key of ['exact', 'top_op', 'leaf_jaccard']) {
       const m = survey.matrices[/** @type {'exact' | 'top_op' | 'leaf_jaccard'} */ (key)]
@@ -39,7 +40,7 @@ describe('ids-databases appendix dataset', () => {
   })
 
   test('includes UPGMA tree, disagreement breakdown, examples, and han-compose drawn overrides', () => {
-    expect(survey.upgma_tree.members.length).toBe(9)
+    expect(survey.upgma_tree.members.length).toBe(10)
     expect(survey.upgma_tree.height).toBeGreaterThan(0.15)
     expect(Object.keys(survey.disagree_chise_babel).length).toBeGreaterThan(3)
     expect(survey.examples.length).toBeGreaterThanOrEqual(20)
