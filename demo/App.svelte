@@ -884,15 +884,18 @@
   async function convertToSeal() {
     if (!canConvertToSeal || !dataAdapter.convertToSeal) return
     const source = editor.whole
+    const tabId = activeId
     const run = ++sealConvertRun
     sealConverting = true
     try {
       const result = await dataAdapter.convertToSeal(source)
-      if (run !== sealConvertRun || editor.whole !== source || !result) return
+      if (run !== sealConvertRun || activeId !== tabId || editor.whole !== source || !result) return
       const resolvedLeaves = result.leaves.filter(leaf => leaf.tier !== 'unresolved')
       if (!resolvedLeaves.length || result.sequence === source) return
       sealConverted = { sequence: result.sequence, leaves: resolvedLeaves }
       editor.open(result.sequence)
+    } catch {
+      if (run === sealConvertRun && activeId === tabId) note(t('app.sealConvert.action'))
     } finally {
       if (run === sealConvertRun) sealConverting = false
     }

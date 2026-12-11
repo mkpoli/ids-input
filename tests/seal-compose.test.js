@@ -81,6 +81,10 @@ describe('hanToSealIds', () => {
     // Empty slot before resolved leaf: resolved index 0 targets the first non-null leaf.
     expect(replaceSealLeaf('⿰⬚\u{3E37E}', 0, '\u{3DBC8}')).toBe('⿰⬚\u{3DBC8}')
     expect(replaceSealLeaf('⿰\u{3E37E}\u{3D6BC}', 5, '\u{3DBC8}')).toBe(null)
+    // Open sequence with an earlier empty slot still expands later unmapped leaves.
+    const openExpand = hanToSealIds('⿰⬚叹', assoc, { expand })
+    expect(openExpand.complete).toBe(false)
+    expect(openExpand.sequence).toBe('⿰⬚⿰\u{3D374}\u{3D888}')
   })
 
   it('exposes convertToSeal on babelStoneAdapter when sealAssociations is supplied', async () => {

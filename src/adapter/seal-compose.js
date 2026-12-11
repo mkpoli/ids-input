@@ -166,8 +166,12 @@ export function hanToSealIds(sequence, associations, options = {}) {
         if (sub.problem || !sub.tree || !isNode(sub.tree)) continue
         const beforeLeaves = leaves.length
         const beforeComplete = complete
+        complete = true
         const built = convert(sub.tree, parentOp, childIdx, depth + 1, nextVisiting)
-        if (complete) return built
+        if (complete) {
+          complete = beforeComplete
+          return built
+        }
         // Roll back partial expansion and try next alternative description.
         leaves.length = beforeLeaves
         complete = beforeComplete
