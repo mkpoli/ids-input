@@ -20,6 +20,14 @@ const MINI_TABLE = parseIdsTable([
   '吉\t⿱士口(G)',
   '𠮷\t⿱土口(G)',
   '假\t⿰亻㞓(G)',
+  '吕\t⿱口口(G)',
+  '吅\t⿰口口(G)',
+  '㗊\t⿱吅吅(G)',
+  '炎\t⿱火火(G)',
+  '燚\t⿰炎炎(G)',
+  '甲\t⿳一昌一(G)',
+  '乙\t⿸尸⿳匕日一(G)',
+  '丙\t⿻⿻木一日(G)',
 ].join('\n'))
 
 const expandFrom = table => char => {
@@ -59,6 +67,15 @@ describe('structural reassociation', () => {
     const expand = expandFrom(MINI_TABLE)
     expect(localReassociations(parse('⿸[1:]尼日').tree, expand)).toEqual([])
   })
+
+  it('reassociates 4-part same-axis groupings, 2x2 grids, 3-part enclosure inners, and ⿻ chains', () => {
+    const expand = expandFrom(MINI_TABLE)
+    expect(localReassociations(parse('⿱⿱一日⿱日一').tree, expand).map(write)).toContain('⿳一⿱日日一')
+    expect(localReassociations(parse('⿰吕吕').tree, expand).map(write)).toContain('⿱⿰口口⿰口口')
+    expect(localReassociations(parse('⿸尼⿱日一').tree, expand).map(write)).toContain('⿸尸⿳匕日一')
+    expect(localReassociations(parse('⿸尸⿳匕日一').tree, expand).map(write)).toEqual(['⿸⿸尸匕⿱日一', '⿸⿸尸⿱匕日一'])
+    expect(localReassociations(parse('⿻木⿻一日').tree, expand).map(write)).toEqual(['⿻⿻木一日'])
+  })
 })
 
 describe('reassociated encoded lookup and search', () => {
@@ -71,6 +88,11 @@ describe('reassociated encoded lookup and search', () => {
     expect(await adapter.encoded('⿰林木')).toEqual(['𣛕'])
     expect(await adapter.encoded('⿱昌日')).toEqual(['𣊫'])
     expect(await adapter.encoded('⿰亻⿸尼日')).toEqual(['假'])
+    expect(await adapter.encoded('⿰吕吕')).toEqual(['㗊'])
+    expect(await adapter.encoded('⿱⿰火火⿰火火')).toEqual(['燚'])
+    expect(await adapter.encoded('⿱⿱一日⿱日一')).toEqual(['甲'])
+    expect(await adapter.encoded('⿸尼⿱日一')).toEqual(['乙'])
+    expect(await adapter.encoded('⿻木⿻一日')).toEqual(['丙'])
   })
 
   it('prefers direct matches without falling back to reassociation', async () => {
@@ -94,10 +116,15 @@ describe('reassociated encoded lookup and search', () => {
     expect(seen).toContain('⿸尸旨')
   })
 
-  it('resolves ⿸尼日 to 㞓 against the shipped BabelStone IDS table', async () => {
+  it('resolves ⿸尼日 to 㞓 and 2x2 grids against the shipped BabelStone IDS table', async () => {
     const tsv = gunzipSync(readFileSync(new URL('../data/babelstone-ids.tsv.gz', import.meta.url))).toString('utf8')
     const shipped = babelStoneAdapter({ table: parseIdsTable(tsv, 'babelstone'), worker: false })
     expect(await shipped.encoded('⿸尼日')).toEqual(['㞓'])
     expect((await shipped.findByIds('⿸尼日', { limit: 5 })).hits.map(h => h.char)).toContain('㞓')
+    expect(await shipped.encoded('⿰吕吕')).toEqual(['㗊'])
+    expect(await shipped.encoded('⿱⿰火火⿰火火')).toEqual(['燚'])
+    expect(await shipped.encoded('⿰⿱月月⿱月月')).toEqual(['朤'])
+    expect(await shipped.encoded('⿰昌昌')).toEqual(['𣊫'])
+    expect(await shipped.encoded('⿱昍昍')).toEqual(['𣊭'])
   })
 })
