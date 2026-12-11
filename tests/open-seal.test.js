@@ -25,8 +25,8 @@ describe('the open Small Seal release', () => {
     expect(manifest.counts.components).toBe(11499)
     expect(manifest.counts.encoded).toBe(11328)
     expect(manifest.counts.templates).toBe(171)
-    expect(manifest.counts.links).toBe(44880)
-    expect(manifest.counts.descriptions).toBe(8230)
+    expect(manifest.counts.links).toBe(45142)
+    expect(manifest.counts.descriptions).toBe(8409)
     expect(
       manifest.counts.linksByTier.source
       + manifest.counts.linksByTier.editorial

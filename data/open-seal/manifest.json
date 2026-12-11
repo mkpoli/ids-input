@@ -5,16 +5,16 @@
     "components": 11499,
     "encoded": 11328,
     "templates": 171,
-    "links": 44880,
+    "links": 45142,
     "linksByTier": {
       "source": 11328,
-      "editorial": 33536,
+      "editorial": 33798,
       "derived": 16
     },
-    "descriptions": 8230,
+    "descriptions": 8409,
     "descriptionsByTier": {
       "editorial": 1,
-      "derived": 8229
+      "derived": 8408
     }
   },
   "sources": [
@@ -49,20 +49,20 @@
   "files": [
     {
       "name": "seal-component-associations.json.gz",
-      "bytes": 420065,
-      "sha256": "fc22ac5c546f77eca64be6c6e71baf3056e6046283c2b12ff0ddec0db55f96cd",
+      "bytes": 424320,
+      "sha256": "1e89082a1f433ea1a311be7c61a8ed9dd1e00310a2dca46b27eb72115f56268b",
       "type": "application/gzip"
     },
     {
       "name": "seal-ids.tsv.gz",
-      "bytes": 98103,
-      "sha256": "249f4e0c034dc3f55e091d907b7fef5efc302768c16fba8db0a9f84bf980dda0",
+      "bytes": 100179,
+      "sha256": "d7bb6363d051051b03f2e47a322b6c849313a84467c4110f9b2f71b2680f128b",
       "type": "application/gzip"
     },
     {
       "name": "README.md",
       "bytes": 2201,
-      "sha256": "29dc888564608079d7a3961228f229930c8e02102d981314d79c98122c6c2ecd",
+      "sha256": "cb160879c134b3933349911e6065aaa1cb91cfd3e98106b630a2fb84cd3668d9",
       "type": "text/markdown"
     }
   ]
