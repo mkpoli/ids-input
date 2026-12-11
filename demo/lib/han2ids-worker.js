@@ -216,20 +216,39 @@ export function decode(model, stack, logits, posIndex, step) {
   return { choice, logprob: best }
 }
 
+const ZITOOLS_CANONICAL_COMPONENTS = {
+  '㇒': '丿', '㐅': '乂', '⺄': '㇈', '𤣩': '王', '牜': '牛', '𩙿': '飠',
+  '𠆢': '人', '𠘨': '几', '⺮': '𥫗', '⺗': '㣺', '⻌': '辶', '⻍': '辶',
+  '⻎': '辶', '⻖': '阝', '⻏': '阝', '⻕': '阝', '⺡': '氵', '⺨': '犭',
+  '⺾': '艹', '⺍': '⺌', '⺐': '尢', '⺳': '罒', '⻂': '衤', '⻃': '覀',
+  '⻊': '足', '⻗': '雨', '⻟': '飠', '⻠': '飠', '⻡': '食', '⻣': '骨',
+  '⻤': '鬼',
+}
+
+/**
+ * @param {string} text
+ * @param {string} [dialect]
+ * @returns {string}
+ */
+export function normalizeDialect(text, dialect = 'zitools') {
+  if (!text || dialect !== 'zitools') return text
+  return [...text].map(ch => ZITOOLS_CANONICAL_COMPONENTS[ch] ?? ch).join('')
+}
+
 /**
  * @param {Pick<LoadedModel, 'prefixTokens'>} model
  * @param {string} [dialect]
  * @returns {number | null}
  */
-export function prefixFor(model, dialect = 'raw') {
+export function prefixFor(model, dialect = 'zitools') {
   if (dialect === 'zitools' && model.prefixTokens['<zitools>'] != null) {
     return model.prefixTokens['<zitools>']
   }
-  return model.prefixTokens['<babel>'] ?? null
+  return model.prefixTokens['<babel>'] ?? model.prefixTokens['<zitools>'] ?? null
 }
 
 /** @param {LoadedModel} model @param {Float32Array} input @param {{ dialect?: string }} [options] */
-async function run(model, input, { dialect = 'raw' } = {}) {
+async function run(model, input, { dialect = 'zitools' } = {}) {
   const images = new ort.Tensor('float32', input, [1, 3, 224, 224])
   const encoded = await model.encoder.run({ images })
   const tokens = new BigInt64Array(MAX_LEN)
@@ -260,9 +279,10 @@ async function run(model, input, { dialect = 'raw' } = {}) {
     advance(stack, model.itos[choice])
   }
 
+  const normalized = normalizeDialect(text, dialect)
   const confidence = Math.exp(score / Math.max(1, steps))
-  const valid = Boolean(text) && stack.length === 0
-  return [{ ids: text, confidence, variant: 'em', valid }]
+  const valid = Boolean(normalized) && stack.length === 0
+  return [{ ids: normalized, confidence, variant: 'em', valid }]
 }
 
 if (typeof self !== 'undefined') {
