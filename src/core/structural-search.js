@@ -1,5 +1,6 @@
 // @ts-check
 import { parse, write } from './ids.js'
+import { reassociateTrees } from './reassociate.js'
 import { normalizeSubtractionText } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Tree */
@@ -119,18 +120,29 @@ export function createStructuralSearch(table, { forms = new Map() } = {}) {
     const patterns = texts.map(text => parse(text))
     if (patterns.length > 8 || patterns.some(p => p.problem || !p.tree || typeof p.tree === 'string'))
       return { hits: [], total: 0, characters: '', problem: 'pattern' }
-    /** @type {Hit[]} */
-    const hits = []
-    for (const char of table.keys()) {
-      let result = null
-      outer: for (const tree of trees(char)) for (const p of patterns) {
-        const first = match(/** @type {Tree} */ (p.tree), tree, new Map(), 6).next()
-        if (!first.done) { result = first.value.tree; break outer }
+    /** @param {Tree[]} activePatterns @returns {Hit[]} */
+    const matchPatterns = activePatterns => {
+      /** @type {Hit[]} */
+      const out = []
+      for (const char of table.keys()) {
+        let result = null
+        outer: for (const tree of trees(char)) for (const p of activePatterns) {
+          const first = match(p, tree, new Map(), 6).next()
+          if (!first.done) { result = first.value.tree; break outer }
+        }
+        if (result !== null) {
+          const sequence = write(result)
+          out.push({ char, sequence, spans: [[0, [...sequence].length]], score: 0 })
+        }
       }
-      if (result !== null) {
-        const sequence = write(result)
-        hits.push({ char, sequence, spans: [[0, [...sequence].length]], score: 0 })
-      }
+      return out
+    }
+    let hits = matchPatterns(patterns.map(p => /** @type {Tree} */ (p.tree)))
+    if (!hits.length) {
+      /** @param {string} c @returns {import('./ids.js').Node[]} */
+      const expand = c => /^[A-Z]$/.test(c) || c === '？' ? [] : /** @type {import('./ids.js').Node[]} */ (trees(c))
+      const reassociated = patterns.flatMap(p => reassociateTrees(/** @type {Tree} */ (p.tree), expand, { limit: 16 }))
+      if (reassociated.length) hits = matchPatterns(reassociated)
     }
     // Common unified characters first, then code point order within each block.
     const tier = (/** @type {string} */ c) => { const cp = c.codePointAt(0) ?? 0; return cp >= 0x4e00 && cp <= 0x9fff ? 0 : cp >= 0x3400 && cp <= 0x4dbf ? 1 : 2 }

@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { babelStoneAdapter, parseIdsTable } from '../src/adapter/babelstone.js'
+import { createSearch, localReassociations, parse, reassociateTrees, recursiveAlternatives, write } from '../src/core/index.js'
+
+const MINI_TABLE = parseIdsTable([
+  '尼\t⿸尸匕(G)',
+  '旨\t⿱匕日(G)',
+  '㞓\t⿸尸旨(GT)',
+  '床\t⿸广木(G)',
+  '林\t⿰木木(G)',
+  '麻\t⿸广林(G)',
+  '摩\t⿸麻手(G)',
+  '𣛕\t⿲木木木(G)',
+  '昌\t⿱日日(G)',
+  '𣊫\t⿳日日日(G)',
+  '士\t⿱十一(G)',
+  '土\t⿱十一(G)',
+  '吉\t⿱士口(G)',
+  '𠮷\t⿱土口(G)',
+  '假\t⿰亻㞓(G)',
+].join('\n'))
+
+const expandFrom = table => char => {
+  const out = []
+  for (const { text } of table.get(char) ?? []) {
+    const p = parse(text).tree
+    if (p && typeof p !== 'string') out.push(p)
+  }
+  return out
+}
+
+describe('structural reassociation', () => {
+  it('reassociates left-nested and right-nested enclosures symmetrically', () => {
+    const expand = expandFrom(MINI_TABLE)
+    const leftToRight = localReassociations(parse('⿸尼日').tree, expand).map(write)
+    expect(leftToRight).toEqual(['⿸尸⿱匕日', '⿸尸⿰匕日', '⿸尸⿸匕日'])
+
+    const rightToLeft = localReassociations(parse('⿸尸旨').tree, expand).map(write)
+    expect(rightToLeft).toEqual(['⿸⿸尸匕日'])
+  })
+
+  it('reassociates same-axis horizontal and vertical groupings', () => {
+    const expand = expandFrom(MINI_TABLE)
+    expect(localReassociations(parse('⿰林木').tree, expand).map(write)).toEqual(['⿲木木木', '⿰木⿰木木'])
+    expect(localReassociations(parse('⿲木木木').tree, expand).map(write)).toEqual(['⿰⿰木木木', '⿰木⿰木木'])
+    expect(localReassociations(parse('⿱昌日').tree, expand).map(write)).toEqual(['⿳日日日', '⿱日⿱日日'])
+  })
+
+  it('reassociates inside nested child subtrees and respects the limit', () => {
+    const expand = expandFrom(MINI_TABLE)
+    const nested = reassociateTrees(parse('⿰亻⿸尼日').tree, expand).map(write)
+    expect(nested).toContain('⿰亻⿸尸⿱匕日')
+    expect(reassociateTrees(parse('⿸尼日').tree, expand, { limit: 2 })).toHaveLength(2)
+  })
+
+  it('leaves noted or marked nodes untouched', () => {
+    const expand = expandFrom(MINI_TABLE)
+    expect(localReassociations(parse('⿸[1:]尼日').tree, expand)).toEqual([])
+  })
+})
+
+describe('reassociated encoded lookup and search', () => {
+  const adapter = babelStoneAdapter({ table: MINI_TABLE, worker: false })
+
+  it('resolves ⿸尼日 to 㞓 (⿸尸旨) and handles symmetric and nested forms', async () => {
+    expect(await adapter.encoded('⿸尼日')).toEqual(['㞓'])
+    expect(await adapter.encoded('⿸床木')).toEqual(['麻'])
+    expect(await adapter.encoded('⿸广⿱林手')).toEqual(['摩'])
+    expect(await adapter.encoded('⿰林木')).toEqual(['𣛕'])
+    expect(await adapter.encoded('⿱昌日')).toEqual(['𣊫'])
+    expect(await adapter.encoded('⿰亻⿸尼日')).toEqual(['假'])
+  })
+
+  it('prefers direct matches without falling back to reassociation', async () => {
+    expect(await adapter.encoded('⿱士口')).toEqual(['吉'])
+    expect(await adapter.encoded('⿱土口')).toEqual(['𠮷'])
+  })
+
+  it('finds 㞓 from ⿸尼日 in IDS search and structural search', async () => {
+    const search = createSearch(new Map([...MINI_TABLE].map(([c, seqs]) => [c, seqs.map(s => s.text)])))
+    expect(search.search('⿸尼日').hits.map(h => h.char)).toEqual(['㞓', '假'])
+    expect(search.search('⿸床木').hits.map(h => h.char)).toEqual(['麻', '摩'])
+    expect(search.structure('⿸尼日').hits.map(h => h.char)).toEqual(['㞓'])
+  })
+
+  it('reaches 㞓 and ⿸尸旨 in recursiveAlternatives for ⿸尼日', async () => {
+    const seen = []
+    for await (const ev of recursiveAlternatives(parse('⿸尼日').tree, adapter, { maxResults: 30, maxDepth: 3 })) {
+      if (ev.type === 'alternative') seen.push(write(ev.tree))
+    }
+    expect(seen).toContain('㞓')
+    expect(seen).toContain('⿸尸旨')
+  })
+
+  it('resolves ⿸尼日 to 㞓 against the shipped BabelStone IDS table', async () => {
+    const tsv = gunzipSync(readFileSync(new URL('../data/babelstone-ids.tsv.gz', import.meta.url))).toString('utf8')
+    const shipped = babelStoneAdapter({ table: parseIdsTable(tsv, 'babelstone'), worker: false })
+    expect(await shipped.encoded('⿸尼日')).toEqual(['㞓'])
+    expect((await shipped.findByIds('⿸尼日', { limit: 5 })).hits.map(h => h.char)).toContain('㞓')
+  })
+})
