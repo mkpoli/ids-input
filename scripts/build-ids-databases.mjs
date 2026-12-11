@@ -8,6 +8,7 @@
 //   bun scripts/build-ids-databases.mjs --fetch    # downloads external corpora into cache/ids-ext
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -735,6 +736,23 @@ const payload = {
 }
 
 const outPath = join(ROOT, 'demo', 'lib', 'ids-databases.json')
-writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+const jsonText = JSON.stringify(payload, null, 2) + '\n'
+writeFileSync(outPath, jsonText, 'utf8')
+const surveyDir = join(ROOT, 'data', 'open-survey')
+mkdirSync(surveyDir, { recursive: true })
+const buf = Buffer.from(jsonText, 'utf8')
+const surveyManifest = {
+  format: 'ids-input/ids-databases-survey',
+  version: 1,
+  counts: { corpora: dbNames.length, sharedCore: sharedCore.length, examples: examples.length },
+  corpora: dbNames,
+  licence: {
+    note: 'Aggregate statistics, similarity matrices and UPGMA clustering derived from public IDS and decomposition corpora; individual example sequences retain their upstream terms (GPL-2.0, Public Domain, MIT, CC BY-SA 3.0).',
+  },
+  files: [
+    { name: 'ids-databases.json', bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex'), type: 'application/json' },
+  ],
+}
+writeFileSync(join(surveyDir, 'manifest.json'), JSON.stringify(surveyManifest, null, 2) + '\n', 'utf8')
 console.log(`wrote ${outPath} (${dbNames.length} databases, ${sharedCore.length.toLocaleString()} core shared chars)`)
 console.log('totals:', payload.totals)

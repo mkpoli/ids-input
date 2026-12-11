@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import survey from '../demo/lib/ids-databases.json' with { type: 'json' }
+import surveyManifest from '../data/open-survey/manifest.json' with { type: 'json' }
 
 describe('ids-databases appendix dataset', () => {
   test('contains all ten empirically aligned corpora and positive core shared count', () => {
@@ -45,5 +48,16 @@ describe('ids-databases appendix dataset', () => {
     expect(Object.keys(survey.disagree_chise_babel).length).toBeGreaterThan(3)
     expect(survey.examples.length).toBeGreaterThanOrEqual(20)
     expect(survey.han_compose_drawn.length).toBeGreaterThan(0)
+  })
+
+  test('open-survey manifest matches demo/lib/ids-databases.json bytes and sha256', () => {
+    const raw = readFileSync(new URL('../demo/lib/ids-databases.json', import.meta.url))
+    const sha256 = createHash('sha256').update(raw).digest('hex')
+    expect(surveyManifest.format).toBe('ids-input/ids-databases-survey')
+    expect(surveyManifest.counts.corpora).toBe(survey.db_names.length)
+    expect(surveyManifest.counts.sharedCore).toBe(survey.shared_count)
+    expect(surveyManifest.files).toEqual([
+      { name: 'ids-databases.json', bytes: raw.length, sha256, type: 'application/json' },
+    ])
   })
 })

@@ -6,6 +6,7 @@
   import { appMessages } from './lib/locales.js'
   import manifest from '../data/open-data/manifest.json'
   import strokes from '../data/open-strokes/manifest.json'
+  import survey from '../data/open-survey/manifest.json'
   import seal from '../data/open-seal/manifest.json'
 
   const en = appMessages('en')
@@ -129,6 +130,26 @@
     </ul>
     <p class="note">Each source keeps its own terms:
       {#each seal.sources as source, index (source.key)}{index ? '; ' : ''}<a href={source.url}>{source.key}</a> {source.licence.spdx ?? source.licence.name}{/each}.</p>
+
+    <h2 id="ids-databases">IDS database survey</h2>
+    <p class="lead">Empirical cross-alignment of {survey.counts.corpora} public IDS and Han structural
+      decomposition corpora ({survey.corpora.join(', ')}), with block coverage, Unicode 15.1 operator
+      counts, 10×10 pairwise similarity matrices, and a UPGMA cluster tree. Interactive view on the
+      <a href="./ids-databases.html">IDS databases appendix</a>.</p>
+    <ul class="stats">
+      <li><b>{survey.counts.corpora}</b><span>aligned corpora</span></li>
+      <li><b>{survey.counts.sharedCore.toLocaleString('en')}</b><span>core shared ideographs</span></li>
+      <li><b>{survey.counts.examples}</b><span>side-by-side examples</span></li>
+    </ul>
+    <ul class="files stroke-files">
+      {#each [...survey.files, { name: 'manifest.json', bytes: 0 }] as file (file.name)}
+        <li>
+          <a href={`/data/open-survey/${file.name}`}>{file.name}</a>
+          {#if file.bytes}<span class="meta">{size(file.bytes)}</span>{/if}
+        </li>
+      {/each}
+    </ul>
+    <p class="note">{survey.licence.note}</p>
 
     <h2>Rebuild</h2>
     <p>The files are built from this repository with <code>bun scripts/build_open_ids.mjs</code>;

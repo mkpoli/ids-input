@@ -1,0 +1,32 @@
+{
+  "format": "ids-input/ids-databases-survey",
+  "version": 1,
+  "counts": {
+    "corpora": 10,
+    "sharedCore": 97679,
+    "examples": 24
+  },
+  "corpora": [
+    "CHISE-UCS",
+    "BabelStone",
+    "cjkvi-ids",
+    "hfhchan/ids",
+    "yibai-lv0",
+    "yibai-lv1",
+    "yibai-lv2",
+    "cjk-decomp",
+    "MakeMeAHanzi",
+    "KanjiVG"
+  ],
+  "licence": {
+    "note": "Aggregate statistics, similarity matrices and UPGMA clustering derived from public IDS and decomposition corpora; individual example sequences retain their upstream terms (GPL-2.0, Public Domain, MIT, CC BY-SA 3.0)."
+  },
+  "files": [
+    {
+      "name": "ids-databases.json",
+      "bytes": 42536,
+      "sha256": "1313d9d743032176f57146a73396d6546a53545f74772a9240e0e266ca473461",
+      "type": "application/json"
+    }
+  ]
+}
