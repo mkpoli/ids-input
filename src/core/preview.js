@@ -152,28 +152,76 @@ export async function drawnText(text, formed, options) {
   return shaped ?? plainText(text)
 }
 
+const NUMBERED_COMPONENT = /^\{[0-9]+\}$|^&X-0*[0-9]{1,4};$/
+const HAS_NUMBERED_COMPONENT = /\{[0-9]+\}|&X-0*[0-9]{1,4};/
+
 /**
  * `ask` asked for what draws a description: `drawable` writes each component no code point names as
  * a character or a description first, and the answer's parts and sketch are numbered by the
  * components of the description asked for, so a part chosen in the tree is the part drawn. Without
  * either, `ask` as it is.
  * @template {((text: string, options?: any) => Promise<any>) | undefined} T
- * @param {T} ask @param {((text: string, options?: any) => Promise<{ text: string, leaves: number[] }>) | undefined} drawable @returns {T}
+ * @param {T} ask @param {((text: string, options?: any) => Promise<{ text: string, leaves: number[], approximate?: string[] }>) | undefined} drawable @returns {T}
  */
 export function askDrawable(ask, drawable) {
   if (!ask || !drawable) return ask
   const wrapped = async (text, options) => {
     const swap = /[{&#㇯]/.test(text) ? await drawable(text, { signal: options?.signal }).catch(() => null) : null
-    if (!swap || swap.text === text) return ask(text, options)
-    const place = index => swap.leaves[index] ?? index
-    const onSketch = options?.onSketch && (sketch => options.onSketch(ownSketch(sketch, place)))
-    const drawn = await ask(swap.text, { ...options, onSketch })
-    if (!drawn) return drawn
-    /** @param {{ leaf?: number }} item */
-    const own = item => item.leaf === undefined ? item : { ...item, leaf: place(item.leaf) }
-    // A component drawn by a stand-in for its shape makes the drawing approximate, as an operator does.
-    const approximate = swap.approximate?.length ? [...new Set([...(drawn.approximate ?? []), ...swap.approximate])] : drawn.approximate
-    return { ...drawn, ...(approximate ? { approximate } : {}), ...(drawn.parts ? { parts: drawn.parts.map(own) } : {}), ...(drawn.emoji ? { emoji: drawn.emoji.map(own) } : {}) }
+    options?.signal?.throwIfAborted()
+    const active = swap && swap.text !== text ? swap : null
+    /** @param {{ text: string, leaves: number[], approximate?: string[] } | null} plan @param {boolean} [bufferSketch] */
+    const run = async (plan, bufferSketch = false) => {
+      /** @type {any[] | null} */
+      let buffered = null
+      const emit = (/** @type {any[]} */ sketch) => {
+        if (bufferSketch) buffered = sketch
+        else options?.onSketch?.(sketch)
+      }
+      if (!plan) {
+        const drawn = await ask(text, bufferSketch && options?.onSketch ? { ...options, onSketch: emit } : options)
+        return { drawn, buffered }
+      }
+      const place = (/** @type {number} */ index) => plan.leaves[index] ?? index
+      const onSketch = options?.onSketch && ((/** @type {any[]} */ sketch) => emit(ownSketch(sketch, place)))
+      const drawn = await ask(plan.text, { ...options, onSketch })
+      if (!drawn) return { drawn, buffered }
+      /** @param {{ leaf?: number }} item */
+      const own = item => item.leaf === undefined ? item : { ...item, leaf: place(item.leaf) }
+      // A component drawn by a stand-in for its shape makes the drawing approximate, as an operator does.
+      const approximate = plan.approximate?.length ? [...new Set([...(drawn.approximate ?? []), ...plan.approximate])] : drawn.approximate
+      return {
+        drawn: { ...drawn, ...(approximate ? { approximate } : {}), ...(drawn.parts ? { parts: drawn.parts.map(own) } : {}), ...(drawn.emoji ? { emoji: drawn.emoji.map(own) } : {}) },
+        buffered,
+      }
+    }
+    const { drawn } = await run(active)
+    const sent = active?.text ?? text
+    const missingNumbered = (drawn?.missing ?? []).filter((/** @type {string} */ item) => NUMBERED_COMPONENT.test(item))
+    const faceFallback = Boolean(drawn?.faceFallback && HAS_NUMBERED_COMPONENT.test(sent))
+    if (!options?.signal?.aborted && (missingNumbered.length || faceFallback)) {
+      const fallback = await drawable(text, { signal: options?.signal, expandComposer: true }).catch(error => {
+        if (options?.signal?.aborted || error?.name === 'AbortError') throw error
+        return null
+      })
+      options?.signal?.throwIfAborted()
+      const removesMissing = missingNumbered.some((/** @type {string} */ item) => !fallback?.text.includes(item))
+      if (fallback && fallback.text !== sent && (removesMissing || faceFallback)) {
+        const result = await run(fallback, true).catch(error => {
+          if (options?.signal?.aborted || error?.name === 'AbortError') throw error
+          return null
+        })
+        options?.signal?.throwIfAborted()
+        const alt = result?.drawn
+        const altMissing = (alt?.missing ?? []).filter((/** @type {string} */ item) => NUMBERED_COMPONENT.test(item)).length
+        const improvedMissing = missingNumbered.length > 0 && altMissing < missingNumbered.length && (faceFallback || !alt?.faceFallback)
+        const improvedFace = faceFallback && !alt?.faceFallback && !alt?.missing?.length
+        if (alt && (improvedMissing || improvedFace)) {
+          if (result.buffered) options?.onSketch?.(result.buffered)
+          return alt
+        }
+      }
+    }
+    return drawn
   }
   if (ask.warm) wrapped.warm = ask.warm
   return wrapped

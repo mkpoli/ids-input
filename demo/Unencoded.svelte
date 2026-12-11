@@ -446,7 +446,7 @@
   }
   const adapter = $derived(/** @type {import('../src/adapter/types.js').IdsAdapter} */ (/** @type {unknown} */ ({
     icon, fontStyle: 'sans',
-    drawable: async (/** @type {string} */ text) => custom?.drawableLeaves(text) ?? { text, leaves: [] },
+    drawable: async (/** @type {string} */ text, /** @type {import('../src/adapter/types.js').DrawableOptions} */ options = {}) => custom?.drawableLeaves(text, options) ?? { text, leaves: [] },
   })))
   // A form drawn as what is left of a character (㇯碌石): the subtraction is drawn as written, not
   // as the form it names, and only where the composer takes the part out of the character's own

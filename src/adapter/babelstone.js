@@ -851,9 +851,12 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         }
         return part
       },
-      async drawable(/** @type {string} */ sequence, /** @type {import('./types.js').Options} */ { signal } = {}) {
+      async drawable(/** @type {string} */ sequence, /** @type {import('./types.js').DrawableOptions} */ { signal, expandComposer } = {}) {
         signal?.throwIfAborted()
-        return /[{&#㇯]/.test(sequence) ? (await readCustom()).drawableLeaves(sequence) : { text: sequence, leaves: [] }
+        if (!/[{&#㇯]/.test(sequence)) return { text: sequence, leaves: [] }
+        const custom = await readCustom()
+        signal?.throwIfAborted()
+        return custom.drawableLeaves(sequence, { expandComposer })
       },
     } : {}),
     ...(positional || positionalText !== undefined ? { positionalForms: readPositional } : {}),
