@@ -2,7 +2,7 @@
   // The components of the output and the fill each one carries. A component without a fill takes
   // the drawing's ink; opening one writes the document through the session, so a fill is undoable
   // and travels with its layer.
-  import { isCustom } from '../../src/core/index.js'
+  import { isCustom, variationBase, variationOf } from '../../src/core/index.js'
   import { isSmallSeal } from '../../src/adapter/index.js'
   import Dialog from './Dialog.svelte'
   import FaceSample from './FaceSample.svelte'
@@ -14,7 +14,12 @@
   let { session, version = 0, chosen = null, disabled = false, draw = null, t, onchoose = null, onchange = () => {} } = $props()
 
   /** @param {string} char */
-  const shouldDraw = char => isCustom(char) || isSmallSeal(char)
+  const isCustomPart = char => isCustom(variationOf(char))
+  /** @param {string} char */
+  const shouldDraw = char => {
+    const base = variationBase(char)
+    return isCustomPart(char) || Boolean(base && isSmallSeal(base))
+  }
 
   const uid = $props.id()
   let open = $state(false)
@@ -102,10 +107,12 @@
             onclick={event => pick(part, event.currentTarget)}>
             <span class="glyph" aria-hidden="true">
               {#if draw && shouldDraw(part.char)}
-                <FaceSample sequence={part.char} {draw} delay={0}>
-                  {#snippet fallback()}<span class="glyph-fallback">{part.char}</span>{/snippet}
-                </FaceSample>
-              {:else if isCustom(part.char)}
+                {#key part.char}
+                  <FaceSample sequence={part.char} {draw} delay={0}>
+                    {#snippet fallback()}<span class="glyph-fallback">{part.char}</span>{/snippet}
+                  </FaceSample>
+                {/key}
+              {:else if isCustomPart(part.char)}
                 <span class="glyph-fallback">{part.char}</span>
               {:else}
                 {part.char}
