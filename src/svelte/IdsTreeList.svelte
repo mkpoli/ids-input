@@ -10,7 +10,7 @@
   // sibling moves there or on any other row switches places with it. Arrow keys move, ArrowRight
   // opens a row or steps into it, ArrowLeft closes it or steps out, and Enter edits the row in place
   // as a double click does.
-  import { isJurchen, isNode, samePath, write } from '../core/ids.js'
+  import { isJurchen, isNode, isSpace, parse, samePath, write } from '../core/ids.js'
   import { variationSelector } from '../core/variation.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
@@ -76,7 +76,8 @@
         part.parts.forEach((inner, i) => walk(inner, [...path, i], level + 1, { op: part.op, n: i + 1 }))
         return
       }
-      const name = parent ? t('ids.part', { part: part ?? t('ids.empty'), n: parent.n, name: editor.name(parent.op) }) : part === null ? t('ids.empty') : part
+      const shown = part === null ? t('ids.empty') : part === ' ' ? 'U+0020' : part === '\u3000' ? 'U+3000' : part
+      const name = parent ? t('ids.part', { part: shown, n: parent.n, name: editor.name(parent.op) }) : shown
       out.push({ key: key(path), path, level, node: false, part, seq: part ?? '⬚', name })
     }
     if (editor.tree) walk(editor.tree, [], 0, null)
@@ -235,7 +236,8 @@
       if (same) move(from, row.path); else exchange(from, row.path)
       return
     }
-    const given = event.dataTransfer?.getData('text/plain')?.trim()
+    const raw = event.dataTransfer?.getData('text/plain') ?? ''
+    const given = isSpace(raw) || (raw && !parse(raw, { open: true }).problem) ? raw : raw.trim()
     if (!given || editor.disabled) return
     event.preventDefault()
     editor.take(given, row.path)
@@ -281,7 +283,7 @@
           <OperatorIcon {op} size={16} />
           <span class="name">{row.name}</span>
         {:else}
-          <span class="part" class:empty={row.part === null} lang="ja">{#if vs && editor.adapter.icon && !isJurchen(vs.base)}<span class="part-form"><IdsPartIcon sequence={vs.sequence} adapter={editor.adapter} />{(row.part ?? '').slice(vs.sequence.length)}</span>{:else}{row.part ?? '⬚'}{/if}</span>
+          <span class="part" class:empty={row.part === null} lang="ja">{#if row.part !== null && isSpace(row.part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if vs && editor.adapter.icon && !isJurchen(vs.base)}<span class="part-form"><IdsPartIcon sequence={vs.sequence} adapter={editor.adapter} />{(row.part ?? '').slice(vs.sequence.length)}</span>{:else}{row.part ?? '⬚'}{/if}</span>
           {#if vs}<span class="vs-tag">{vs.tag}</span>{/if}
           <span class="name">{row.part === null ? t('ids.empty') : vs ? vs.codePoint : ''}</span>
         {/if}
@@ -314,6 +316,7 @@
   .part{display:grid;place-items:center;min-width:22px;font-family:var(--_font);font-size:20px;line-height:1.1}
   .part-form{display:inline-flex;align-items:center}
   .part.empty{font-size:15px;color:var(--_muted)}
+  .ids-space{color:var(--_muted);font-family:system-ui,sans-serif}
   .vs-tag{flex:none;padding:1px 5px;border-radius:4px;background:var(--_accent-light);color:var(--_accent);border:1px solid color-mix(in oklab,var(--_accent) 35%,transparent);font:600 10px/1.2 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
   .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--_muted)}
   li:where(.tinted){background:color-mix(in oklab,var(--tint) 9%,var(--_surface));color:color-mix(in oklab,var(--_ink) 80%,var(--tint))}

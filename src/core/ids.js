@@ -98,6 +98,10 @@ export const isJurchen = text => JURCHEN.test(text ?? '')
 /** @param {string | undefined} char */
 export const isSelector = char => char !== undefined && /^[︀-️\u{E0100}-\u{E01EF}]$/u.test(char)
 
+/** Whether `char` is a blank space operand: ASCII space (`U+0020`) or ideographic space (`U+3000`).
+ *  @param {string | undefined | null} char */
+export const isSpace = char => char === ' ' || char === '\u3000'
+
 /** Whether `char` may stand as a component. @param {string | undefined | null} char */
 export const isComponent = char => {
   const first = char && String.fromCodePoint(/** @type {number} */ (char.codePointAt(0)))
@@ -376,6 +380,7 @@ function readTree(text, open, mode) {
       const n = arity(char)
       if (!n) {
         if (open && EMPTY_MARKS.includes(char)) return null
+        if (isSpace(char)) return char
         // An emoji sequence may hold zero-width joiners; other invisible characters are not components.
         if (!emoji && /[\p{Cc}\p{Cf}\p{Z}]/u.test(char)) throw 'character'
         if (!isComponent(char)) throw 'component'
@@ -442,6 +447,7 @@ function endOf(chars, at, mode) {
   if (custom) return varied(custom.end, custom.text)
   const n = arity(char)
   if (!n) {
+    if (isSpace(char)) return at + 1
     if (!isComponent(char)) return -1
     const emoji = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*])/u.test(char) ? emojiPrefix(chars.slice(at).join('')) : ''
     if (emoji) return toneMarksAt(chars, at + [...emoji].length)
