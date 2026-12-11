@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { compose, unicodeSource } from '@han-compose/composer'
-import { smallSealSource } from '@han-compose/composer/small-seal'
+import { smallSealSource, smallSealTemplatesSource } from '@han-compose/composer/small-seal'
 import { babelStoneAdapter, createSealAssociations, hanToSealIds, hasNonSealLeaf, parseIdsTable, replaceSealLeaf } from '../src/adapter/index.js'
 import { parse } from '../src/core/ids.js'
 
@@ -93,5 +93,21 @@ describe('hanToSealIds', () => {
     expect(result?.reconstructed).toBe(true)
     expect(result?.complete).toBe(true)
     expect(result?.leaves[0]?.alternatives).toContain('\u{3DBC8}')
+  })
+
+  it('surfaces slot-matched Sealie positional templates (&SEAL-...;) and composes them via @han-compose/composer', async () => {
+    const clothesJade = hanToSealIds('⿰衣玉', assoc)
+    expect(clothesJade.complete).toBe(true)
+    const tplAlt = clothesJade.leaves[0]?.alternatives.find(a => a.startsWith('&SEAL-300-3E7B5-left-'))
+    expect(tplAlt).toBeDefined()
+
+    const swapped = replaceSealLeaf(clothesJade.sequence, 0, /** @type {string} */ (tplAlt))
+    expect(swapped).toBe(`⿰${tplAlt}${clothesJade.leaves[1]?.char}`)
+    expect(hasNonSealLeaf(parse(/** @type {string} */ (swapped), { open: true }).tree)).toBe(false)
+
+    const source = smallSealTemplatesSource({ fallback: smallSealSource({ fallback: unicodeSource() }) })
+    const drawn = await compose(source, /** @type {string} */ (swapped))
+    expect(drawn.d.length).toBeGreaterThan(200)
+    expect(drawn.stroke).toEqual([40, 40])
   })
 })
