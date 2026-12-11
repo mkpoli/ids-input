@@ -6,6 +6,7 @@ import { createCharacterInfo, componentExamples, mergeSources, openTangutSource 
 import { sealTable, sealNames, sealForms, isSmallSeal } from './seal-data.js'
 import { parseSealIdsTable } from './seal-ids.js'
 import { createSealAssociations, sealAssociationNames } from './seal-associations.js'
+import { hanToSealIds } from './seal-compose.js'
 import { shuishuNames, shuishuSequences, shuishuTable } from './shuishu-data.js'
 import { jurchenNames, jurchenSequences, jurchenTable } from './jurchen-data.js'
 import { componentIndex } from './containing.js'
@@ -68,7 +69,7 @@ const withSources = (row, sources) => {
 }
 
 /** The adapter's methods that read the description tables. */
-const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'containing']
+const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'containing', 'convertToSeal']
 
 /** The Japanese-tagged description leads, as in the corpus (`scripts/build_ids_corpus.mjs`): the
  * face draws the Japanese positional forms, and a source's base-form row would otherwise come first.
@@ -1139,6 +1140,15 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         indexGeneration = built.generation
       }
       return index.search(asked, limit)
+    },
+    /** @param {string} sequence @param {import('./types.js').Options} [options] */
+    async convertToSeal(sequence, { signal } = {}) {
+      const [assoc, built] = await Promise.all([readSealAssoc(), readSearch()])
+      signal?.throwIfAborted()
+      if (!assoc) return null
+      return hanToSealIds(sequence, assoc.index, {
+        expand: han => built.table.get(han)?.map(entry => entry.text) ?? null,
+      })
     },
     parts: readPalette,
     ...(sketches !== undefined ? { sketchTemplates: readSketches } : {}),
