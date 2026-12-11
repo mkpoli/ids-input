@@ -6,6 +6,7 @@
   import { appMessages } from './lib/locales.js'
   import manifest from '../data/open-data/manifest.json'
   import strokes from '../data/open-strokes/manifest.json'
+  import seal from '../data/open-seal/manifest.json'
 
   const en = appMessages('en')
   /** @param {string} key */
@@ -79,8 +80,9 @@
     <h2>Licence</h2>
     <p><a href={manifest.licence.url}>CC0 1.0 Universal</a>. This project's selection, arrangement,
       source notes and editorial readings are in the public domain. Some records transcribe material
-      under other terms; the source records name those terms where the project records them. Small Seal
-      descriptions stay in the GPL corpus and are not part of this release.</p>
+      under other terms; the source records name those terms where the project records them. CHISE's
+      Small Seal descriptions stay in the GPL corpus; non-GPL Small Seal tables sit in the Small
+      Seal section below.</p>
 
     <h2>Cite</h2>
     <p class="cite">IDS Input. Open IDS descriptions, version {manifest.version}.
@@ -107,6 +109,26 @@
     </ul>
     <p class="note">Each file keeps its source's terms:
       {#each strokes.sources as source, index (source.key)}{index ? '; ' : ''}<a href={source.url}>{source.key}</a> {source.licence.spdx ?? source.licence.name}{/each}.</p>
+
+    <h2 id="small-seal">Small Seal</h2>
+    <p class="lead">Seal-keyed Han↔Small Seal component associations and derived recursive Small Seal
+      IDS for Unicode 18.0 Small Seal (U+3D000–U+3FC3F), built without GPL sources.</p>
+    <ul class="stats">
+      <li><b>{seal.counts.components.toLocaleString('en')}</b><span>seal components</span></li>
+      <li><b>{seal.counts.templates.toLocaleString('en')}</b><span>Sealie templates</span></li>
+      <li><b>{seal.counts.links.toLocaleString('en')}</b><span>Han↔Seal links</span></li>
+      <li><b>{seal.counts.descriptions.toLocaleString('en')}</b><span>derived Seal IDS</span></li>
+    </ul>
+    <ul class="files stroke-files">
+      {#each [...seal.files, { name: 'manifest.json', bytes: 0 }] as file (file.name)}
+        <li>
+          <a href={`/data/open-seal/${file.name}`}>{file.name}</a>
+          {#if file.bytes}<span class="meta">{size(file.bytes)}</span>{/if}
+        </li>
+      {/each}
+    </ul>
+    <p class="note">Each source keeps its own terms:
+      {#each seal.sources as source, index (source.key)}{index ? '; ' : ''}<a href={source.url}>{source.key}</a> {source.licence.spdx ?? source.licence.name}{/each}.</p>
 
     <h2>Rebuild</h2>
     <p>The files are built from this repository with <code>bun scripts/build_open_ids.mjs</code>;

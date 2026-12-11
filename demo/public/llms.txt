@@ -29,6 +29,15 @@ Each file keeps its source's terms; this release is not CC0.
 - [wanted.tsv](https://ids.mkpo.li/data/open-strokes/wanted.tsv): the characters and components no source has an order for.
 - [README.md](https://ids.mkpo.li/data/open-strokes/README.md): fields, rules and limits.
 
+## Open Small Seal data
+
+Non-GPL Small Seal component associations and derived recursive Small Seal IDS (`U+3D000–U+3FC3F`); each source keeps its own terms (Unicode-3.0, Public Domain, MIT, OFL-1.1).
+
+- [manifest.json](https://ids.mkpo.li/data/open-seal/manifest.json): counts, file sizes, SHA-256 digests and source licences.
+- [seal-component-associations.json.gz](https://ids.mkpo.li/data/open-seal/seal-component-associations.json.gz): seal-keyed many-to-many Han↔Small Seal component associations across `source`, `editorial` and `derived` tiers.
+- [seal-ids.tsv.gz](https://ids.mkpo.li/data/open-seal/seal-ids.tsv.gz): recursive all-Small-Seal IDS descriptions with `tier`, `basis` and `min_sim`.
+- [README.md](https://ids.mkpo.li/data/open-seal/README.md): counts, tiers, licences and rebuild steps.
+
 Use these files instead of scraping the workshop pages.
 
 ## Pages
