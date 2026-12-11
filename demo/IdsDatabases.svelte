@@ -15,16 +15,16 @@
   const REGISTRY = [
     { name: 'CHISE-UCS', family: 'Ontology', status: 'Active', statusCls: 'active', ucs: 102893, range: 'Basic–Ext-J + Compat', unencoded: '&CDP-;, &GT-;, &AJ1-; (4,043)', license: 'GPL-2.0' },
     { name: 'CHISE Non-UCS', family: 'Ontology', status: 'Maintained', statusCls: 'maintained', ucs: 0, ucsLabel: '147,088 (non-UCS)', range: 'Daikanwa, HZK, CNS, CBETA, SW', unencoded: 'Native entity IDs', license: 'GPL-2.0' },
-    { name: 'BabelStone IDS.TXT', family: 'IRG Flat', status: 'Active', statusCls: 'active', ucs: 97680, range: 'Basic–Ext-I + 12 Compat', unencoded: '{1}–{120} (2,352 chars)', license: 'Public Domain' },
+    { name: 'BabelStone IDS.TXT', family: 'IRG Flat', status: 'Active', statusCls: 'active', ucs: 97680, ucsLabel: '97,680 (103,825 bundled)', range: 'Basic–Ext-I + 12 Compat', unencoded: '{1}–{120} (2,352 chars)', license: 'Public Domain' },
     { name: 'yi-bai/ids (lv0/1/2)', family: 'Multi-Level', status: 'Active', statusCls: 'active', ucs: 102033, range: 'Basic–Ext-J + Rad/Stroke', unencoded: 'Bai #(...) / {...} (569 in lv1)', license: 'MIT' },
-    { name: 'cjkvi/cjkvi-ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 97000, ucsLabel: '~88k–97k', range: 'Basic–Ext-F/I', unencoded: '&CDP-xxxx; entities', license: 'Mixed (GPL-derived)' },
-    { name: 'hfhchan/ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 97000, ucsLabel: '~97k', range: 'Basic–Ext-I', unencoded: 'Unicode-only / atomic', license: 'MIT' },
+    { name: 'cjkvi/cjkvi-ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 88908, range: 'Basic–Ext-F + Compat', unencoded: '&CDP-xxxx; entities', license: 'Mixed (GPL-derived)' },
+    { name: 'hfhchan/ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 47904, range: 'Basic–Ext-I (curated)', unencoded: 'Unicode-only / atomic', license: 'MIT' },
     { name: 'Unicode Unihan kIDS', family: 'IRG Flat', status: 'Proposed', statusCls: 'proposed', ucs: 0, ucsLabel: 'Unpopulated', range: 'Planned: All Unihan', unencoded: 'Encoded IDCs + components', license: 'Unicode License' },
     { name: 'han-compose', family: 'Multi-Level', status: 'Active', statusCls: 'active', ucs: 101947, range: 'BabelStone + yi-bai Ext-J', unencoded: '{n} + 7 drawn overrides', license: 'MIT' },
     { name: 'ids-input', family: 'Ontology', status: 'Active', statusCls: 'active', ucs: 102893, ucsLabel: 'Merged (~103k)', range: 'CHISE + Babel + yi-bai', unencoded: '2,058 X-IDs + 634 glyph-ids', license: 'MIT / GPL corpus' },
     { name: 'Academia Sinica CDP', family: 'Ontology', status: 'Maintained', statusCls: 'maintained', ucs: 70000, ucsLabel: '~70k+ (incl. ancient)', range: 'Oracle bone to modern', unencoded: 'CDP PUA inventory', license: 'Academic' },
-    { name: 'amake/cjk-decomp', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 75000, ucsLabel: '~75,000', range: 'Basic–Ext-D + Compat', unencoded: '~10k 5-digit IDs', license: 'MIT / Custom' },
-    { name: 'MakeMeAHanzi', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 9574, ucsLabel: '~9,574', range: 'Common ZH (BMP)', unencoded: '？ placeholder', license: 'Arphic / LGPL' },
+    { name: 'amake/cjk-decomp', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 74571, range: 'Basic–Ext-D + Compat', unencoded: '~10k 5-digit IDs', license: 'MIT / Custom' },
+    { name: 'MakeMeAHanzi', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 9574, range: 'Common ZH (BMP)', unencoded: '？ placeholder', license: 'Arphic / LGPL' },
     { name: 'KanjiVG', family: 'Non-IDC', status: 'Maintained', statusCls: 'maintained', ucs: 6700, ucsLabel: '~6,700+', range: 'JIS Kanji + Kana', unencoded: 'SVG <g> element tags', license: 'CC BY-SA 3.0' },
     { name: 'GlyphWiki / Wenlin CDL', family: 'Non-IDC', status: 'Active', statusCls: 'active', ucs: 100000, ucsLabel: '100k+ glyphs', range: 'UCS + historical variants', unencoded: 'KAGE / XML CDL strokes', license: 'Open / Proprietary' },
   ]
@@ -94,17 +94,44 @@
 
   let idcDb = $state('BabelStone')
   let regionSrc = $state(/** @type {'babel' | 'yibai'} */ ('babel'))
-  let metric = $state(/** @type {'exact' | 'top_op' | 'leaf_jaccard'} */ ('exact'))
+  let metric = $state(/** @type {'exact' | 'top_op' | 'leaf_jaccard'} */ ('leaf_jaccard'))
   let depthDb = $state('BabelStone')
   let exQuery = $state('')
   let exCat = $state('')
+  let exMode = $state(/** @type {'core5' | 'all9'} */ ('core5'))
 
+  const BLOCK_DBS = ['CHISE-UCS', 'BabelStone', 'cjkvi-ids', 'hfhchan/ids', 'yibai-lv1', 'cjk-decomp', 'MakeMeAHanzi']
   const blockEntries = Object.entries(survey.coverage_blocks)
-  const blockTotals = {
-    chise: blockEntries.reduce((s, [, r]) => s + (r['CHISE-UCS'] || 0), 0),
-    babel: blockEntries.reduce((s, [, r]) => s + (r.BabelStone || 0), 0),
-    yibai: blockEntries.reduce((s, [, r]) => s + (r['yibai-lv1'] || 0), 0),
-  }
+  const blockTotals = Object.fromEntries(
+    BLOCK_DBS.map(db => [db, blockEntries.reduce((s, [, r]) => s + (/** @type {Record<string, number>} */ (r)[db] || 0), 0)])
+  )
+
+  /** @typedef {{ id: string, members: number[], height: number, left?: UpgmaNode, right?: UpgmaNode }} UpgmaNode */
+  /** Compute SVG coordinates for the UPGMA dendrogram from survey.upgma_tree. */
+  const dendro = (() => {
+    /** @type {{ label: string, y: number }[]} */
+    const leaves = []
+    /** @type {{ d: string, x: number, y: number, h: number, color: string }[]} */
+    const branches = []
+    const x0 = 132, xSpan = 340, maxH = 0.25, y0 = 26, yStep = 28
+    /** @param {UpgmaNode} node @returns {{ x: number, y: number }} */
+    function layout(node) {
+      if (!node.left || !node.right) {
+        const y = y0 + leaves.length * yStep
+        leaves.push({ label: node.id, y })
+        return { x: x0, y }
+      }
+      const l = layout(node.left)
+      const r = layout(node.right)
+      const x = x0 + (node.height / maxH) * xSpan
+      const y = (l.y + r.y) / 2
+      const color = node.height < 0.08 ? 'var(--c-teal)' : node.height < 0.13 ? 'var(--ui-color-accent)' : node.height < 0.17 ? 'var(--c-indigo)' : 'var(--c-ochre)'
+      branches.push({ d: `M${l.x.toFixed(1)},${l.y.toFixed(1)} H${x.toFixed(1)} V${r.y.toFixed(1)} H${r.x.toFixed(1)}`, x, y, h: node.height, color })
+      return { x, y }
+    }
+    layout(/** @type {UpgmaNode} */ (survey.upgma_tree))
+    return { leaves, branches, height: y0 + leaves.length * yStep + 26, x0, xSpan, maxH }
+  })()
 
   const nonUcsEntries = Object.entries(survey.chise_nonucs)
   const nonUcsMax = Math.max(...nonUcsEntries.map(([, v]) => v), 1)
@@ -137,10 +164,10 @@
 
   const multiEntries = survey.db_names.map(db => {
     const md = /** @type {Record<string, number>} */ (/** @type {Record<string, Record<string, number>>} */ (survey.multi_dist)[db] ?? {})
+    const total = /** @type {Record<string, number>} */ (survey.totals)[db] || survey.shared_count
     const multi = (md['2'] || 0) + (md['3'] || 0) + (md['4+'] || 0)
-    return { db, multi, pct: (100 * multi / survey.shared_count).toFixed(1) }
+    return { db, multi, pctNum: (100 * multi / total), pct: (100 * multi / total).toFixed(1) }
   })
-  const multiMax = survey.shared_count * 0.45
 
   const disagreeEntries = Object.entries(survey.disagree_chise_babel).filter(([k]) => k !== 'Exact match')
   const disagreeTotal = disagreeEntries.reduce((s, [, v]) => s + v, 0)
@@ -191,10 +218,10 @@
           A quantitative and bibliographic survey of major IDS and Han structural-decomposition corpora—spanning CHISE, Unicode/IRG, BabelStone, <code>cjkvi-ids</code>, <code>yi-bai/ids</code> (zi.tools), <code>hfhchan/ids</code>, Academia Sinica CDP, <code>cjk-decomp</code>, vector-stroke corpora, and custom composition/input layers.
         </p>
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-val">14</div><div class="kpi-lbl">Databases &amp; structural corpora surveyed</div></div>
-          <div class="kpi"><div class="kpi-val">{survey.shared_count.toLocaleString()}</div><div class="kpi-lbl">Shared UCS ideographs cross-aligned</div></div>
-          <div class="kpi"><div class="kpi-val">95.2–99.9%</div><div class="kpi-lbl">Pairwise top-level IDC operator agreement</div></div>
-          <div class="kpi"><div class="kpi-val">80.5–86.1%</div><div class="kpi-lbl">Exact string match across major lineages</div></div>
+          <div class="kpi"><div class="kpi-val">9 / 14</div><div class="kpi-lbl">Empirically aligned / total surveyed corpora</div></div>
+          <div class="kpi"><div class="kpi-val">{survey.shared_count.toLocaleString()}</div><div class="kpi-lbl">Core shared UCS ideographs across full-range DBs</div></div>
+          <div class="kpi"><div class="kpi-val">95.2–99.9%</div><div class="kpi-lbl">Top-level IDC agreement among Unicode-IDS DBs</div></div>
+          <div class="kpi"><div class="kpi-val">72.8–98.2%</div><div class="kpi-lbl">Pairwise leaf-component Jaccard across 9 corpora</div></div>
         </div>
       </header>
 
@@ -267,37 +294,40 @@
         <p class="intro">
           All three primary UCS databases cover 100% of Basic, Ext-A, Ext-B, and Ext-F–I. Divergence appears at Ext-J (Unicode 17.0) and in Compatibility/Non-UCS corpora, where CHISE maintains 147,088 historical dictionary entries.
         </p>
+        <div class="panel">
+          <h3 class="no-mt">UCS Coverage by Block (7 Distinct Corpora)</h3>
+          <div tabindex="0" role="region" aria-labelledby="blk-cap" class="table-wrap compact">
+            <table>
+              <caption id="blk-cap">Measured code-point counts per Unicode block (rebuilt via <code>bun run build:ids-databases</code>)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Block</th>
+                  {#each BLOCK_DBS as db (db)}<th scope="col" class="num">{db}</th>{/each}
+                </tr>
+              </thead>
+              <tbody>
+                {#each blockEntries as [b, row] (b)}
+                  <tr>
+                    <th scope="row">{b}</th>
+                    {#each BLOCK_DBS as db (db)}
+                      <td class="num">{(/** @type {Record<string, number>} */ (row)[db] || 0).toLocaleString()}</td>
+                    {/each}
+                  </tr>
+                {/each}
+                <tr>
+                  <th scope="row">Total</th>
+                  {#each BLOCK_DBS as db (db)}
+                    <td class="num"><strong>{(blockTotals[db] || 0).toLocaleString()}</strong></td>
+                  {/each}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="panel">
-            <h3>UCS Coverage by Block</h3>
-            <div tabindex="0" role="region" aria-labelledby="blk-cap" class="table-wrap compact">
-              <table class="narrow">
-                <caption id="blk-cap">Measured code-point counts per Unicode block</caption>
-                <thead>
-                  <tr><th scope="col">Block</th><th scope="col" class="num">CHISE-UCS</th><th scope="col" class="num">BabelStone</th><th scope="col" class="num">yi-bai (lv0–2)</th></tr>
-                </thead>
-                <tbody>
-                  {#each blockEntries as [b, row] (b)}
-                    <tr>
-                      <th scope="row">{b}</th>
-                      <td class="num">{(row['CHISE-UCS'] || 0).toLocaleString()}</td>
-                      <td class="num">{(row.BabelStone || 0).toLocaleString()}</td>
-                      <td class="num">{(row['yibai-lv1'] || 0).toLocaleString()}</td>
-                    </tr>
-                  {/each}
-                  <tr>
-                    <th scope="row">Total UCS</th>
-                    <td class="num"><strong>{blockTotals.chise.toLocaleString()}</strong></td>
-                    <td class="num"><strong>{blockTotals.babel.toLocaleString()}</strong></td>
-                    <td class="num"><strong>{blockTotals.yibai.toLocaleString()}</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="panel">
-            <h3>CHISE Non-UCS Historical Corpora (147,088 entries)</h3>
+            <h3 class="no-mt">CHISE Non-UCS Historical Corpora (147,088 entries)</h3>
             <p class="subnote">Entries across 33 non-UCS files in <code>chise-ids</code>, mapping character identifiers from pre-Unicode and philological dictionaries.</p>
             <div class="bars">
               {#each nonUcsEntries as [label, val] (label)}
@@ -308,8 +338,11 @@
                 </div>
               {/each}
             </div>
+          </div>
 
-            <h3 class="mt">Local Custom Layers</h3>
+          <div class="panel">
+            <h3 class="no-mt">Local Custom Layers</h3>
+            <p class="subnote">Extensions maintained in <code>ids-input</code> and <code>han-compose</code> beyond upstream tables.</p>
             <div class="bars">
               {#each customEntries as [label, val] (label)}
                 <div class="bar-row">
@@ -385,22 +418,22 @@
       </section>
 
       <section class="chapter" id="clustering">
-        <h2>5. Empirical Clustering &amp; Pairwise Agreement</h2>
-        <p class="intro">Measured over all {survey.shared_count.toLocaleString()} shared UCS ideographs. Switch metrics to separate surface notation differences from structural tree agreement.</p>
+        <h2>5. Empirical Clustering &amp; Pairwise Agreement (9 Corpora)</h2>
+        <p class="intro">Measured over each pair's shared UCS overlap (hover any cell to inspect exact overlap size <code>n</code>). Switch metrics to separate surface notation differences from structural tree agreement.</p>
 
-        <div class="grid-2">
-          <div class="panel">
-            <div class="controls between">
-              <h3 class="no-mt">Pairwise Similarity Matrix</h3>
-              <div class="seg" role="group" aria-label="Similarity metric">
-                <button type="button" aria-pressed={metric === 'exact'} onclick={() => { metric = 'exact' }}>Any-IDS Exact</button>
-                <button type="button" aria-pressed={metric === 'top_op'} onclick={() => { metric = 'top_op' }}>Top-Level IDC</button>
-                <button type="button" aria-pressed={metric === 'leaf_jaccard'} onclick={() => { metric = 'leaf_jaccard' }}>Leaf Jaccard</button>
-              </div>
+        <div class="panel">
+          <div class="controls between">
+            <h3 class="no-mt">9×9 Pairwise Similarity Matrix</h3>
+            <div class="seg" role="group" aria-label="Similarity metric">
+              <button type="button" aria-pressed={metric === 'leaf_jaccard'} onclick={() => { metric = 'leaf_jaccard' }}>Leaf Jaccard</button>
+              <button type="button" aria-pressed={metric === 'top_op'} onclick={() => { metric = 'top_op' }}>Top-Level IDC</button>
+              <button type="button" aria-pressed={metric === 'exact'} onclick={() => { metric = 'exact' }}>Any-IDS Exact</button>
             </div>
+          </div>
+          <div tabindex="0" role="region" aria-label="Pairwise similarity heatmap" class="table-wrap compact" style="border:0">
             <table class="heatmap">
               <thead>
-                <tr><th></th>{#each survey.db_names as n (n)}<th scope="col">{n}</th>{/each}</tr>
+                <tr><th></th>{#each survey.db_names as n (n)}<th scope="col" title={n}>{n}</th>{/each}</tr>
               </thead>
               <tbody>
                 {#each activeMatrix as row, i (survey.db_names[i])}
@@ -408,7 +441,8 @@
                     <th scope="row">{survey.db_names[i]}</th>
                     {#each row as v, j (j)}
                       <td
-                        class:high={v > 62}
+                        class:high={v > 65}
+                        title={`${survey.db_names[i]} × ${survey.db_names[j]}: ${v.toFixed(1)}% (n = ${survey.matrices.overlap[i][j].toLocaleString()})`}
                         style:background={`color-mix(in oklab, var(--c-teal) ${Math.round(Math.max(0.07, Math.min(0.85, (v / 100) * 0.78)) * 100)}%, var(--ui-color-surface-sunken))`}
                       >{v.toFixed(1)}%</td>
                     {/each}
@@ -416,41 +450,50 @@
                 {/each}
               </tbody>
             </table>
-            <p class="subnote mt-sm">{METRIC_DESC[metric]}</p>
           </div>
+          <p class="subnote mt-sm">{METRIC_DESC[metric]}</p>
+        </div>
 
-          <div class="panel">
-            <h3 class="no-mt">UPGMA Cluster Dendrogram (Leaf-Jaccard Distance)</h3>
-            <p class="subnote">Average-linkage clustering on <code>1 − Leaf Jaccard</code> merges the three <code>yi-bai</code> levels first (0.018–0.050), then joins <code>BabelStone</code> (0.118), with <code>CHISE-UCS</code> as outgroup (0.146).</p>
-            <div class="svg-wrap">
-              <svg viewBox="0 0 540 230" width="540" height="230" role="img" aria-label="UPGMA hierarchical clustering dendrogram of five IDS databases">
-                <g stroke="currentColor" stroke-opacity="0.2" stroke-width="1">
-                  <line x1="150" y1="20" x2="150" y2="195"/><line x1="250" y1="20" x2="250" y2="195"/><line x1="350" y1="20" x2="350" y2="195"/><line x1="450" y1="20" x2="450" y2="195"/>
-                </g>
-                <g font-size="11" fill="currentColor" opacity="0.65" text-anchor="middle" font-family="ui-monospace, monospace">
-                  <text x="150" y="214">0.00</text><text x="250" y="214">0.05</text><text x="350" y="214">0.10</text><text x="450" y="214">0.15</text>
-                  <text x="300" y="228">Leaf-Jaccard Distance (1 − J)</text>
-                </g>
-                <g font-size="12.5" fill="currentColor" font-weight="600" text-anchor="end">
-                  <text x="138" y="40">yibai-lv1</text><text x="138" y="76">yibai-lv2</text><text x="138" y="112">yibai-lv0</text><text x="138" y="148">BabelStone</text><text x="138" y="184">CHISE-UCS</text>
-                </g>
-                <g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M150,36 H186 V72 H150" stroke="var(--c-teal)"/>
-                  <path d="M186,54 H250 V108 H150" stroke="var(--c-teal)"/>
-                  <path d="M250,81 H386 V144 H150" stroke="var(--ui-color-accent)"/>
-                  <path d="M386,112.5 H442 V180 H150" stroke="var(--c-indigo)"/>
-                </g>
-                <g font-size="10.5" font-family="ui-monospace, monospace" fill="currentColor">
-                  <text x="192" y="51">0.018</text><text x="256" y="78">0.050</text><text x="392" y="109">0.118</text><text x="448" y="146">0.146</text>
-                </g>
-              </svg>
-            </div>
+        <div class="panel">
+          <h3 class="no-mt">UPGMA Cluster Dendrogram (9 Corpora, Leaf-Jaccard Distance)</h3>
+          <p class="subnote">Average-linkage clustering on <code>1 − Leaf Jaccard</code> groups the three <code>yi-bai</code> levels first (0.018–0.050), then joins <code>cjkvi-ids</code> (0.103) and <code>BabelStone</code> (0.114); <code>CHISE-UCS</code> and <code>hfhchan/ids</code> form a sister clade (0.128), followed by <code>MakeMeAHanzi</code> (0.157) and <code>cjk-decomp</code> as the structural outgroup (0.238).</p>
+          <div class="svg-wrap">
+            <svg viewBox={`0 0 540 ${dendro.height}`} width="540" height={dendro.height} role="img" aria-label="UPGMA hierarchical clustering dendrogram of nine IDS databases">
+              <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1">
+                {#each [0, 0.05, 0.10, 0.15, 0.20, 0.25] as tick (tick)}
+                  {@const tx = dendro.x0 + (tick / dendro.maxH) * dendro.xSpan}
+                  <line x1={tx} y1="12" x2={tx} y2={dendro.height - 28} />
+                {/each}
+              </g>
+              <g font-size="10.5" fill="currentColor" opacity="0.65" text-anchor="middle" font-family="ui-monospace, monospace">
+                {#each [0, 0.05, 0.10, 0.15, 0.20, 0.25] as tick (tick)}
+                  {@const tx = dendro.x0 + (tick / dendro.maxH) * dendro.xSpan}
+                  <text x={tx} y={dendro.height - 14}>{tick.toFixed(2)}</text>
+                {/each}
+                <text x={dendro.x0 + dendro.xSpan / 2} y={dendro.height - 1}>Leaf-Jaccard Distance (1 − J)</text>
+              </g>
+              <g font-size="12" fill="currentColor" font-weight="600" text-anchor="end">
+                {#each dendro.leaves as lf (lf.label)}
+                  <text x={dendro.x0 - 10} y={lf.y + 4}>{lf.label}</text>
+                {/each}
+              </g>
+              <g fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                {#each dendro.branches as br, bi (bi)}
+                  <path d={br.d} stroke={br.color} />
+                {/each}
+              </g>
+              <g font-size="10" font-family="ui-monospace, monospace" fill="currentColor">
+                {#each dendro.branches as br, bi (bi)}
+                  <text x={br.x + 5} y={br.y - 3}>{br.h.toFixed(3)}</text>
+                {/each}
+              </g>
+            </svg>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="panel">
-            <h3 class="no-mt">Primary Tree Depth Distribution ({survey.shared_count.toLocaleString()} shared chars)</h3>
+            <h3 class="no-mt">Primary Tree Depth Distribution</h3>
             <div class="controls compact">
               <div class="seg" role="group" aria-label="Database for depth distribution">
                 {#each survey.db_names as db (db)}
@@ -471,12 +514,12 @@
 
           <div class="panel">
             <h3 class="no-mt">Polymorphism: Sequences per Character</h3>
-            <p class="subnote">Share of characters carrying 2 or more alternative or regional decompositions across the shared UCS set.</p>
+            <p class="subnote">Share of each corpus carrying 2 or more alternative or regional decompositions.</p>
             <div class="bars">
               {#each multiEntries as m (m.db)}
                 <div class="bar-row">
                   <span class="bar-label">{m.db}</span>
-                  <div class="bar-track"><div class="bar-fill teal" style:width={`${Math.max(1.2, (m.multi / multiMax) * 100).toFixed(1)}%`}></div></div>
+                  <div class="bar-track"><div class="bar-fill teal" style:width={`${Math.max(m.pctNum > 0 ? 1.2 : 0, (m.pctNum / 45) * 100).toFixed(1)}%`}></div></div>
                   <span class="bar-val">{m.pct}%</span>
                 </div>
               {/each}
@@ -557,20 +600,43 @@
             <option value="">All divergence categories</option>
             {#each categories as c (c)}<option value={c}>{c}</option>{/each}
           </select>
+          <div class="seg" role="group" aria-label="Explorer columns">
+            <button type="button" aria-pressed={exMode === 'core5'} onclick={() => { exMode = 'core5' }}>Core 5</button>
+            <button type="button" aria-pressed={exMode === 'all9'} onclick={() => { exMode = 'all9' }}>All 9 corpora</button>
+          </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="ex-cap" class="table-wrap">
           <table>
-            <caption id="ex-cap">Side-by-side decomposition comparison across five corpora ({filteredExamples.length} shown)</caption>
+            <caption id="ex-cap">Side-by-side decomposition comparison ({filteredExamples.length} shown)</caption>
             <thead>
-              <tr><th scope="col">Char</th><th scope="col">Divergence</th><th scope="col">CHISE-UCS</th><th scope="col">BabelStone</th><th scope="col">yi-bai lv0</th><th scope="col">yi-bai lv1</th><th scope="col">yi-bai lv2</th></tr>
+              <tr>
+                <th scope="col">Char</th>
+                <th scope="col">Divergence</th>
+                <th scope="col">CHISE-UCS</th>
+                <th scope="col">BabelStone</th>
+                {#if exMode === 'all9'}
+                  <th scope="col">cjkvi-ids</th>
+                  <th scope="col">hfhchan/ids</th>
+                {/if}
+                <th scope="col">yi-bai lv0</th>
+                <th scope="col">yi-bai lv1</th>
+                <th scope="col">yi-bai lv2</th>
+                {#if exMode === 'all9'}
+                  <th scope="col">cjk-decomp</th>
+                  <th scope="col">MakeMeAHanzi</th>
+                {/if}
+              </tr>
             </thead>
             <tbody>
               {#each filteredExamples as e (e.cp)}
+                {@const cols = exMode === 'all9'
+                  ? [e.chise, e.babelstone, e.cjkvi, e.hfhchan, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2, e.cjk_decomp, e.makemeahanzi]
+                  : [e.chise, e.babelstone, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2]}
                 <tr>
                   <th scope="row"><span class="char-cell" lang="ja">{e.char}</span><span class="cp-sub">{e.cp} · {e.block}</span></th>
                   <td>{e.category}</td>
-                  {#each [e.chise, e.babelstone, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2] as list, idx (idx)}
+                  {#each cols as list, idx (idx)}
                     {@const seqs = cleanSeqs(list)}
                     <td>
                       {#if seqs.length === 0}—{:else}
@@ -815,7 +881,7 @@
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
   .controls.compact { margin-bottom: 8px; }
   .controls.between { justify-content: space-between; }
-  .seg { display: inline-flex; background: var(--ui-color-surface-sunken); border: 1px solid var(--ui-color-border); border-radius: var(--ui-radius-md); padding: 2px; gap: 2px; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: var(--ui-color-surface-sunken); border: 1px solid var(--ui-color-border); border-radius: var(--ui-radius-md); padding: 2px; gap: 2px; }
   .seg button { appearance: none; border: 0; background: transparent; color: var(--ui-color-ink-muted); font: inherit; font-size: 12px; padding: 5px 9px; border-radius: var(--ui-radius-sm); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--ui-color-surface); color: var(--ui-color-ink); font-weight: 600; box-shadow: var(--ui-shadow-1); }
   .filter-input, .filter-select { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--ui-color-control-border); border-radius: var(--ui-radius-md); background: var(--ui-color-surface); color: var(--ui-color-ink); }
@@ -840,10 +906,10 @@
   .idc-name { font-size: 11.5px; color: var(--ui-color-ink-muted); }
   .idc-count { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-  .heatmap { width: 100%; min-inline-size: 0; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
-  .heatmap th { background: transparent; border: 0; font-size: 11.5px; padding: 5px 3px; text-align: center; position: static; overflow: hidden; text-overflow: ellipsis; }
-  .heatmap tbody th { text-align: right; padding-right: 6px; width: 82px; }
-  .heatmap td { border: 0; border-radius: 5px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 12px; padding: 7px 3px; }
+  .heatmap { width: 100%; min-inline-size: 640px; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+  .heatmap th { background: transparent; border: 0; font-size: 11px; padding: 5px 2px; text-align: center; position: static; overflow: hidden; text-overflow: ellipsis; }
+  .heatmap tbody th { text-align: right; padding-right: 6px; width: 96px; }
+  .heatmap td { border: 0; border-radius: 5px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 11.5px; padding: 7px 2px; }
   .heatmap td.high { color: #ffffff; }
   :global([data-theme="dark"]) .heatmap td.high { color: #0e1216; }
   @media (prefers-color-scheme: dark) {
