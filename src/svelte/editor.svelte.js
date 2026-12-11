@@ -13,7 +13,7 @@ import { insertAt } from './insertion.js'
 import { tokens, rangeToken } from './tokens.js'
 import { tick } from 'svelte'
 import { applyOperator, arity, clear, entryBody, unfinishedCustom, isCustom, isDescription, isMarks, isNode, nextEmpty, normalizeMarks, parse, partAt, paths, place as placed, reorderSiblings,
-  replaceAt, samePath, sameTree, swapParts, unwrap, variantOf, withMarks, write, writeDraft } from '../core/ids.js'
+  isSpace, replaceAt, samePath, sameTree, swapParts, unwrap, variantOf, withMarks, write, writeDraft } from '../core/ids.js'
 import { namingOperator, unalias } from '../core/aliases.js'
 import { commandFor } from '../core/keys.js'
 import { createHistory } from '../core/history.js'
@@ -497,7 +497,8 @@ export function createEditor(options) {
   }
   /** The part field: what it holds goes in the chosen slot, and the choice moves on to the next empty one. */
   function enter() {
-    const typedText = unalias(piece.trim())
+    const raw = isSpace(piece) || (piece && !parse(piece, { open: true }).problem) ? piece : piece.trim()
+    const typedText = isSpace(raw) || (raw && !parse(raw, { open: true }).problem) ? raw : unalias(raw)
     if (!typedText) return false
     return take(typedText)
   }

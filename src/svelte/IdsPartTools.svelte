@@ -4,7 +4,7 @@
   // (IdsAlternatives). A problem or the next slot to fill shows beneath; the alternatives float over
   // the page, so choosing a part does not move what is around it. A part chosen by selecting its text
   // in the field shows its alternatives beside the field, and the list here waits to be asked for.
-  import { isNode } from '../core/ids.js'
+  import { isNode, isSpace } from '../core/ids.js'
   import { shortcut } from './shortcut.js'
   import { watchFallback } from './fallback-font.js'
   import { createUnifiable } from './unifiable.svelte.js'
@@ -173,7 +173,7 @@
     <input class="ids-slot" bind:this={slot} bind:value={editor.piece} disabled={editor.disabled} lang="ja" spellcheck="false" autocomplete="off"
       aria-label={t('ids.slot')} placeholder={t('ids.slotHint')}
       onkeydown={event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); apply() } }} />
-    <button type="button" class="ids-apply" disabled={editor.disabled || !editor.piece.trim()} onclick={apply}>{t('ids.apply')}</button>
+    <button type="button" class="ids-apply" disabled={editor.disabled || (!isSpace(editor.piece) && !editor.piece.trim())} onclick={apply}>{t('ids.apply')}</button>
     <button type="button" class="ids-clear" disabled={editor.disabled || !editor.chosen || picked === null || picked === undefined}
       title={`${t('ids.clear')} (${shortcut('backspace')})`} onclick={() => editor.empty(editor.chosen)}><span class="ids-glyph" aria-hidden="true">⬚</span>{t('ids.clear')}{#if keyHints}<kbd aria-hidden="true">{shortcut('backspace', undefined, { compact: true })}</kbd>{/if}</button>
     <button type="button" class="ids-remove" disabled={editor.disabled || !isNode(picked)} title={t('ids.unwrapHint')} onclick={() => editor.remove(editor.chosen)}>{t('ids.unwrap')}</button>
