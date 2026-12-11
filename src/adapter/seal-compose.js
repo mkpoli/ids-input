@@ -34,6 +34,19 @@ import { createSealAssociations } from './seal-associations.js'
 
 const MOUND_SEAL = '\u{3FB00}' // 𿬀 (阜, left 阝)
 const CITY_SEAL = '\u{3E232}' // 𾈲 (邑, right 阝)
+const SEAL_TEMPLATE_RE = /^&SEAL-[A-Za-z0-9_-]+;$/
+
+/** @param {string} part */
+export const isSmallSealTemplate = part => SEAL_TEMPLATE_RE.test(part)
+
+/** @param {string | null} parentOp @param {number} childIdx @returns {'L' | 'R' | 'T' | 'B' | null} */
+function slotOf(parentOp, childIdx) {
+  if (parentOp === '⿰') return childIdx === 0 ? 'L' : childIdx === 1 ? 'R' : null
+  if (parentOp === '⿲') return childIdx === 0 ? 'L' : childIdx === 2 ? 'R' : null
+  if (parentOp === '⿱') return childIdx === 0 ? 'T' : childIdx === 1 ? 'B' : null
+  if (parentOp === '⿳') return childIdx === 0 ? 'T' : childIdx === 2 ? 'B' : null
+  return null
+}
 
 /**
  * Rank a `forHan` match so `source` > `grapheme-family` > `component-form` > other editorial/derived.
@@ -84,6 +97,10 @@ export function hanToSealIds(sequence, associations, options = {}) {
       const cp = han.codePointAt(0)?.toString(16).toUpperCase() ?? ''
       return { han, seal: `u:${cp}`, char: han, tier: 'source', basis: 'literal', ambiguous: false, alternatives: [] }
     }
+    if (isSmallSealTemplate(han)) {
+      const tid = `seal:${han.slice(6, -1)}`
+      return { han, seal: tid, char: han, tier: 'editorial', basis: 'literal', ambiguous: false, alternatives: [] }
+    }
     // Slot-aware disambiguation for 阝: left is 阜 (U+3FB00), right is 邑 (U+3E232).
     if (han === '阝' && (parentOp === '⿰' || parentOp === '⿲')) {
       const isLeft = childIdx === 0
@@ -119,6 +136,19 @@ export function hanToSealIds(sequence, associations, options = {}) {
     )
     for (const c of derivedRadicals) {
       if (c && !allAlts.includes(c)) allAlts.push(c)
+    }
+    // Surface up to 2 slot-matched reviewed Sealie positional templates (&SEAL-...;) as alternatives.
+    const slot = slotOf(parentOp, childIdx)
+    if (slot) {
+      const slotTemplates = index.forHan(han, { kinds: ['template'], tiers: ['editorial'] })
+        .filter(m => m.slot === slot && m.seal.startsWith('seal:'))
+        .slice()
+        .sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || (a.seal < b.seal ? -1 : a.seal > b.seal ? 1 : 0))
+        .slice(0, 2)
+      for (const tpl of slotTemplates) {
+        const entity = `&SEAL-${tpl.seal.slice(5)};`
+        if (!allAlts.includes(entity)) allAlts.push(entity)
+      }
     }
     /** @type {SealConvertedLeaf} */
     const leaf = {
@@ -207,7 +237,7 @@ export function hanToSealIds(sequence, associations, options = {}) {
 export function hasNonSealLeaf(part) {
   if (part == null) return false
   if (isNode(part)) return part.parts.some(hasNonSealLeaf)
-  return !isSmallSeal(part)
+  return !isSmallSeal(part) && !isSmallSealTemplate(part)
 }
 
 /**
