@@ -1900,7 +1900,7 @@
           </div>
         </div>
         {#if !embed}
-        <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} {t}
+        <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} draw={icons} {t}
           onchoose={path => editor.choose(path, { toggle: false })} onchange={layerChanged} />
         {/if}
         <dialog id="large-preview" class="large-dialog" bind:this={largeDialog} aria-label={t('app.preview.large')}
