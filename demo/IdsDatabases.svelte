@@ -192,7 +192,7 @@
 </svelte:head>
 
 <div class="page">
-  <PageHeader page="ids-databases" title="IDS databases" {t} links={[{ href: './sources.html', label: t('sources.title') }, { href: './unencoded.html', label: t('appendix.title') }]} />
+  <PageHeader page="ids-databases" title="IDS databases" {t} links={[{ href: './open-data.html#ids-databases', label: t('app.openData') }, { href: './sources.html', label: t('sources.title') }, { href: './unencoded.html', label: t('appendix.title') }]} />
 
   <div class="layout">
     <nav class="toc" aria-label="Survey sections">

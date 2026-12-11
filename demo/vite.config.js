@@ -181,6 +181,10 @@ const OPEN_STROKES = fileURLToPath(new URL('../data/open-strokes/', import.meta.
 // The non-GPL Small Seal release sits under data/open-seal/, served at /data/open-seal/ alongside
 // its compressed tables in data/.
 const OPEN_SEAL = fileURLToPath(new URL('../data/open-seal/', import.meta.url))
+// The 10-corpus IDS database survey JSON sits in demo/lib/ and its manifest in data/open-survey/,
+// served at /data/open-survey/.
+const OPEN_SURVEY = fileURLToPath(new URL('../data/open-survey/', import.meta.url))
+const DEMO_LIB = fileURLToPath(new URL('./lib/', import.meta.url))
 const DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url))
 
 // The stroke-order entry page (`strokes.html`) is served while developing only, and saves into
@@ -251,6 +255,19 @@ function openData() {
         response.setHeader('Content-Type', OPEN_DATA_TYPES[extname(file)] ?? 'application/octet-stream')
         response.end(readFileSync(file))
       })
+      server.middlewares.use('/data/open-survey', (request, response, next) => {
+        let name
+        try { name = decodeURIComponent((request.url ?? '').split('?')[0].replace(/^\//, '')) } catch { return next() }
+        if (!name || name.startsWith('.') || name.includes('/')) return next()
+        const surveyManifest = JSON.parse(readFileSync(join(OPEN_SURVEY, 'manifest.json'), 'utf8'))
+        const allowed = new Set(['manifest.json', ...surveyManifest.files.map(file => file.name)])
+        if (!allowed.has(name)) return next()
+        const inSurvey = join(OPEN_SURVEY, name)
+        const file = existsSync(inSurvey) ? inSurvey : join(DEMO_LIB, name)
+        if (!existsSync(file) || !statSync(file).isFile()) return next()
+        response.setHeader('Content-Type', OPEN_DATA_TYPES[extname(file)] ?? 'application/octet-stream')
+        response.end(readFileSync(file))
+      })
     },
     writeBundle() {
       const out = join(import.meta.dirname, '..', 'dist', 'data', 'open-data')
@@ -268,6 +285,13 @@ function openData() {
       for (const name of ['manifest.json', ...sealManifest.files.map(file => file.name)]) {
         const src = existsSync(join(OPEN_SEAL, name)) ? join(OPEN_SEAL, name) : join(DATA_DIR, name)
         copyFileSync(src, join(seal, name))
+      }
+      const survey = join(import.meta.dirname, '..', 'dist', 'data', 'open-survey')
+      mkdirSync(survey, { recursive: true })
+      const surveyManifest = JSON.parse(readFileSync(join(OPEN_SURVEY, 'manifest.json'), 'utf8'))
+      for (const name of ['manifest.json', ...surveyManifest.files.map(file => file.name)]) {
+        const src = existsSync(join(OPEN_SURVEY, name)) ? join(OPEN_SURVEY, name) : join(DEMO_LIB, name)
+        copyFileSync(src, join(survey, name))
       }
     },
   }

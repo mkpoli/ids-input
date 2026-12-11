@@ -38,6 +38,13 @@ Non-GPL Small Seal component associations and derived recursive Small Seal IDS (
 - [seal-ids.tsv.gz](https://ids.mkpo.li/data/open-seal/seal-ids.tsv.gz): recursive all-Small-Seal IDS descriptions with `tier`, `basis` and `min_sim`.
 - [README.md](https://ids.mkpo.li/data/open-seal/README.md): counts, tiers, licences and rebuild steps.
 
+## Open IDS database survey
+
+Empirical cross-alignment of 10 public IDS and Han structural decomposition corpora (`CHISE-UCS`, `BabelStone`, `cjkvi-ids`, `hfhchan/ids`, `yibai-lv0/1/2`, `cjk-decomp`, `MakeMeAHanzi`, `KanjiVG`).
+
+- [manifest.json](https://ids.mkpo.li/data/open-survey/manifest.json): corpus list, counts, byte size and SHA-256 digest.
+- [ids-databases.json](https://ids.mkpo.li/data/open-survey/ids-databases.json): block coverage, operator distributions, 10×10 similarity/overlap matrices, UPGMA tree and example divergences.
+
 Use these files instead of scraping the workshop pages.
 
 ## Pages
@@ -45,3 +52,4 @@ Use these files instead of scraping the workshop pages.
 - [Workshop](https://ids.mkpo.li/)
 - [Sources](https://ids.mkpo.li/sources)
 - [Open data](https://ids.mkpo.li/open-data)
+- [IDS databases](https://ids.mkpo.li/ids-databases)
