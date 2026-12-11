@@ -14,6 +14,7 @@ import { createSearch, readForms, readStructuralForms, turn } from '../core/sear
 import { createNameSearch, readFolds, readNames } from '../core/names.js'
 import { unicodeProperty } from '../core/unicode.js'
 import { isComponent, isCustom, isSequence, parse, write } from '../core/ids.js'
+import { reassociateTrees } from '../core/reassociate.js'
 import { createCustomComponents } from '../core/custom-components.js'
 import { formedText } from '../core/forms.js'
 import { readPositionalForms } from '../core/positional.js'
@@ -1079,19 +1080,40 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         }
         return written.flatMap(text => by.get(text) ?? [])
       }
+      /** @param {string} char @returns {import('../core/ids.js').Node[]} */
+      const expand = char => {
+        /** @type {import('../core/ids.js').Node[]} */
+        const out = []
+        for (const { text } of search.table.get(char) ?? []) {
+          const parsed = parse(text).tree
+          if (parsed && typeof parsed !== 'string') out.push(parsed)
+        }
+        return out
+      }
+      /** @param {import('../core/ids.js').Part} root @returns {string[]} */
+      const resolveReassociated = root => {
+        /** @type {string[]} */
+        const found = []
+        for (const candidate of reassociateTrees(root, expand)) {
+          for (const char of resolve(candidate)) if (!found.includes(char)) found.push(char)
+        }
+        return found
+      }
       // ⿻[1:]丨日 names 甲 where ⿻丨日 names 申: try the modifiers first, then without them.
       const exact = resolve(tree)
-      if (onlyTagged) return [...new Set(exact)]
+      if (onlyTagged) return [...new Set(exact.length ? exact : resolveReassociated(tree))]
       /** Whether any node of the tree carries a modifier; a tree without one needs one lookup.
        * @param {import('../core/ids.js').Part} part @returns {boolean} */
       const modified = part => typeof part === 'object' && part !== null
         && (Boolean(part.note) || part.parts.some(modified))
-      if (!modified(tree)) return [...new Set(exact)]
+      if (!modified(tree)) return [...new Set(exact.length ? exact : resolveReassociated(tree))]
       /** The tree without the modifiers a description narrows, for the descriptions it names
        * anyway. @param {import('../core/ids.js').Part} part @returns {import('../core/ids.js').Part} */
       const plain = part => typeof part !== 'object' || part === null
         ? part : { op: part.op, parts: part.parts.map(plain) }
-      return [...new Set([...exact, ...resolve(plain(tree))])]
+      const plainTree = plain(tree)
+      const combined = [...new Set([...exact, ...resolve(plainTree)])]
+      return combined.length ? combined : [...new Set(resolveReassociated(plainTree))]
     },
     /** @param {string} query @param {import('./types.js').Options} [options] */
     async findByStructure(query, { limit = 60, signal } = {}) {
