@@ -178,6 +178,10 @@ const OPEN_DATA = fileURLToPath(new URL('../data/open-data/', import.meta.url))
 const OPEN_DATA_TYPES = { '.json': 'application/json; charset=utf-8', '.tsv': 'text/tab-separated-values; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.gz': 'application/gzip', '.txt': 'text/plain; charset=utf-8' }
 // The stroke-order release sits beside it under data/open-strokes/, served at /data/open-strokes/.
 const OPEN_STROKES = fileURLToPath(new URL('../data/open-strokes/', import.meta.url))
+// The non-GPL Small Seal release sits under data/open-seal/, served at /data/open-seal/ alongside
+// its compressed tables in data/.
+const OPEN_SEAL = fileURLToPath(new URL('../data/open-seal/', import.meta.url))
+const DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url))
 
 // The stroke-order entry page (`strokes.html`) is served while developing only, and saves into
 // `data/stroke-orders-entered.tsv`: the file is the store, and the data build reads it. No build
@@ -234,6 +238,19 @@ function openData() {
         response.setHeader('Content-Type', OPEN_DATA_TYPES[extname(file)] ?? 'application/octet-stream')
         response.end(readFileSync(file))
       })
+      server.middlewares.use('/data/open-seal', (request, response, next) => {
+        let name
+        try { name = decodeURIComponent((request.url ?? '').split('?')[0].replace(/^\//, '')) } catch { return next() }
+        if (!name || name.startsWith('.') || name.includes('/')) return next()
+        const sealManifest = JSON.parse(readFileSync(join(OPEN_SEAL, 'manifest.json'), 'utf8'))
+        const allowed = new Set(['manifest.json', ...sealManifest.files.map(file => file.name)])
+        if (!allowed.has(name)) return next()
+        const inSeal = join(OPEN_SEAL, name)
+        const file = existsSync(inSeal) ? inSeal : join(DATA_DIR, name)
+        if (!existsSync(file) || !statSync(file).isFile()) return next()
+        response.setHeader('Content-Type', OPEN_DATA_TYPES[extname(file)] ?? 'application/octet-stream')
+        response.end(readFileSync(file))
+      })
     },
     writeBundle() {
       const out = join(import.meta.dirname, '..', 'dist', 'data', 'open-data')
@@ -245,6 +262,13 @@ function openData() {
       mkdirSync(strokes, { recursive: true })
       const listed = JSON.parse(readFileSync(join(OPEN_STROKES, 'manifest.json'), 'utf8'))
       for (const name of ['manifest.json', ...listed.texts, ...listed.files.map(file => file.name)]) copyFileSync(join(OPEN_STROKES, name), join(strokes, name))
+      const seal = join(import.meta.dirname, '..', 'dist', 'data', 'open-seal')
+      mkdirSync(seal, { recursive: true })
+      const sealManifest = JSON.parse(readFileSync(join(OPEN_SEAL, 'manifest.json'), 'utf8'))
+      for (const name of ['manifest.json', ...sealManifest.files.map(file => file.name)]) {
+        const src = existsSync(join(OPEN_SEAL, name)) ? join(OPEN_SEAL, name) : join(DATA_DIR, name)
+        copyFileSync(src, join(seal, name))
+      }
     },
   }
 }

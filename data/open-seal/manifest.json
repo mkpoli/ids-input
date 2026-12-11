@@ -1,0 +1,69 @@
+{
+  "format": "ids-input/open-seal",
+  "version": 1,
+  "counts": {
+    "components": 11499,
+    "encoded": 11328,
+    "templates": 171,
+    "links": 44880,
+    "linksByTier": {
+      "source": 11328,
+      "editorial": 33536,
+      "derived": 16
+    },
+    "descriptions": 8230,
+    "descriptionsByTier": {
+      "editorial": 1,
+      "derived": 8229
+    }
+  },
+  "sources": [
+    {
+      "key": "unicode-seal",
+      "name": "Unicode 18.0 Small Seal (SealSources.txt / kSEAL_MCJK)",
+      "url": "https://www.unicode.org/Public/18.0.0/",
+      "licence": {
+        "spdx": "Unicode-3.0",
+        "url": "https://www.unicode.org/license.txt"
+      }
+    },
+    {
+      "key": "babelstone",
+      "name": "BabelStone IDS and component-forms tables",
+      "url": "https://www.babelstone.co.uk/CJK/IDS.TXT",
+      "licence": {
+        "name": "Public Domain",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "key": "sealie",
+      "name": "Sealie font and han-decompose Small Seal component cuts",
+      "url": "https://github.com/mkpoli/han-decompose",
+      "licence": {
+        "spdx": "MIT AND OFL-1.1",
+        "url": "https://opensource.org/license/mit"
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "seal-component-associations.json.gz",
+      "bytes": 420065,
+      "sha256": "fc22ac5c546f77eca64be6c6e71baf3056e6046283c2b12ff0ddec0db55f96cd",
+      "type": "application/gzip"
+    },
+    {
+      "name": "seal-ids.tsv.gz",
+      "bytes": 98103,
+      "sha256": "249f4e0c034dc3f55e091d907b7fef5efc302768c16fba8db0a9f84bf980dda0",
+      "type": "application/gzip"
+    },
+    {
+      "name": "README.md",
+      "bytes": 2201,
+      "sha256": "29dc888564608079d7a3961228f229930c8e02102d981314d79c98122c6c2ecd",
+      "type": "text/markdown"
+    }
+  ]
+}
