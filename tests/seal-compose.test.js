@@ -109,5 +109,9 @@ describe('hanToSealIds', () => {
     const drawn = await compose(source, /** @type {string} */ (swapped))
     expect(drawn.d.length).toBeGreaterThan(200)
     expect(drawn.stroke).toEqual([40, 40])
+
+    // Long (>48-char) Sealie template entities also parse cleanly in ids-input's tokenizer.
+    const longEntity = '&SEAL-119-3DAB3-left-v4-reviewed-ordinary-left-bird-eight-path-connected-body;'
+    expect(parse(`⿰${longEntity}\u{3D06D}`, { open: true }).problem).toBeUndefined()
   })
 })

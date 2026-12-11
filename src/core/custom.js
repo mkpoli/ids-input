@@ -13,7 +13,7 @@
 /** @typedef {'numbered' | 'entity' | 'chain'} CustomKind */
 
 /** The longest custom component, in code points. */
-const LONGEST = 48
+const LONGEST = 128
 const NUMBER = /^[0-9]{1,4}$/
 const ENTITY = /^[A-Za-z][A-Za-z0-9+_-]*$/
 /** A chain's contents: strokes and the characters that stand for them, stroke letters, the reversal
