@@ -25,7 +25,7 @@
     { name: 'Academia Sinica CDP', family: 'Ontology', status: 'Maintained', statusCls: 'maintained', ucs: 70000, ucsLabel: '~70k+ (incl. ancient)', range: 'Oracle bone to modern', unencoded: 'CDP PUA inventory', license: 'Academic' },
     { name: 'amake/cjk-decomp', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 74571, range: 'Basic–Ext-D + Compat', unencoded: '~10k 5-digit IDs', license: 'MIT / Custom' },
     { name: 'MakeMeAHanzi', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 9574, range: 'Common ZH (BMP)', unencoded: '？ placeholder', license: 'Arphic / LGPL' },
-    { name: 'KanjiVG', family: 'Non-IDC', status: 'Maintained', statusCls: 'maintained', ucs: 6700, ucsLabel: '~6,700+', range: 'JIS Kanji + Kana', unencoded: 'SVG <g> element tags', license: 'CC BY-SA 3.0' },
+    { name: 'KanjiVG', family: 'Non-IDC', status: 'Maintained', statusCls: 'maintained', ucs: 6446, ucsLabel: '6,446 Han (6,703 total)', range: 'JIS Kanji + Kana', unencoded: 'SVG <g> element tags', license: 'CC BY-SA 3.0' },
     { name: 'GlyphWiki / Wenlin CDL', family: 'Non-IDC', status: 'Active', statusCls: 'active', ucs: 100000, ucsLabel: '100k+ glyphs', range: 'UCS + historical variants', unencoded: 'KAGE / XML CDL strokes', license: 'Open / Proprietary' },
   ]
 
@@ -98,9 +98,9 @@
   let depthDb = $state('BabelStone')
   let exQuery = $state('')
   let exCat = $state('')
-  let exMode = $state(/** @type {'core5' | 'all9'} */ ('core5'))
+  let exMode = $state(/** @type {'core5' | 'all10'} */ ('core5'))
 
-  const BLOCK_DBS = ['CHISE-UCS', 'BabelStone', 'cjkvi-ids', 'hfhchan/ids', 'yibai-lv1', 'cjk-decomp', 'MakeMeAHanzi']
+  const BLOCK_DBS = ['CHISE-UCS', 'BabelStone', 'cjkvi-ids', 'hfhchan/ids', 'yibai-lv1', 'cjk-decomp', 'MakeMeAHanzi', 'KanjiVG']
   const blockEntries = Object.entries(survey.coverage_blocks)
   const blockTotals = Object.fromEntries(
     BLOCK_DBS.map(db => [db, blockEntries.reduce((s, [, r]) => s + (/** @type {Record<string, number>} */ (r)[db] || 0), 0)])
@@ -218,10 +218,10 @@
           A quantitative and bibliographic survey of major IDS and Han structural-decomposition corpora—spanning CHISE, Unicode/IRG, BabelStone, <code>cjkvi-ids</code>, <code>yi-bai/ids</code> (zi.tools), <code>hfhchan/ids</code>, Academia Sinica CDP, <code>cjk-decomp</code>, vector-stroke corpora, and custom composition/input layers.
         </p>
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-val">9 / 14</div><div class="kpi-lbl">Empirically aligned / total surveyed corpora</div></div>
+          <div class="kpi"><div class="kpi-val">10 / 14</div><div class="kpi-lbl">Empirically aligned / total surveyed corpora</div></div>
           <div class="kpi"><div class="kpi-val">{survey.shared_count.toLocaleString()}</div><div class="kpi-lbl">Core shared UCS ideographs across full-range DBs</div></div>
-          <div class="kpi"><div class="kpi-val">95.2–99.9%</div><div class="kpi-lbl">Top-level IDC agreement among Unicode-IDS DBs</div></div>
-          <div class="kpi"><div class="kpi-val">72.8–98.2%</div><div class="kpi-lbl">Pairwise leaf-component Jaccard across 9 corpora</div></div>
+          <div class="kpi"><div class="kpi-val">90.1–99.9%</div><div class="kpi-lbl">Top-level IDC agreement across IDS &amp; vector DBs</div></div>
+          <div class="kpi"><div class="kpi-val">72.2–98.3%</div><div class="kpi-lbl">Pairwise leaf-component Jaccard across 10 corpora</div></div>
         </div>
       </header>
 
@@ -295,7 +295,7 @@
           All three primary UCS databases cover 100% of Basic, Ext-A, Ext-B, and Ext-F–I. Divergence appears at Ext-J (Unicode 17.0) and in Compatibility/Non-UCS corpora, where CHISE maintains 147,088 historical dictionary entries.
         </p>
         <div class="panel">
-          <h3 class="no-mt">UCS Coverage by Block (7 Distinct Corpora)</h3>
+          <h3 class="no-mt">UCS Coverage by Block (8 Distinct Corpora)</h3>
           <div tabindex="0" role="region" aria-labelledby="blk-cap" class="table-wrap compact">
             <table>
               <caption id="blk-cap">Measured code-point counts per Unicode block (rebuilt via <code>bun run build:ids-databases</code>)</caption>
@@ -418,12 +418,12 @@
       </section>
 
       <section class="chapter" id="clustering">
-        <h2>5. Empirical Clustering &amp; Pairwise Agreement (9 Corpora)</h2>
+        <h2>5. Empirical Clustering &amp; Pairwise Agreement (10 Corpora)</h2>
         <p class="intro">Measured over each pair's shared UCS overlap (hover any cell to inspect exact overlap size <code>n</code>). Switch metrics to separate surface notation differences from structural tree agreement.</p>
 
         <div class="panel">
           <div class="controls between">
-            <h3 class="no-mt">9×9 Pairwise Similarity Matrix</h3>
+            <h3 class="no-mt">10×10 Pairwise Similarity Matrix</h3>
             <div class="seg" role="group" aria-label="Similarity metric">
               <button type="button" aria-pressed={metric === 'leaf_jaccard'} onclick={() => { metric = 'leaf_jaccard' }}>Leaf Jaccard</button>
               <button type="button" aria-pressed={metric === 'top_op'} onclick={() => { metric = 'top_op' }}>Top-Level IDC</button>
@@ -455,10 +455,10 @@
         </div>
 
         <div class="panel">
-          <h3 class="no-mt">UPGMA Cluster Dendrogram (9 Corpora, Leaf-Jaccard Distance)</h3>
-          <p class="subnote">Average-linkage clustering on <code>1 − Leaf Jaccard</code> groups the three <code>yi-bai</code> levels first (0.018–0.050), then joins <code>cjkvi-ids</code> (0.103) and <code>BabelStone</code> (0.114); <code>CHISE-UCS</code> and <code>hfhchan/ids</code> form a sister clade (0.128), followed by <code>MakeMeAHanzi</code> (0.157) and <code>cjk-decomp</code> as the structural outgroup (0.238).</p>
+          <h3 class="no-mt">UPGMA Cluster Dendrogram (10 Corpora, Leaf-Jaccard Distance)</h3>
+          <p class="subnote">Average-linkage clustering on <code>1 − Leaf Jaccard</code> groups the three <code>yi-bai</code> levels first (0.018–0.050), then joins <code>cjkvi-ids</code> (0.103) and <code>BabelStone</code> (0.114); <code>CHISE-UCS</code> and <code>hfhchan/ids</code> form a sister clade (0.128), followed by <code>MakeMeAHanzi</code> (0.157), <code>KanjiVG</code> (0.223), and <code>cjk-decomp</code> as the structural outgroup (0.242).</p>
           <div class="svg-wrap">
-            <svg viewBox={`0 0 540 ${dendro.height}`} width="540" height={dendro.height} role="img" aria-label="UPGMA hierarchical clustering dendrogram of nine IDS databases">
+            <svg viewBox={`0 0 540 ${dendro.height}`} width="540" height={dendro.height} role="img" aria-label="UPGMA hierarchical clustering dendrogram of ten IDS databases">
               <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1">
                 {#each [0, 0.05, 0.10, 0.15, 0.20, 0.25] as tick (tick)}
                   {@const tx = dendro.x0 + (tick / dendro.maxH) * dendro.xSpan}
@@ -602,7 +602,7 @@
           </select>
           <div class="seg" role="group" aria-label="Explorer columns">
             <button type="button" aria-pressed={exMode === 'core5'} onclick={() => { exMode = 'core5' }}>Core 5</button>
-            <button type="button" aria-pressed={exMode === 'all9'} onclick={() => { exMode = 'all9' }}>All 9 corpora</button>
+            <button type="button" aria-pressed={exMode === 'all10'} onclick={() => { exMode = 'all10' }}>All 10 corpora</button>
           </div>
         </div>
 
@@ -615,23 +615,24 @@
                 <th scope="col">Divergence</th>
                 <th scope="col">CHISE-UCS</th>
                 <th scope="col">BabelStone</th>
-                {#if exMode === 'all9'}
+                {#if exMode === 'all10'}
                   <th scope="col">cjkvi-ids</th>
                   <th scope="col">hfhchan/ids</th>
                 {/if}
                 <th scope="col">yi-bai lv0</th>
                 <th scope="col">yi-bai lv1</th>
                 <th scope="col">yi-bai lv2</th>
-                {#if exMode === 'all9'}
+                {#if exMode === 'all10'}
                   <th scope="col">cjk-decomp</th>
                   <th scope="col">MakeMeAHanzi</th>
+                  <th scope="col">KanjiVG</th>
                 {/if}
               </tr>
             </thead>
             <tbody>
               {#each filteredExamples as e (e.cp)}
-                {@const cols = exMode === 'all9'
-                  ? [e.chise, e.babelstone, e.cjkvi, e.hfhchan, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2, e.cjk_decomp, e.makemeahanzi]
+                {@const cols = exMode === 'all10'
+                  ? [e.chise, e.babelstone, e.cjkvi, e.hfhchan, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2, e.cjk_decomp, e.makemeahanzi, e.kanjivg]
                   : [e.chise, e.babelstone, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2]}
                 <tr>
                   <th scope="row"><span class="char-cell" lang="ja">{e.char}</span><span class="cp-sub">{e.cp} · {e.block}</span></th>

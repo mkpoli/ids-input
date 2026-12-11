@@ -9,7 +9,8 @@
     "yibai-lv1",
     "yibai-lv2",
     "cjk-decomp",
-    "MakeMeAHanzi"
+    "MakeMeAHanzi",
+    "KanjiVG"
   ],
   "totals": {
     "CHISE-UCS": 102893,
@@ -20,7 +21,8 @@
     "yibai-lv1": 102033,
     "yibai-lv2": 102033,
     "cjk-decomp": 74571,
-    "MakeMeAHanzi": 9574
+    "MakeMeAHanzi": 9574,
+    "KanjiVG": 6446
   },
   "coverage_blocks": {
     "Basic": {
@@ -32,7 +34,8 @@
       "yibai-lv1": 20992,
       "yibai-lv2": 20992,
       "cjk-decomp": 20874,
-      "MakeMeAHanzi": 9534
+      "MakeMeAHanzi": 9534,
+      "KanjiVG": 6413
     },
     "Ext-A": {
       "CHISE-UCS": 6592,
@@ -43,7 +46,8 @@
       "yibai-lv1": 6592,
       "yibai-lv2": 6592,
       "cjk-decomp": 6569,
-      "MakeMeAHanzi": 31
+      "MakeMeAHanzi": 31,
+      "KanjiVG": 3
     },
     "Ext-B": {
       "CHISE-UCS": 42719,
@@ -54,7 +58,8 @@
       "yibai-lv1": 42720,
       "yibai-lv2": 42720,
       "cjk-decomp": 42597,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 6
     },
     "Ext-C": {
       "CHISE-UCS": 4160,
@@ -65,7 +70,8 @@
       "yibai-lv1": 4160,
       "yibai-lv2": 4160,
       "cjk-decomp": 4146,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-D": {
       "CHISE-UCS": 223,
@@ -76,7 +82,8 @@
       "yibai-lv1": 223,
       "yibai-lv2": 223,
       "cjk-decomp": 222,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-E": {
       "CHISE-UCS": 5774,
@@ -87,7 +94,8 @@
       "yibai-lv1": 5774,
       "yibai-lv2": 5774,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-F": {
       "CHISE-UCS": 7473,
@@ -98,7 +106,8 @@
       "yibai-lv1": 7473,
       "yibai-lv2": 7473,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-G": {
       "CHISE-UCS": 4939,
@@ -109,7 +118,8 @@
       "yibai-lv1": 4939,
       "yibai-lv2": 4939,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-H": {
       "CHISE-UCS": 4192,
@@ -120,7 +130,8 @@
       "yibai-lv1": 4192,
       "yibai-lv2": 4192,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-I": {
       "CHISE-UCS": 622,
@@ -131,7 +142,8 @@
       "yibai-lv1": 622,
       "yibai-lv2": 622,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Ext-J": {
       "CHISE-UCS": 4298,
@@ -142,7 +154,8 @@
       "yibai-lv1": 4298,
       "yibai-lv2": 4298,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Compat": {
       "CHISE-UCS": 367,
@@ -153,7 +166,8 @@
       "yibai-lv1": 12,
       "yibai-lv2": 12,
       "cjk-decomp": 12,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 9
     },
     "Compat-Sup": {
       "CHISE-UCS": 542,
@@ -164,7 +178,8 @@
       "yibai-lv1": 0,
       "yibai-lv2": 0,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Radicals": {
       "CHISE-UCS": 0,
@@ -175,7 +190,8 @@
       "yibai-lv1": 9,
       "yibai-lv2": 9,
       "cjk-decomp": 115,
-      "MakeMeAHanzi": 9
+      "MakeMeAHanzi": 9,
+      "KanjiVG": 15
     },
     "Strokes": {
       "CHISE-UCS": 0,
@@ -186,7 +202,8 @@
       "yibai-lv1": 16,
       "yibai-lv2": 16,
       "cjk-decomp": 36,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     },
     "Other": {
       "CHISE-UCS": 0,
@@ -197,7 +214,8 @@
       "yibai-lv1": 11,
       "yibai-lv2": 11,
       "cjk-decomp": 0,
-      "MakeMeAHanzi": 0
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
     }
   },
   "chise_nonucs": {
@@ -465,6 +483,20 @@
       "⿵": 157,
       "⿶": 12,
       "⿷": 25
+    },
+    "KanjiVG": {
+      "⿱": 1809,
+      "⿻": 538,
+      "⿰": 4021,
+      "⿸": 228,
+      "⿳": 8,
+      "⿲": 9,
+      "⿴": 66,
+      "⿵": 60,
+      "⿺": 175,
+      "⿹": 20,
+      "⿷": 16,
+      "⿶": 1
     }
   },
   "depth_dist": {
@@ -539,6 +571,13 @@
       "2": 559,
       "3": 56,
       "4": 4
+    },
+    "KanjiVG": {
+      "0": 235,
+      "1": 5495,
+      "2": 633,
+      "3": 79,
+      "4": 4
     }
   },
   "multi_dist": {
@@ -587,6 +626,9 @@
     },
     "MakeMeAHanzi": {
       "1": 9574
+    },
+    "KanjiVG": {
+      "1": 6446
     }
   },
   "disagree_chise_babel": {
@@ -609,7 +651,8 @@
         81.4,
         80.03,
         58.92,
-        76.04
+        76.04,
+        71.23
       ],
       [
         80.46,
@@ -620,7 +663,8 @@
         86.1,
         84.56,
         62.37,
-        80.96
+        80.96,
+        66.33
       ],
       [
         82.52,
@@ -631,7 +675,8 @@
         87.19,
         85.48,
         66.29,
-        82.78
+        82.78,
+        75.06
       ],
       [
         83.54,
@@ -642,7 +687,8 @@
         86.54,
         85.21,
         67.05,
-        75.45
+        75.45,
+        69.97
       ],
       [
         9.41,
@@ -653,7 +699,8 @@
         11.98,
         11.83,
         7.64,
-        9.08
+        9.08,
+        6.6
       ],
       [
         81.4,
@@ -664,7 +711,8 @@
         100,
         97.77,
         65,
-        79.82
+        79.82,
+        69.5
       ],
       [
         80.03,
@@ -675,7 +723,8 @@
         97.77,
         100,
         64.08,
-        79.47
+        79.47,
+        69.1
       ],
       [
         58.92,
@@ -686,7 +735,8 @@
         65,
         64.08,
         100,
-        75.01
+        75.01,
+        60.71
       ],
       [
         76.04,
@@ -697,6 +747,19 @@
         79.82,
         79.47,
         75.01,
+        100,
+        66.03
+      ],
+      [
+        71.23,
+        66.33,
+        75.06,
+        69.97,
+        6.6,
+        69.5,
+        69.1,
+        60.71,
+        66.03,
         100
       ]
     ],
@@ -710,7 +773,8 @@
         95.35,
         95.41,
         94.26,
-        93.28
+        93.28,
+        92.91
       ],
       [
         95.95,
@@ -721,7 +785,8 @@
         96.9,
         96.88,
         95.54,
-        96
+        96,
+        93.15
       ],
       [
         95.73,
@@ -732,7 +797,8 @@
         96.37,
         96.32,
         95.47,
-        95.4
+        95.4,
+        93.95
       ],
       [
         93.8,
@@ -743,7 +809,8 @@
         93.04,
         93.07,
         92.44,
-        90.59
+        90.59,
+        90.13
       ],
       [
         95.31,
@@ -754,7 +821,8 @@
         99.14,
         99,
         95.22,
-        94.99
+        94.99,
+        92.36
       ],
       [
         95.35,
@@ -765,7 +833,8 @@
         100,
         99.86,
         95.23,
-        94.93
+        94.93,
+        92.56
       ],
       [
         95.41,
@@ -776,7 +845,8 @@
         99.86,
         100,
         95.23,
-        94.96
+        94.96,
+        92.57
       ],
       [
         94.26,
@@ -787,7 +857,8 @@
         95.23,
         95.23,
         100,
-        95.84
+        95.84,
+        92.86
       ],
       [
         93.28,
@@ -798,6 +869,19 @@
         94.93,
         94.96,
         95.84,
+        100,
+        92.12
+      ],
+      [
+        92.91,
+        93.15,
+        93.95,
+        90.13,
+        92.36,
+        92.56,
+        92.57,
+        92.86,
+        92.12,
         100
       ]
     ],
@@ -811,7 +895,8 @@
         86.59,
         85.67,
         72.81,
-        83.01
+        83.01,
+        80.39
       ],
       [
         85.69,
@@ -822,7 +907,8 @@
         88.63,
         87.44,
         73.92,
-        85.51
+        85.51,
+        73.83
       ],
       [
         88.05,
@@ -833,7 +919,8 @@
         90.12,
         88.94,
         77.1,
-        86.75
+        86.75,
+        80.55
       ],
       [
         87.22,
@@ -844,7 +931,8 @@
         86.88,
         86.35,
         76.55,
-        81.14
+        81.14,
+        77.62
       ],
       [
         84.5,
@@ -855,7 +943,8 @@
         95.75,
         94.23,
         75.9,
-        85.39
+        85.39,
+        76.16
       ],
       [
         86.59,
@@ -866,7 +955,8 @@
         100,
         98.25,
         75.63,
-        84.42
+        84.42,
+        77.59
       ],
       [
         85.67,
@@ -877,7 +967,8 @@
         98.25,
         100,
         75.12,
-        84.17
+        84.17,
+        77.39
       ],
       [
         72.81,
@@ -888,7 +979,8 @@
         75.63,
         75.12,
         100,
-        82.77
+        82.77,
+        72.19
       ],
       [
         83.01,
@@ -899,6 +991,19 @@
         84.42,
         84.17,
         82.77,
+        100,
+        78.29
+      ],
+      [
+        80.39,
+        73.83,
+        80.55,
+        77.62,
+        76.16,
+        77.59,
+        77.39,
+        72.19,
+        78.29,
         100
       ]
     ],
@@ -912,7 +1017,8 @@
         101996,
         101996,
         74419,
-        9565
+        9565,
+        6431
       ],
       [
         97679,
@@ -923,7 +1029,8 @@
         97680,
         97680,
         74420,
-        9565
+        9565,
+        6422
       ],
       [
         88783,
@@ -934,7 +1041,8 @@
         87901,
         87901,
         74439,
-        9569
+        9569,
+        6432
       ],
       [
         47903,
@@ -945,7 +1053,8 @@
         47904,
         47904,
         43790,
-        9515
+        9515,
+        6361
       ],
       [
         101996,
@@ -956,7 +1065,8 @@
         102033,
         102033,
         74445,
-        9570
+        9570,
+        6424
       ],
       [
         101996,
@@ -967,7 +1077,8 @@
         102033,
         102033,
         74445,
-        9570
+        9570,
+        6424
       ],
       [
         101996,
@@ -978,7 +1089,8 @@
         102033,
         102033,
         74445,
-        9570
+        9570,
+        6424
       ],
       [
         74419,
@@ -989,7 +1101,8 @@
         74445,
         74445,
         74571,
-        9541
+        9541,
+        6419
       ],
       [
         9565,
@@ -1000,14 +1113,28 @@
         9570,
         9570,
         9541,
-        9574
+        9574,
+        5087
+      ],
+      [
+        6431,
+        6422,
+        6432,
+        6361,
+        6424,
+        6424,
+        6424,
+        6419,
+        5087,
+        6446
       ]
     ]
   },
   "upgma_tree": {
-    "id": "cjk-decomp+MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+    "id": "cjk-decomp+KanjiVG+MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
     "members": [
       7,
+      9,
       8,
       1,
       2,
@@ -1017,7 +1144,7 @@
       0,
       3
     ],
-    "height": 0.2377,
+    "height": 0.2422,
     "left": {
       "id": "cjk-decomp",
       "members": [
@@ -1026,8 +1153,9 @@
       "height": 0
     },
     "right": {
-      "id": "MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+      "id": "KanjiVG+MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
       "members": [
+        9,
         8,
         1,
         2,
@@ -1037,17 +1165,18 @@
         0,
         3
       ],
-      "height": 0.1566,
+      "height": 0.2227,
       "left": {
-        "id": "MakeMeAHanzi",
+        "id": "KanjiVG",
         "members": [
-          8
+          9
         ],
         "height": 0
       },
       "right": {
-        "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+        "id": "MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
         "members": [
+          8,
           1,
           2,
           4,
@@ -1056,100 +1185,120 @@
           0,
           3
         ],
-        "height": 0.1416,
+        "height": 0.1566,
         "left": {
-          "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
+          "id": "MakeMeAHanzi",
+          "members": [
+            8
+          ],
+          "height": 0
+        },
+        "right": {
+          "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
           "members": [
             1,
             2,
             4,
             5,
-            6
+            6,
+            0,
+            3
           ],
-          "height": 0.1144,
+          "height": 0.1416,
           "left": {
-            "id": "BabelStone",
+            "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
             "members": [
-              1
-            ],
-            "height": 0
-          },
-          "right": {
-            "id": "cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
-            "members": [
+              1,
               2,
               4,
               5,
               6
             ],
-            "height": 0.1033,
+            "height": 0.1144,
             "left": {
-              "id": "cjkvi-ids",
+              "id": "BabelStone",
               "members": [
-                2
+                1
               ],
               "height": 0
             },
             "right": {
-              "id": "yibai-lv0+yibai-lv1+yibai-lv2",
+              "id": "cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
               "members": [
+                2,
                 4,
                 5,
                 6
               ],
-              "height": 0.0501,
+              "height": 0.1033,
               "left": {
-                "id": "yibai-lv0",
+                "id": "cjkvi-ids",
                 "members": [
-                  4
+                  2
                 ],
                 "height": 0
               },
               "right": {
-                "id": "yibai-lv1+yibai-lv2",
+                "id": "yibai-lv0+yibai-lv1+yibai-lv2",
                 "members": [
+                  4,
                   5,
                   6
                 ],
-                "height": 0.0175,
+                "height": 0.0501,
                 "left": {
-                  "id": "yibai-lv1",
+                  "id": "yibai-lv0",
                   "members": [
-                    5
+                    4
                   ],
                   "height": 0
                 },
                 "right": {
-                  "id": "yibai-lv2",
+                  "id": "yibai-lv1+yibai-lv2",
                   "members": [
+                    5,
                     6
                   ],
-                  "height": 0
+                  "height": 0.0175,
+                  "left": {
+                    "id": "yibai-lv1",
+                    "members": [
+                      5
+                    ],
+                    "height": 0
+                  },
+                  "right": {
+                    "id": "yibai-lv2",
+                    "members": [
+                      6
+                    ],
+                    "height": 0
+                  }
                 }
               }
             }
-          }
-        },
-        "right": {
-          "id": "CHISE-UCS+hfhchan/ids",
-          "members": [
-            0,
-            3
-          ],
-          "height": 0.1278,
-          "left": {
-            "id": "CHISE-UCS",
-            "members": [
-              0
-            ],
-            "height": 0
           },
           "right": {
-            "id": "hfhchan/ids",
+            "id": "CHISE-UCS+hfhchan/ids",
             "members": [
+              0,
               3
             ],
-            "height": 0
+            "height": 0.1278,
+            "left": {
+              "id": "CHISE-UCS",
+              "members": [
+                0
+              ],
+              "height": 0
+            },
+            "right": {
+              "id": "hfhchan/ids",
+              "members": [
+                3
+              ],
+              "height": 0
+            }
           }
         }
       }
@@ -1190,6 +1339,9 @@
       ],
       "makemeahanzi": [
         "一"
+      ],
+      "kanjivg": [
+        "一"
       ]
     },
     {
@@ -1226,6 +1378,9 @@
       ],
       "makemeahanzi": [
         "⿻一乚"
+      ],
+      "kanjivg": [
+        "⿻一乙"
       ]
     },
     {
@@ -1261,6 +1416,9 @@
       ],
       "makemeahanzi": [
         "⿱斤一"
+      ],
+      "kanjivg": [
+        "⿻斤一"
       ]
     },
     {
@@ -1303,6 +1461,9 @@
       ],
       "makemeahanzi": [
         "⿱一土"
+      ],
+      "kanjivg": [
+        "王"
       ]
     },
     {
@@ -1339,6 +1500,9 @@
       ],
       "makemeahanzi": [
         "⿱一二"
+      ],
+      "kanjivg": [
+        "⿱一⿻一一"
       ]
     },
     {
@@ -1371,7 +1535,10 @@
       "cjk_decomp": [
         "⿰亻刄"
       ],
-      "makemeahanzi": []
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿰亻刄"
+      ]
     },
     {
       "char": "亮",
@@ -1412,6 +1579,9 @@
       ],
       "makemeahanzi": [
         "⿳亠口⿱冖几"
+      ],
+      "kanjivg": [
+        "⿱亠⿻口冖"
       ]
     },
     {
@@ -1449,7 +1619,10 @@
       "cjk_decomp": [
         "⿱穴{95490}"
       ],
-      "makemeahanzi": []
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿱穴⿻厶心"
+      ]
     },
     {
       "char": "承",
@@ -1484,6 +1657,9 @@
       ],
       "makemeahanzi": [
         "⿻⿻了三？"
+      ],
+      "kanjivg": [
+        "⿻了三"
       ]
     },
     {
@@ -1521,7 +1697,10 @@
       "cjk_decomp": [
         "⿱宀𡗗"
       ],
-      "makemeahanzi": []
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿱宀𡗗"
+      ]
     },
     {
       "char": "為",
@@ -1554,6 +1733,9 @@
       ],
       "makemeahanzi": [
         "⿱爫⿵？灬"
+      ],
+      "kanjivg": [
+        "⿻丶勹"
       ]
     },
     {
@@ -1599,6 +1781,9 @@
       ],
       "makemeahanzi": [
         "⿱丷⿱彐⿰禾禾"
+      ],
+      "kanjivg": [
+        "⿱八⿻⺕丨"
       ]
     },
     {
@@ -1637,6 +1822,9 @@
       ],
       "makemeahanzi": [
         "⿻肀⿰片爿"
+      ],
+      "kanjivg": [
+        "⿻⿻聿丨丿"
       ]
     },
     {
@@ -1673,6 +1861,9 @@
       ],
       "makemeahanzi": [
         "⿱⿻林缶⿱冖⿰鬯彡"
+      ],
+      "kanjivg": [
+        "⿱⿻缶木⿰鬯彡"
       ]
     },
     {
@@ -1727,6 +1918,9 @@
       ],
       "makemeahanzi": [
         "龜"
+      ],
+      "kanjivg": [
+        "⿻𠂊⺕"
       ]
     },
     {
@@ -1766,6 +1960,9 @@
       ],
       "makemeahanzi": [
         "⿰⿱立月？"
+      ],
+      "kanjivg": [
+        "龍"
       ]
     },
     {
@@ -1799,6 +1996,9 @@
       ],
       "makemeahanzi": [
         "⿹飞⿻？飞"
+      ],
+      "kanjivg": [
+        "飛"
       ]
     },
     {
@@ -1840,6 +2040,9 @@
       ],
       "makemeahanzi": [
         "⿰？匕"
+      ],
+      "kanjivg": [
+        "北"
       ]
     },
     {
@@ -1874,6 +2077,9 @@
       ],
       "makemeahanzi": [
         "⿰幺？"
+      ],
+      "kanjivg": [
+        "幻"
       ]
     },
     {
@@ -1910,7 +2116,8 @@
       ],
       "makemeahanzi": [
         "⿱丘丿"
-      ]
+      ],
+      "kanjivg": []
     },
     {
       "char": "乓",
@@ -1944,7 +2151,8 @@
       ],
       "makemeahanzi": [
         "⿱丘丶"
-      ]
+      ],
+      "kanjivg": []
     },
     {
       "char": "戊",
@@ -1977,6 +2185,9 @@
       ],
       "makemeahanzi": [
         "⿰丿戈"
+      ],
+      "kanjivg": [
+        "⿻丿戈"
       ]
     },
     {
@@ -2008,7 +2219,8 @@
       "cjk_decomp": [
         "⿸尾水"
       ],
-      "makemeahanzi": []
+      "makemeahanzi": [],
+      "kanjivg": []
     },
     {
       "char": "丐",
@@ -2044,6 +2256,9 @@
       ],
       "makemeahanzi": [
         "⿱下？"
+      ],
+      "kanjivg": [
+        "丐"
       ]
     }
   ]
