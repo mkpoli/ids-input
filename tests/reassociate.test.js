@@ -28,6 +28,11 @@ const MINI_TABLE = parseIdsTable([
   '甲\t⿳一昌一(G)',
   '乙\t⿸尸⿳匕日一(G)',
   '丙\t⿻⿻木一日(G)',
+  '行\t⿰彳亍(G)',
+  '術\t⿲彳朮亍(G)',
+  '衣\t⿱亠𧘇(G)',
+  '衷\t⿳亠中𧘇(G)',
+  '街\t⿴行圭(G)',
 ].join('\n'))
 
 const expandFrom = table => char => {
@@ -52,7 +57,7 @@ describe('structural reassociation', () => {
   it('reassociates same-axis horizontal and vertical groupings', () => {
     const expand = expandFrom(MINI_TABLE)
     expect(localReassociations(parse('⿰林木').tree, expand).map(write)).toEqual(['⿲木木木', '⿰木⿰木木'])
-    expect(localReassociations(parse('⿲木木木').tree, expand).map(write)).toEqual(['⿰⿰木木木', '⿰木⿰木木'])
+    expect(localReassociations(parse('⿲木木木').tree, expand).map(write)).toEqual(['⿰⿰木木木', '⿰木⿰木木', '⿴⿰木木木'])
     expect(localReassociations(parse('⿱昌日').tree, expand).map(write)).toEqual(['⿳日日日', '⿱日⿱日日'])
   })
 
@@ -76,6 +81,14 @@ describe('structural reassociation', () => {
     expect(localReassociations(parse('⿸尸⿳匕日一').tree, expand).map(write)).toEqual(['⿸⿸尸匕⿱日一', '⿸⿸尸⿱匕日一'])
     expect(localReassociations(parse('⿻木⿻一日').tree, expand).map(write)).toEqual(['⿻⿻木一日'])
   })
+
+  it('opens a split ⿴ frame into a three-part row or column and back', () => {
+    const expand = expandFrom(MINI_TABLE)
+    expect(localReassociations(parse('⿴行朮').tree, expand).map(write)).toEqual(['⿲彳朮亍'])
+    expect(localReassociations(parse('⿴衣中').tree, expand).map(write)).toEqual(['⿳亠中𧘇'])
+    expect(localReassociations(parse('⿲彳圭亍').tree, expand).map(write)).toContain('⿴⿰彳亍圭')
+    expect(localReassociations(parse('⿴口木').tree, expand)).toEqual([])
+  })
 })
 
 describe('reassociated encoded lookup and search', () => {
@@ -93,6 +106,9 @@ describe('reassociated encoded lookup and search', () => {
     expect(await adapter.encoded('⿱⿱一日⿱日一')).toEqual(['甲'])
     expect(await adapter.encoded('⿸尼⿱日一')).toEqual(['乙'])
     expect(await adapter.encoded('⿻木⿻一日')).toEqual(['丙'])
+    expect(await adapter.encoded('⿴行朮')).toEqual(['術'])
+    expect(await adapter.encoded('⿴衣中')).toEqual(['衷'])
+    expect(await adapter.encoded('⿲彳圭亍')).toEqual(['街'])
   })
 
   it('prefers direct matches without falling back to reassociation', async () => {
@@ -126,5 +142,8 @@ describe('reassociated encoded lookup and search', () => {
     expect(await shipped.encoded('⿰⿱月月⿱月月')).toEqual(['朤'])
     expect(await shipped.encoded('⿰昌昌')).toEqual(['𣊫'])
     expect(await shipped.encoded('⿱昍昍')).toEqual(['𣊭'])
+    expect(await shipped.encoded('⿴行朮')).toEqual(['術'])
+    expect(await shipped.encoded('⿴行圭')).toEqual(['街'])
+    expect(await shipped.encoded('⿴衣果')).toEqual(['裹'])
   })
 })

@@ -6,6 +6,7 @@
 //   E(E(A, B), C) ↔ E(A, {⿱, ⿰, E}(B, C))
 //   E(A, {⿲, ⿳}(B, C, D)) ↔ E(E(A, B), {⿰, ⿱}(C, D)) / E(E(A, {⿰, ⿱}(B, C)), D)
 // - Overlay associativity (order-preserving): ⿻(⿻ A B) C ↔ ⿻ A (⿻ B C)
+// - Split frame: ⿴({⿰, ⿱}(A, C), B) ↔ {⿲, ⿳}(A, B, C), as in ⿴行朮 ↔ ⿲彳朮亍
 import { isNode, write } from './ids.js'
 
 /** @typedef {import('./ids.js').Part} Part */
@@ -123,6 +124,8 @@ export function localReassociations(part, expand) {
           if (flat.length === 4) emitQuadAxis(op2, op3, /** @type {[Part, Part, Part, Part]} */ (flat), add)
         }
       }
+      // Split frame: {⿲, ⿳}(A, B, C) → ⿴({⿰, ⿱}(A, C), B)
+      add({ op: '⿴', parts: [{ op: op2, parts: [a, c] }, b] })
     }
   } else if (ENCLOSURE_OPERATORS.has(node.op) && node.parts.length === 2) {
     const enc = node.op
@@ -160,6 +163,13 @@ export function localReassociations(part, expand) {
       const [b, c, d] = n.parts
       add({ op: enc, parts: [{ op: enc, parts: [outer, b] }, { op: op2, parts: [c, d] }] })
       add({ op: enc, parts: [{ op: enc, parts: [outer, { op: op2, parts: [b, c] }] }, d] })
+    }
+    // Split frame: ⿴({⿰, ⿱}(A, C), B) → {⿲, ⿳}(A, B, C)
+    if (enc === '⿴') {
+      for (const n of openMatching(outer, expand, op => op === '⿰' || op === '⿱')) {
+        if (n.parts.length !== 2) continue
+        add({ op: n.op === '⿰' ? '⿲' : '⿳', parts: [n.parts[0], inner, n.parts[1]] })
+      }
     }
   } else if (node.op === '⿻' && node.parts.length === 2) {
     // Order-preserving overlay associativity: ⿻(⿻ A B) C ↔ ⿻ A (⿻ B C)
