@@ -187,34 +187,58 @@ const chunk = (characters, columns) => {
   return lines
 }
 
+/**
+ * Rebind any `<text>` emoji emitted with `font-family="system-ui, sans-serif"` (from `drawingSvg`
+ * or `scopesSvg`) to the card's loaded fallback face and ink colour, so `resvg` (which runs with
+ * `loadSystemFonts: false`) never falls back to `Noto Sans CJK JP`'s `.notdef` box.
+ * @param {string} svg @param {typeof PALETTES.light} palette @param {(cell: string | undefined) => string} faceOf
+ */
+function bindEmojiFaces(svg, palette, faceOf) {
+  if (!svg.includes('font-family="system-ui, sans-serif"')) return svg
+  return svg.replace(
+    /(<text\b[^>]*?)\s+font-family="system-ui, sans-serif">([^<]*)<\/text>/g,
+    (_, open, content) => {
+      const face = faceOf(cellOf(content))
+      const fill = /\bfill=/.test(open) ? '' : ` fill="${palette.ink}"`
+      return `${open}${fill} font-family="${escaped(face)}">${content}</text>`
+    },
+  )
+}
+
 /** @param {Parameters<typeof drawingSvg>[0] | null} drawing @param {typeof PALETTES.light} palette */
-/** A drawing placed in the frame, or the ordinal of a unit that has none. @param {any} drawing @param {typeof PALETTES.light} palette @param {number} [ordinal] */
-function glyph(drawing, palette, ordinal) {
+/** A drawing placed in the frame, or the ordinal of a unit that has none. @param {any} drawing @param {typeof PALETTES.light} palette @param {(cell: string | undefined) => string} faceOf @param {number} [ordinal] */
+function glyph(drawing, palette, faceOf, ordinal) {
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad, inset = 16, span = 1000 + 2 * inset
   if (!drawing) {
     const mark = ordinal === undefined ? 'Preview unavailable' : `Unit ${ordinal} unavailable`
     return `<text x="${x + side / 2}" y="${y + side / 2 + 8}" text-anchor="middle" font-size="20" fill="${palette.muted}">${mark}</text>`
   }
-  return drawingSvg(drawing, { ink: palette.ink, padding: inset / 1000, placeholders: true, size: box })
-    .replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+  return bindEmojiFaces(
+    drawingSvg(drawing, { ink: palette.ink, padding: inset / 1000, placeholders: true, size: box })
+      .replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`),
+    palette, faceOf,
+  )
 }
 
 /**
  * A document's scoped drawing in the frame, or its sequence drawing where the layers have no scoped
  * form. The scoped drawing keeps the document's layer transforms.
- * @param {{ scopes: any, drawing: any, palette: typeof PALETTES.light, slots?: number[][] }} given
+ * @param {{ scopes: any, drawing: any, palette: typeof PALETTES.light, faceOf: (cell: string | undefined) => string, slots?: number[][] }} given
  */
-function documentGlyph({ scopes, drawing, palette, slots = [] }) {
-  if (!scopes) return glyph(drawing, palette)
+function documentGlyph({ scopes, drawing, palette, faceOf, slots = [] }) {
+  if (!scopes) return glyph(drawing, palette, faceOf)
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad, inset = 16, span = 1000 + 2 * inset
   const boxes = Array.isArray(slots) ? slots : []
-  return scopesSvg(scopes, {
-    ink: palette.ink, padding: inset / 1000, size: box, idPrefix: 'og-document', slots: boxes,
-    emoji: drawing?.emoji ?? null, cut: drawing?.cut ?? '',
-    cutLeaf: drawing?.parts?.find((/** @type {any} */ part) => part.cut)?.leaf ?? null,
-  }).replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+  return bindEmojiFaces(
+    scopesSvg(scopes, {
+      ink: palette.ink, padding: inset / 1000, size: box, idPrefix: 'og-document', slots: boxes,
+      emoji: drawing?.emoji ?? null, cut: drawing?.cut ?? '',
+      cutLeaf: drawing?.parts?.find((/** @type {any} */ part) => part.cut)?.leaf ?? null,
+    }).replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`),
+    palette, faceOf,
+  )
 }
 
 /** A document title set in one line: the size the column gives it, with an ellipsis past 27 cells.
@@ -231,9 +255,9 @@ const GAP = 14
  * The units of a named sequence set side by side in the frame: each character the sequence writes,
  * composed on its own, then the character the sequence draws. Two units stand at the frame's height;
  * more wrap into rows of two to four. A unit with no drawing is set as its character.
- * @param {{ units: string[], drawings: (any | null)[], palette: typeof PALETTES.light }} given
+ * @param {{ units: string[], drawings: (any | null)[], palette: typeof PALETTES.light, faceOf: (cell: string | undefined) => string }} given
  */
-function unitsGlyph({ units, drawings, palette }) {
+function unitsGlyph({ units, drawings, palette, faceOf }) {
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad
   const columns = units.length <= 2 ? units.length : units.length <= 6 ? 3 : 4
@@ -250,8 +274,11 @@ function unitsGlyph({ units, drawings, palette }) {
     if (!drawn) {
       return `<text x="${(left + height / 2).toFixed(1)}" y="${(top + height / 2 + height / 5).toFixed(1)}" text-anchor="middle" font-size="${(height / 2.5).toFixed(1)}" fill="${palette.muted}">${escaped(unit)}</text>`
     }
-    return drawingSvg(drawn, { ink: palette.ink, placeholders: true, size: Math.round(height) })
-      .replace(/^<svg[^>]*>/, `<svg x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${height.toFixed(1)}" height="${height.toFixed(1)}" viewBox="-8 -8 1016 1016">`)
+    return bindEmojiFaces(
+      drawingSvg(drawn, { ink: palette.ink, placeholders: true, size: Math.round(height) })
+        .replace(/^<svg[^>]*>/, `<svg x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${height.toFixed(1)}" height="${height.toFixed(1)}" viewBox="-8 -8 1016 1016">`),
+      palette, faceOf,
+    )
   }).join('')
 }
 
@@ -323,8 +350,11 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
           const left = gx - o, top = gy - o, right = gx + size + o, bottom = gy + size + o
           cursor += cellW
           const marks = `<path data-custom="true" d="${roundCorner(left, top, 1, 1, arm, r)}${roundCorner(right, bottom, -1, -1, arm, r)}" fill="none" stroke="${p.accent}" stroke-width="${stroke.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
-          const shapeSvg = drawingSvg(shape, { ink: p.ink, padding: 0, placeholders: true, size })
-            .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`)
+          const shapeSvg = bindEmojiFaces(
+            drawingSvg(shape, { ink: p.ink, padding: 0, placeholders: true, size })
+              .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`),
+            p, faceOf,
+          )
           const font = Math.max(15, Math.round(size * 0.22))
           const { source, code } = splitHint(customHint(character))
           const hint = showHint
@@ -382,7 +412,7 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
     + `<text x="1120" y="75" text-anchor="end" font-size="18" fill="${p.muted}">ids.mkpo.li</text>`
     + `<path d="M56 103H1144" stroke="${p.line}"/>`
     + frame(p)
-    + (document ? documentGlyph({ scopes: document.scopes, drawing, palette: p, slots: document.slots }) : shown ? unitsGlyph({ units: shown, drawings: drawings.length ? drawings : [drawing, ...shown.slice(1).map(() => null)], palette: p }) : glyph(drawing, p))
+    + (document ? documentGlyph({ scopes: document.scopes, drawing, palette: p, faceOf, slots: document.slots }) : shown ? unitsGlyph({ units: shown, drawings: drawings.length ? drawings : [drawing, ...shown.slice(1).map(() => null)], palette: p, faceOf }) : glyph(drawing, p, faceOf))
     + `<text x="568" y="${shown ? 160 : 193}" font-size="19" fill="${p.muted}">${document ? 'Shared document' : shown ? 'Characters of the description, each drawn on its own' : 'Ideographic description sequence'}</text>`
     + text + identity
     + `<path d="M568 479H1108" stroke="${p.line}"/>`

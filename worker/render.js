@@ -3,6 +3,8 @@
 // laid out by `card.js`, rasterized, and kept in the cache. A sequence the composer cannot draw
 // still gets a card, with the empty frame.
 import { compose, dataUrls, sketch as composerSketch, unpack } from '@han-compose/composer'
+import { emojiPrefix } from '@han-compose/composer/emoji'
+import { hasUnicodeGlyph } from '@han-compose/composer/unicode'
 import { documentView } from '@han-compose/composer/document-view'
 import { boxCorners, documentForFace, documentRenderer } from '../src/document/index.js'
 import { sourceFor } from '@han-compose/composer/source'
@@ -96,21 +98,46 @@ const customComponents = env => custom ??= read(env, 'data/custom-components.jso
   .catch(() => { custom = null; return null })
 
 /**
+ * Rewrite multi-codepoint emoji clusters (VS16, skin tone, ZWJ) to their base code point when a
+ * bundled vector outline exists for it, so headless OG composition draws fitted outlines instead of
+ * leaving raw `<text>` emoji slots that `resvg` cannot shape without system emoji fonts.
+ * @param {string} sequence
+ */
+export function outlineEmoji(sequence) {
+  let out = ''
+  let changed = false
+  for (let at = 0; at < sequence.length;) {
+    const emoji = emojiPrefix(sequence.slice(at))
+    if (emoji && emoji.length > (emoji.codePointAt(0) > 0xffff ? 2 : 1)) {
+      const base = String.fromCodePoint(emoji.codePointAt(0))
+      if (hasUnicodeGlyph(base)) {
+        out += base
+        changed = true
+        at += emoji.length
+        continue
+      }
+    }
+    const cp = sequence.codePointAt(at) ?? 0
+    const ch = String.fromCodePoint(cp)
+    out += ch
+    at += ch.length
+  }
+  return changed ? out : sequence
+}
+
+/**
  * The ways to draw a sequence, the first that the engine draws being the card's: custom components
  * and subtractions that name one (㇯雋隹, {33}, &CDP-8DDF;, &X-00033;) are rewritten to what draws
  * them, then each component with a variant identifier (壬q0012) is tried as its named form before
- * plain.
+ * plain. Multi-codepoint emoji sequences with a bundled base outline are normalized before composing.
  * @param {any} env @param {string} sequence
  * @returns {Promise<{ sequence: string, forms: boolean }[]>}
  */
 export async function waysToDraw(env, sequence) {
   const resolved = /[{&#㇯]/.test(sequence) ? (await customComponents(env))?.drawable(sequence) ?? sequence : sequence
-  const plain = plainText(resolved)
-  const formed = await drawnText(resolved, async text => formedText(text, await ucvIndex(env)))
-  const ways = formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
-  if (formed !== plain && formed.includes('\uFE0F')) ways.push({ sequence: formed.replaceAll('\uFE0F', ''), forms: true })
-  if (plain.includes('\uFE0F')) ways.push({ sequence: plain.replaceAll('\uFE0F', ''), forms: false })
-  return ways
+  const plain = outlineEmoji(plainText(resolved))
+  const formed = outlineEmoji(await drawnText(resolved, async text => formedText(text, await ucvIndex(env))))
+  return formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
 }
 
 /**
@@ -202,7 +229,7 @@ async function draw(env, sequence) {
  */
 async function drawDocument(env, sequence, document) {
   // A document's components carry no variant identifier (`assertDocument`).
-  sequence = plainText(sequence)
+  sequence = outlineEmoji(plainText(sequence))
   const { loaders, read } = loadFor(env)
   const source = sourceFor(sequence, { base: COMPOSER_BASE, separate: true, loaders, read })
   await source.ready()
