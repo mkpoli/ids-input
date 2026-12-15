@@ -169,6 +169,16 @@ describe('a workshop share card', () => {
     expect(fallbackSvg).toContain('data-custom="true"')
     expect(fallbackSvg).toContain('>&amp;GW-none;</text>')
   })
+  it('rebinds fallback emoji text inside drawings to the card face and ink colour', () => {
+    const svg = cardSvg({
+      sequence: '⿱山⿰石🤷‍♂️',
+      drawing: { d: 'M0 0L10 10Z', emoji: [{ text: '🤷‍♂️', box: [450, 350, 500, 600] }] },
+      familyOf: ch => ch === '🤷' ? 'IDS Fallback 1f9' : 'Noto Sans CJK JP',
+      theme: 'dark',
+    })
+    expect(svg).not.toContain('font-family="system-ui, sans-serif"')
+    expect(svg).toContain(`fill="${PALETTES.dark.ink}" font-family="IDS Fallback 1f9">🤷‍♂️</text>`)
+  })
   it('truncates oversized custom tokens instead of letting pill text overflow', () => {
     for (const oversized of [`#(${'一'.repeat(46)})`, `&${'W'.repeat(46)};`]) {
       const layout = sequenceLayout(oversized)
