@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "Kontras otomatis",
   "app.fromImage.denoise": "Kurangi derau",
   "app.idsDatabases": "Basis data IDS",
-  "page.ids-databases.description": "Survei basis data IDS dan dekomposisi struktur Han: varian, cakupan, pengelompokan, tingkat yi-bai, dan literatur."
+  "page.ids-databases.description": "Survei basis data IDS dan dekomposisi struktur Han: varian, cakupan, pengelompokan, tingkat yi-bai, dan literatur.",
+  "app.levels.plain": "Dasar",
+  "app.levels.structure": "Struktur"
 }

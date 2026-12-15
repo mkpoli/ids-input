@@ -38,3 +38,4 @@ export { positionalFamiliesOfPart, rateFormsOfPart, variationFamiliesOfPart } fr
 export { compatibilitySequences } from './compatibility.js'
 export { createPartIndex } from './part-index.js'
 export { exportIds, partTree } from './ids-dialects.js'
+export { idsAtLevel, idsLevels } from './ids-levels.js'

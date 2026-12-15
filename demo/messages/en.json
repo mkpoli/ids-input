@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "Auto contrast",
   "app.fromImage.denoise": "Denoise",
   "app.idsDatabases": "IDS databases",
-  "page.ids-databases.description": "Survey of IDS and Han structural decomposition databases: variants, coverage, clustering, yi-bai levels, and literature."
+  "page.ids-databases.description": "Survey of IDS and Han structural decomposition databases: variants, coverage, clustering, yi-bai levels, and literature.",
+  "app.levels.plain": "Plain",
+  "app.levels.structure": "Structure"
 }

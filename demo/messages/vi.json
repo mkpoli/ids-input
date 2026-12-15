@@ -972,5 +972,7 @@
   "app.fromImage.contrast": "Tự động tương phản",
   "app.fromImage.denoise": "Khử nhiễu",
   "app.idsDatabases": "Cơ sở dữ liệu IDS",
-  "page.ids-databases.description": "Khảo sát các cơ sở dữ liệu IDS và phân tích cấu trúc chữ Hán: biến thể, độ phủ, phân cụm, các mức yi-bai và tài liệu."
+  "page.ids-databases.description": "Khảo sát các cơ sở dữ liệu IDS và phân tích cấu trúc chữ Hán: biến thể, độ phủ, phân cụm, các mức yi-bai và tài liệu.",
+  "app.levels.plain": "Cơ bản",
+  "app.levels.structure": "Cấu hình"
 }

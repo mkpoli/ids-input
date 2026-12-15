@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "Contraste automático",
   "app.fromImage.denoise": "Reducir ruido",
   "app.idsDatabases": "Bases de datos IDS",
-  "page.ids-databases.description": "Estudio de bases de datos IDS y de descomposición Han: variantes, cobertura, agrupamiento, niveles yi-bai y bibliografía."
+  "page.ids-databases.description": "Estudio de bases de datos IDS y de descomposición Han: variantes, cobertura, agrupamiento, niveles yi-bai y bibliografía.",
+  "app.levels.plain": "Simple",
+  "app.levels.structure": "Estructura"
 }

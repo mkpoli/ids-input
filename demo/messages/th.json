@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "คอนทราสต์อัตโนมัติ",
   "app.fromImage.denoise": "ลดจุดรบกวน",
   "app.idsDatabases": "ฐานข้อมูล IDS",
-  "page.ids-databases.description": "การสำรวจฐานข้อมูล IDS และการแยกโครงสร้างอักษรจีน: รูปแบบย่อย ขอบเขต การจัดกลุ่ม ระดับ yi-bai และเอกสารอ้างอิง"
+  "page.ids-databases.description": "การสำรวจฐานข้อมูล IDS และการแยกโครงสร้างอักษรจีน: รูปแบบย่อย ขอบเขต การจัดกลุ่ม ระดับ yi-bai และเอกสารอ้างอิง",
+  "app.levels.plain": "พื้นฐาน",
+  "app.levels.structure": "โครงสร้าง"
 }

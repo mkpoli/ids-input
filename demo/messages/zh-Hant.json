@@ -972,5 +972,7 @@
   "app.fromImage.contrast": "自動對比度",
   "app.fromImage.denoise": "去噪",
   "app.idsDatabases": "IDS資料庫綜述",
-  "page.ids-databases.description": "IDS與漢字結構分解資料庫調查：流派差異、覆蓋範圍、聚類分析、白式IDS分級與相關文獻。"
+  "page.ids-databases.description": "IDS與漢字結構分解資料庫調查：流派差異、覆蓋範圍、聚類分析、白式IDS分級與相關文獻。",
+  "app.levels.plain": "基本",
+  "app.levels.structure": "構形"
 }
