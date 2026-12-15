@@ -22,6 +22,7 @@ import data from './ids-levels-data.json' with { type: 'json' }
 
 const UCD = /** @type {Record<string, string>} */ (data.ucd)
 const POSITIONAL = /** @type {Record<string, string>} */ (data.positional)
+const DUPLICATES = /** @type {Record<string, string>} */ (data.duplicates ?? {})
 const UCV_L1 = /** @type {Record<string, string>} */ (data.ucvL1)
 const KANGXI_RADICAL = /^[\u2F00-\u2FD5]$/u
 
@@ -61,7 +62,7 @@ function structureLeaf(leaf, place) {
   const seen = new Set()
   while (!seen.has(ch)) {
     seen.add(ch)
-    const next = (place ? POSITIONAL[`${place}\t${ch}`] : undefined) ?? UCV_L1[ch]
+    const next = (place ? POSITIONAL[`${place}\t${ch}`] : undefined) ?? DUPLICATES[ch] ?? UCV_L1[ch]
     if (!next) break
     ch = next
   }

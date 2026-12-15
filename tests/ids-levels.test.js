@@ -70,6 +70,9 @@ describe('three-level IDS representation (detailed / plain / structure)', () => 
     })
     // 䒑 is skipped per IRG UCV entry 23 (前/羊/益).
     expect(idsAtLevel('⿱䒑木', 'structure')).toBe('⿱䒑木')
+    // Unicode 4.1 BMP-tail duplicate-encoded components fold to canonical Ext. A/B components.
+    expect(idsLevels('⿰龺一')).toEqual({ detailed: '⿰龺一', plain: '⿰龺一', structure: '⿰𠦝一' })
+    expect(idsLevels('⿱龻邑')).toEqual({ detailed: '⿱龻邑', plain: '⿱龻邑', structure: '⿱䜌邑' })
   })
 
   it('is position-aware and never throws on incomplete or empty input', () => {

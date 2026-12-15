@@ -94,6 +94,14 @@ for (const entry of ucvJson.entries ?? []) {
   }
 }
 
+// Unicode 4.1 BMP-tail duplicate-encoded components whose canonical component in BabelStone
+// and zi.tools is the earlier Extension A/B code point (identical structure, sound, and meaning).
+/** @type {Record<string, string>} */
+const duplicates = {
+  '龺': '𠦝', // U+9FBA -> U+2099D (⿱十早)
+  '龻': '䜌', // U+9FBB -> U+470C (⿲糹言糹)
+}
+
 const payload = {
   sources: {
     componentForms: 'data/component-forms.tsv',
@@ -101,6 +109,7 @@ const payload = {
   },
   ucd,
   positional,
+  duplicates,
   ucvL1,
 }
 
