@@ -19,6 +19,7 @@ import { commandFor } from '../core/keys.js'
 import { createHistory } from '../core/history.js'
 import { lookupChar } from '../core/decompose.js'
 import { variationBase, withVariation } from '../core/variation.js'
+import { placeAt } from '../core/positional.js'
 import { replacementQuery, resolveReplacement } from '../core/replacement.js'
 import { replacementExpression, replacementInput, resolveReplacementExpression, unaliasReplacementInput } from '../core/replacement-expression.js'
 import { createLookup } from './lookup.svelte.js'
@@ -77,6 +78,28 @@ export function createEditor(options) {
   let typing = false, run = false, changes = 0
   /** @type {AbortController | null} */ let resolution = null
   const lookup = createLookup(() => options().adapter)
+  /** Paths where the user explicitly chose the full component over its positional form. */
+  let keptPositional = $state.raw(/** @type {ReadonlySet<string>} */ (new Set()))
+  /** @type {Map<string, import('../core/positional.js').PositionalForm> | null} */
+  let positionalTable = null
+  /** @type {IdsAdapter['positionalForms'] | null} */
+  let positionalFor = null
+  function ensurePositional() {
+    const ask = options().adapter.positionalForms ?? null
+    if (positionalFor !== ask) { positionalFor = ask; positionalTable = null }
+    if (!ask || positionalTable) return positionalTable
+    ask().then(found => { if (positionalFor === ask) positionalTable = found }, () => {})
+    return positionalTable
+  }
+  /** @param {Path} path @param {boolean} keep */
+  function markKeptPositional(path, keep) {
+    const k = path.join('.')
+    const has = keptPositional.has(k)
+    if (keep === has) return
+    const next = new Set(keptPositional)
+    if (keep) next.add(k); else next.delete(k)
+    keptPositional = next
+  }
   /** @type {((text: string, whole: boolean) => void)[]} */
   const listeners = []
 
@@ -194,6 +217,7 @@ export function createEditor(options) {
   function reset(start) {
     invalidateResolution()
     history.clear(); caret = null; hovered = null; note = ''; change = null; typing = false; run = false
+    if (keptPositional.size) keptPositional = new Set()
     const read = parse(start, { open: true })
     tree = read.tree ?? null; chosen = null; lone = false; inField = false; piece = ''; expression = ''
     // The text stays as given, so the slots a reader wrote stay written; a pasted ＋ for an empty
@@ -274,6 +298,7 @@ export function createEditor(options) {
     invalidateResolution()
     caret = null
     hovered = null
+    if (keptPositional.size) keptPositional = new Set()
     history.restore(state.history)
     tree = state.tree ?? null; chosen = state.chosen ?? null; lone = false; inField = false; draft = state.draft; expression = state.expression ?? ''; piece = state.piece
     note = ''; typing = false; run = false; change = null
@@ -307,6 +332,7 @@ export function createEditor(options) {
    * the field, it replaces that operator even where parts have to go, and stays selected.
    * @param {string} op @param {Path | null} [at] */
   function operator(op, at) {
+    ensurePositional()
     if (at === undefined && caret !== null && !typed.problem) { insert(null, op); return }
     if (disabled()) return
     if (at === undefined && typed.problem) {
@@ -338,8 +364,15 @@ export function createEditor(options) {
     if (!at) { note = t('ids.chooseFirst'); return false }
     const before = partAt(tree, at)
     const next = placed(tree, at, part)
-    return apply(next.tree, next.chosen, label ?? (before === null || before === undefined ? t('ids.do.put', { part: text(part) })
+    const applied = apply(next.tree, next.chosen, label ?? (before === null || before === undefined ? t('ids.do.put', { part: text(part) })
       : t('ids.do.replace', { from: text(before), part: text(part) })), { destructive: isNode(before) })
+    if (applied && at.length) {
+      const place = placeAt(next.tree, at)
+      const forms = ensurePositional()
+      const choseFull = Boolean(place && typeof part === 'string' && typeof before === 'string' && forms?.get(`${place}\t${part}`)?.form === before)
+      markKeptPositional(at, choseFull)
+    }
+    return applied
   }
   /**
    * Replace the node at `at` (the chosen node by default) with `char`, one of the characters
@@ -401,6 +434,19 @@ export function createEditor(options) {
     const found = parse(unalias(written), { open: true })
     if (found.problem) { note = t(`ids.problem.${found.problem}`); return false }
     if (found.tree === null) return false
+    // When picking a single component into an empty positional slot (e.g. 竹 into the top of ⿱),
+    // default to its high-confidence positional form (𥫗). Replacing an existing part stays literal.
+    if (typeof found.tree === 'string') {
+      const dest = at === undefined ? (caret === null || typed.problem ? target() : null) : at
+      if (dest?.length) {
+        const before = partAt(tree, dest)
+        if (before === null || before === undefined) {
+          const place = placeAt(tree, dest)
+          const form = place ? ensurePositional()?.get(`${place}\t${found.tree}`)?.form : undefined
+          if (form) return put(form, at)
+        }
+      }
+    }
     return put(found.tree, at)
   }
   /** Move one sibling to another sibling's position. @param {Path} from @param {Path} to */
@@ -420,7 +466,7 @@ export function createEditor(options) {
     if (disabled() || !path) return
     const part = partAt(tree, path)
     if (part === null || part === undefined) return
-    apply(clear(tree, path), path, t('ids.do.clear', { part: text(part) }), { destructive: true })
+    if (apply(clear(tree, path), path, t('ids.do.clear', { part: text(part) }), { destructive: true })) markKeptPositional(path, false)
   }
   /** Take one level away at `path`, keeping its first filled part. @param {Path | null} path */
   function remove(path) {
@@ -433,6 +479,7 @@ export function createEditor(options) {
   function open(sequence) {
     const found = parse(sequence, { open: true })
     if (found.problem) { note = t(`ids.problem.${found.problem}`); return }
+    if (keptPositional.size) keptPositional = new Set()
     apply(found.tree, null, sequence ? t('ids.do.open', { sequence }) : t('ids.do.clearAll'), { destructive: tree !== null })
   }
   /** Choose the part at `path`, or none; choosing the chosen part again lets it go. @param {Path | null} path @param {{ toggle?: boolean }} [how] */
@@ -587,6 +634,8 @@ export function createEditor(options) {
     /** Whether the field still describes this tree, including a resolved expression. */
     get currentTree() { return expressed || !typed.problem },
     get chosen() { return chosen },
+    /** Dot-joined paths where the user explicitly chose the full component over its positional form. */
+    get keptPositional() { return keptPositional },
     get draft() { return draft },
     get piece() { return piece },
     set piece(value) { piece = value },

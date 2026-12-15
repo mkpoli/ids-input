@@ -2,8 +2,57 @@
 import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences'
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
+import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { parse, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
+
+const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
+const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
+
+/** Positional plain-character families indexed by `${place}\t${char}` for both the full component
+ * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
+ * omitted so the picker writes plain characters (`𥫗` vs `竹`). */
+const positionalIndex = (() => {
+  /** @type {Map<string, import('../adapter/types.js').VariationFamily[]>} */
+  const index = new Map()
+  for (const family of fullFormFamilies) {
+    const place = PLACE_NAMES[family.place]
+    const component = family.subjects[0]
+    if (!place || !component) continue
+    const positionalForms = family.forms
+      .filter(form => form.kind === 'character' && form.text !== component && !COMPATIBILITY.test(form.text))
+      .map(form => form.text)
+    if (!positionalForms.length) continue
+    // Put 艹 before 䒑 when both are positional forms of 艸 on top.
+    if (component === '艸' && positionalForms.includes('艹')) {
+      positionalForms.sort((a, b) => (a === '艹' ? -1 : b === '艹' ? 1 : 0))
+    }
+    const members = [...positionalForms, component]
+    /** @type {import('../adapter/types.js').VariationFamily} */
+    const projected = {
+      id: `position/${place}/${component}`,
+      subjects: [component, ...positionalForms],
+      forms: members.map(text => ({ id: text, text })),
+    }
+    for (const member of members) {
+      const key = `${place}\t${member}`
+      const list = index.get(key)
+      if (list) list.push(projected)
+      else index.set(key, [projected])
+    }
+  }
+  return index
+})()
+
+/** Positional plain-character families for `part` standing at `place` (`top`/`bottom`/`left`/`right`).
+ * @param {import('./ids.js').Part | undefined} part
+ * @param {import('./positional.js').Place | null | undefined} place
+ * @returns {readonly import('../adapter/types.js').VariationFamily[]} */
+export function positionalFamiliesOfPart(part, place) {
+  if (!place) return []
+  const text = formSpelling(part)
+  return text ? positionalIndex.get(`${place}\t${text}`) ?? [] : []
+}
 
 /** The selected component or subtree, without the marks on that position.
  * @param {import('./ids.js').Part | undefined} part */
@@ -15,10 +64,12 @@ export const rateFormsOfPart = part => rateFormsFor(formSpelling(part))
 
 /** Selectable catalogue families for a position. A caller's equivalent catalogue group takes
  * the place of the bundled four choices, so they appear once when the full registry is supplied.
+ * When `context.place` is given, positional plain-character families (e.g. `𥫗` / `竹` on top) are included.
  * @param {import('./ids.js').Part | undefined} part
  * @param {import('../adapter/types.js').IdsAdapter['variationFamilies']} [lookup]
+ * @param {{ place?: import('./positional.js').Place | null }} [context]
  * @returns {readonly import('../adapter/types.js').VariationFamily[]} */
-export function variationFamiliesOfPart(part, lookup) {
+export function variationFamiliesOfPart(part, lookup, context) {
   const text = formSpelling(part)
   if (!text) return []
   const groups = lookup?.(text).filter(family => !family.evidenceOnly && family.forms.length) ?? []
@@ -29,6 +80,9 @@ export function variationFamiliesOfPart(part, lookup) {
     const supplied = groups.some(group => group.id === id || (group.forms.length === forms.length &&
       forms.every(form => group.forms.some(option => option.text === form.text))))
     if (!supplied) available.unshift({ id, subjects: [host], forms })
+  }
+  for (const positional of positionalFamiliesOfPart(part, context?.place)) {
+    if (!available.some(group => group.id === positional.id)) available.push(positional)
   }
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {

@@ -1,5 +1,6 @@
 <script module>
   import { variationOf, withVariation } from '../core/variation.js'
+  import { placeAt } from '../core/positional.js'
   import { variationFamiliesOfPart } from '../core/variation-families.js'
   import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
   import { isNode, partAt, write } from '../core/ids.js'
@@ -36,7 +37,8 @@
    * @param {import('./editor.svelte.js').Editor} editor @param {number} [unifiable] how many UCV entries offer a form */
   export function hasAlternatives(editor, unifiable = 0) {
     const groups = alternativeGroups(editor), search = editor.alternatives
-    return variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies).length > 0 || Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
+    const place = editor.chosen ? placeAt(editor.tree, editor.chosen) : null
+    return variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies, { place }).length > 0 || Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
       || search.truncated || search.failed
   }
 </script>
@@ -58,7 +60,8 @@
   const groups = $derived(alternativeGroups(editor))
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
-  const families = $derived(variationFamiliesOfPart(picked, editor.adapter.variationFamilies))
+  const place = $derived(editor.chosen ? placeAt(editor.tree, editor.chosen) : null)
+  const families = $derived(variationFamiliesOfPart(picked, editor.adapter.variationFamilies, { place }))
   const grass = $derived(grassForm(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
   const unifiable = createUnifiable(() => editor, () => variations)

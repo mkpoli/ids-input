@@ -7,6 +7,7 @@
   import { componentForms } from '../core/forms.js'
   import { codePoints, parseVariationSelector, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import { chainPath } from '../core/chain-shape.js'
+  import { placeAt } from '../core/positional.js'
   import { variationFamiliesOfPart } from '../core/variation-families.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import IdsPartIcon from './IdsPartIcon.svelte'
@@ -20,8 +21,8 @@
   // moves off it. `extra` adds a section under a separator for the part the card describes, at
   // `path` in the sequence when it has one; `close` puts the reader back where the card was opened.
   // `customHref` answers where a custom component's form is listed, by its identifier (X-00053).
-  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
-  let { root, adapter, messages, locale = 'en', disabled = false, onpick, customHref, extra } = $props()
+  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, tree?: import('../core/ids.js').Part, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
+  let { root, adapter, tree = null, messages, locale = 'en', disabled = false, onpick, customHref, extra } = $props()
   const t = $derived(translator(messages, locale))
   /** A reading system's name for the card's locale; the CJK names are the ones readers know it by.
    *  @param {import('../adapter/character-info.js').InfoReading} reading */
@@ -64,7 +65,8 @@
   const customChar = $derived(isCustom(char))
   const vs = $derived(variationSelector(char))
   const baseChar = $derived(vs ? vs.base : char)
-  const families = $derived(open ? variationFamiliesOfPart(char, adapter.variationFamilies) : [])
+  const anchorPlace = $derived(tree && anchorPath ? placeAt(tree, anchorPath) : null)
+  const families = $derived(open ? variationFamiliesOfPart(char, adapter.variationFamilies, { place: anchorPlace }) : [])
   const copyText = $derived(vs ? vs.sequence : char)
   /** @type {import('../adapter/types.js').CustomPartInfo | null} */ let custom = $state.raw(null)
   /** How many subtractions the card lists; the table has the rest. */
@@ -355,7 +357,8 @@
     // A mark records strokes but no script and no Unicode identity (々, 〡), and the panel is the
     // only place its strokes are laid out; it opens for the stroke record too. Any character modified
     // with a variation selector always opens so its selector details and form picker are reachable.
-    if (!always && !valueVs && !variationFamiliesOfPart(value, adapter.variationFamilies).length && !(adapter.customPart && isCustom(value)) && !componentIdentity(lookup) && !(adapter.characterInfo && characterScript(lookup)) && !strokeRecords?.has(lookup) && !(isJurchen(lookup) && (jurchenStrokes?.has(value) || jurchenStrokes?.has(lookup)))) { leave(); return }
+    const place = tree ? placeAt(tree, pathOf(element)) : null
+    if (!always && !valueVs && !variationFamiliesOfPart(value, adapter.variationFamilies, { place }).length && !(adapter.customPart && isCustom(value)) && !componentIdentity(lookup) && !(adapter.characterInfo && characterScript(lookup)) && !strokeRecords?.has(lookup) && !(isJurchen(lookup) && (jurchenStrokes?.has(value) || jurchenStrokes?.has(lookup)))) { leave(); return }
     keep()
     if (anchor === element && char === value && (open || showTimer !== undefined)) return
     close(); anchor = element; anchorPath = pathOf(element); char = value
