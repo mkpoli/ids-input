@@ -972,5 +972,7 @@
   "app.fromImage.contrast": "자동 대비",
   "app.fromImage.denoise": "노이즈 제거",
   "app.idsDatabases": "IDS 데이터베이스",
-  "page.ids-databases.description": "IDS 및 한자 구조 분해 데이터베이스 조사: 변종, 수록 범위, 클러스터링, yi-bai 단계별 차이와 문헌."
+  "page.ids-databases.description": "IDS 및 한자 구조 분해 데이터베이스 조사: 변종, 수록 범위, 클러스터링, yi-bai 단계별 차이와 문헌.",
+  "app.levels.plain": "기본",
+  "app.levels.structure": "구형"
 }

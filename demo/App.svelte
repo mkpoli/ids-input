@@ -17,7 +17,7 @@
   import { variationSequences } from '@han-compose/composer/variants'
   import engineOutlines from 'ids-engine-outlines'
   import { FONT_STYLES } from '@han-compose/composer/font-mix'
-  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, unalias } from '../src/core/index.js'
+  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, unalias } from '../src/core/index.js'
   import { loadStrokeRecords } from '../src/svelte/strokes.js'
   import { createDocumentSession, DOCUMENT_FACES, layerAtPath, sessionRecord, toSequence } from '../src/document/index.js'
   import { documentFile, readDocumentFile } from './lib/documents.js'
@@ -1752,6 +1752,25 @@
             </div>
           {/if}
           <IdsDidYouMean {editor} />
+          {#if editor.usable}
+            {@const levels = idsLevels(editor.whole)}
+            {#if levels.plain !== levels.detailed || levels.structure !== levels.detailed}
+              <div class="ids-levels">
+                {#if levels.plain !== levels.detailed}
+                  <button type="button" class="ids-level-chip" title={t('app.copySequence')} onclick={() => copy(levels.plain)}>
+                    <span class="ids-level-name">{t('app.levels.plain')}</span>
+                    <span class="ids-level-seq">{levels.plain}</span>
+                  </button>
+                {/if}
+                {#if levels.structure !== levels.detailed && levels.structure !== levels.plain}
+                  <button type="button" class="ids-level-chip" title={t('app.copySequence')} onclick={() => copy(levels.structure)}>
+                    <span class="ids-level-name">{t('app.levels.structure')}</span>
+                    <span class="ids-level-seq">{levels.structure}</span>
+                  </button>
+                {/if}
+              </div>
+            {/if}
+          {/if}
           <button type="button" class="replacement-link" onclick={() => replacementOpen = true}>{t('app.replacement.title')}</button>
           {#if editor.problem}<p class="status fault" role="status">{editor.problem}</p>
           {:else if editor.pending}<p class="status" role="status">{wholeComponentLookup ? t('ids.search.emptyHint') : editor.pending}</p>{/if}
@@ -2145,6 +2164,12 @@
   .adjust-hint{font-size:11px;color:var(--ui-color-ink-muted)}
   .details{display:flex;flex-direction:column;gap:16px;min-width:0}
   .replacement-link{align-self:flex-start;padding:2px 0;border:0;background:transparent;color:var(--ui-color-accent);font:inherit;font-size:12px;cursor:pointer}
+  .ids-levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .ids-level-chip{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;padding:2px 8px;border:1px solid var(--ui-color-border);border-radius:8px;background:var(--ui-color-surface);color:var(--ui-color-ink);font:inherit;cursor:pointer}
+  .ids-level-chip:hover{border-color:var(--ui-color-accent)}
+  .ids-level-chip:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
+  .ids-level-name{font-size:11px;color:var(--ui-color-ink-muted)}
+  .ids-level-seq{font:15px/1.35 var(--ui-font-han);overflow-wrap:anywhere}
   .replacement-link:hover{text-decoration:underline}
   .replacement-link:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .points-btn{height:24px;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}

@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "Авто ялгарал",
   "app.fromImage.denoise": "Шуугиан арилгах",
   "app.idsDatabases": "IDS өгөгдлийн сангууд",
-  "page.ids-databases.description": "IDS болон ханзны бүтцийн задаргааны сангуудын судалгаа: хувилбар, хамрах хүрээ, кластерчлал, yi-bai түвшин ба эх сурвалж."
+  "page.ids-databases.description": "IDS болон ханзны бүтцийн задаргааны сангуудын судалгаа: хувилбар, хамрах хүрээ, кластерчлал, yi-bai түвшин ба эх сурвалж.",
+  "app.levels.plain": "Энгийн",
+  "app.levels.structure": "Бүтэц"
 }

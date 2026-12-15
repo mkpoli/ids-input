@@ -975,5 +975,7 @@
   "app.fromImage.contrast": "Kontras auto",
   "app.fromImage.denoise": "Kurangkan hingar",
   "app.idsDatabases": "Pangkalan data IDS",
-  "page.ids-databases.description": "Tinjauan pangkalan data IDS dan penguraian struktur Han: varian, liputan, pengelompokan, tahap yi-bai, dan rujukan."
+  "page.ids-databases.description": "Tinjauan pangkalan data IDS dan penguraian struktur Han: varian, liputan, pengelompokan, tahap yi-bai, dan rujukan.",
+  "app.levels.plain": "Asas",
+  "app.levels.structure": "Struktur"
 }
