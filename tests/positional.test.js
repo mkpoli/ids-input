@@ -52,6 +52,8 @@ describe('a component spelled in full where characters write its positional form
   it('skips paths explicitly ignored while keeping other positional suggestions', () => {
     const tree = parse('⿰人⿱竹木').tree
     expect(positionalSuggestion(tree, forms, { ignore: new Set(['0']) })?.changes.map(c => c.from)).toEqual(['竹'])
+    expect(positionalSuggestion(tree, forms, { ignore: new Set(['0\t人']) })?.changes.map(c => c.from)).toEqual(['竹'])
+    expect(positionalSuggestion(tree, forms, { ignore: new Set(['0\t手']) })?.changes.map(c => c.from)).toEqual(['人', '竹'])
     expect(positionalSuggestion(tree, forms, { ignore: new Set(['0', '1.0']) })).toBeNull()
   })
 })

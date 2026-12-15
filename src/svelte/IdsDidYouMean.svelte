@@ -22,18 +22,19 @@
     ? positionalSuggestion(editor.tree, forms, { ignore: editor.keptPositional }) : null)
   const written = $derived(rawFound && editor.tree !== null ? write(editor.tree) : '')
   // A description that already encodes a character as written (such as ⿱竹⿰竹竹 for 𥴒) stays quiet.
-  let exactMatch = $state('')
+  // Wait for the lookup to settle so suggestions do not flash for encoded sequences.
+  let checkedUnencoded = $state('')
   $effect(() => {
     const sequence = written
     const ask = editor.adapter?.encoded
-    if (!sequence || !ask) { exactMatch = ''; return }
+    if (!sequence || !ask) { checkedUnencoded = ''; return }
     let current = true
     ask(sequence, { exact: true }).then(chars => {
-      if (current) exactMatch = chars.some(c => c !== sequence) ? sequence : ''
-    }, () => { if (current) exactMatch = '' })
+      if (current) checkedUnencoded = chars.some(c => c !== sequence) ? '' : sequence
+    }, () => { if (current) checkedUnencoded = sequence })
     return () => { current = false }
   })
-  const found = $derived(rawFound && exactMatch !== written ? rawFound : null)
+  const found = $derived(rawFound && (!editor.adapter?.encoded || checkedUnencoded === written) ? rawFound : null)
   const count = (/** @type {number} */ n) => n.toLocaleString(editor.locale)
   /** @param {readonly import('../core/positional.js').Respelling[]} changes */
   const describe = changes => changes.map(change => `${change.from} ${count(change.written)} · ${change.to} ${count(change.formed)}`).join('\n')

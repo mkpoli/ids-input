@@ -69,7 +69,10 @@ export function positionalRespellings(tree, forms, path = []) {
  * @returns {{ tree: Part, changes: Respelling[] } | null}
  */
 export function positionalSuggestion(tree, forms, { ignore } = {}) {
-  const changes = positionalRespellings(tree, forms).filter(change => !ignore?.has(change.at.join('.')))
+  const changes = positionalRespellings(tree, forms).filter(change => {
+    const key = change.at.join('.')
+    return !ignore?.has(key) && !ignore?.has(`${key}\t${change.from}`)
+  })
   if (!changes.length) return null
   return { tree: changes.reduce((next, change) => replaceAt(next, change.at, change.to), tree), changes }
 }
