@@ -1,7 +1,7 @@
 // A component spelled in full where characters write a positional form of it (竹 on top, written
 // 𥫗): the description respelled with the form, offered beside what was typed and never in its
 // place. The pairs come from `data/positional-forms.tsv`.
-import { isNode, replaceAt } from './ids.js'
+import { isNode, partAt, replaceAt } from './ids.js'
 
 /**
  * @typedef {import('./ids.js').Part} Part
@@ -22,6 +22,18 @@ import { isNode, replaceAt } from './ids.js'
 
 /** The operators whose first and last operands stand at a named place. */
 const PLACES = /** @type {Record<string, [Place, Place]>} */ ({ '⿰': ['left', 'right'], '⿲': ['left', 'right'], '⿱': ['top', 'bottom'], '⿳': ['top', 'bottom'] })
+
+/** The positional place of the operand at `path` inside `tree`, or null when it has none.
+ * @param {Part} tree @param {Path | null | undefined} path @returns {Place | null} */
+export function placeAt(tree, path) {
+  if (!path?.length) return null
+  const parent = partAt(tree, path.slice(0, -1))
+  if (!isNode(parent)) return null
+  const places = PLACES[parent.op]
+  if (!places) return null
+  const index = path[path.length - 1]
+  return index === 0 ? places[0] : index === parent.parts.length - 1 ? places[1] : null
+}
 
 /** The table's rows by place and component. @param {string} text @returns {Map<string, PositionalForm>} */
 export function readPositionalForms(text) {
@@ -52,10 +64,15 @@ export function positionalRespellings(tree, forms, path = []) {
 
 /**
  * `tree` with every such component respelled, and what changed; null when nothing would.
- * @param {Part} tree @param {Map<string, PositionalForm>} forms @returns {{ tree: Part, changes: Respelling[] } | null}
+ * Paths listed in `ignore` (dot-joined, e.g. `'0'`) are left as written.
+ * @param {Part} tree @param {Map<string, PositionalForm>} forms @param {{ ignore?: ReadonlySet<string> }} [options]
+ * @returns {{ tree: Part, changes: Respelling[] } | null}
  */
-export function positionalSuggestion(tree, forms) {
-  const changes = positionalRespellings(tree, forms)
+export function positionalSuggestion(tree, forms, { ignore } = {}) {
+  const changes = positionalRespellings(tree, forms).filter(change => {
+    const key = change.at.join('.')
+    return !ignore?.has(key) && !ignore?.has(`${key}\t${change.from}`)
+  })
   if (!changes.length) return null
   return { tree: changes.reduce((next, change) => replaceAt(next, change.at, change.to), tree), changes }
 }

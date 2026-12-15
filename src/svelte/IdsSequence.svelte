@@ -243,7 +243,7 @@
       if (parse(editor.draft, {open:true}).problem || (!arity(inserted) && !parse(candidate, {open:true}).problem)) return false
       editor.selectText(offset, offset)
       if (arity(inserted)) editor.operator(inserted)
-      else editor.take(text)
+      else editor.take(text, undefined, { literal: true })
       field.value = editor.draft
       const range = editor.selectionRange
       if (range) field.setSelectionRange(range.start, range.end)
@@ -252,7 +252,7 @@
     expandSelection()
     if (editor.chosen === null) return false
     const start = field.selectionStart ?? 0
-    if (!editor.take(text)) return false
+    if (!editor.take(text, undefined, { literal: true })) return false
     field.value = editor.draft
     const end = Math.min(field.value.length, start + unalias(text).length)
     editor.selectText(end, end)
