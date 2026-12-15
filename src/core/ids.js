@@ -204,9 +204,9 @@ export const entryDescription = text => entryBody(text).text
  * @param {string | null | undefined} text */
 export const isSequence = text => arity([...(entryDescription(text))][0]) > 0
 
-/** The operators zi.tools writes a modifier after: an overlay's crossing matrix, an enclosure's
- * index, a subtraction's index. */
-const MODIFIABLE = new Set(['⿻', '⿴', '⿵', '⿶', '⿷', '⿼', '㇯'])
+/** The operators zi.tools writes a modifier after: multi-operand layout, enclosure, overlay, and
+ * subtraction operators (`⿻[1:]丨日`, `⿰[:-1]丿飞`). */
+const MODIFIABLE = new Set(['⿰', '⿱', '⿲', '⿳', '⿴', '⿵', '⿶', '⿷', '⿸', '⿹', '⿺', '⿻', '⿼', '⿽', '㇯'])
 /** Whether `op` takes a zi.tools modifier. @param {string} op */
 export const takesModifier = op => MODIFIABLE.has(op)
 

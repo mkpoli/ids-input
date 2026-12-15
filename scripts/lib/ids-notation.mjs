@@ -3,9 +3,9 @@
 // of it; this only names what is written, so a coverage report can say which notation is still
 // unread rather than which text happens to fail.
 
-/** The operators zi.tools writes a modifier after: an overlay's matrix, an enclosure's or a
- * subtraction's index. Kept in step with `src/core/ids.js`. */
-const MODIFIABLE = '⿻⿴⿵⿶⿷⿼㇯'
+/** The operators zi.tools writes a modifier after: multi-operand layout, enclosure, overlay, and
+ * subtraction operators. Kept in step with `src/core/ids.js`. */
+const MODIFIABLE = '⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻⿼⿽㇯'
 /** A modifier's contents: digits, signs, dots, matrix letters, commas and the column separator. */
 const MODIFIER = /[0-9:,._xabcdlr|-]+/
 /** A stroke chain: `#(` strokes `)`. */

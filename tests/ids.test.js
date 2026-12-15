@@ -62,9 +62,15 @@ describe('a whole description', () => {
     expect(write(place(parse('⿴[1]囗水').tree, [1], { op: '⿰', parts: ['水', '一'] }).tree)).toBe('⿴[1]囗⿰水一')
     // A different operator starts without one.
     expect(write(swapOp(parse('⿴[1]囗人').tree, [], '⿵').tree)).toBe('⿵囗人')
-    // Only operators zi.tools gives modifiers to read one; elsewhere the brackets stay components.
-    expect(parse('⿲[1]').tree).toEqual({ op: '⿲', parts: ['[', '1', ']'] })
-    expect(parse('⿸[1]厂人').problem).toBe('extra')
+    // Multi-operand layout and enclosure operators also accept zi.tools modifiers; unary operators do not.
+    expect(parse('⿻于⿰[:-1]丿飞').tree).toEqual({
+      op: '⿻',
+      parts: ['于', { op: '⿰', parts: ['丿', '飞'], note: ':-1' }],
+    })
+    expect(write(parse('⿻于⿰[:-1]丿飞').tree)).toBe('⿻于⿰[:-1]丿飞')
+    expect(parse('⿸[1]厂人').tree).toEqual({ op: '⿸', parts: ['厂', '人'], note: '1' })
+    expect(parse('⿲[1:]木口一').tree).toEqual({ op: '⿲', parts: ['木', '口', '一'], note: '1:' })
+    expect(parse('⿾[1]木').problem).toBe('extra')
     // A note that is not a modifier is not written back.
     expect(write({ op: '⿴', note: 'x]y', parts: ['囗', '人'] })).toBe('⿴囗人')
   })

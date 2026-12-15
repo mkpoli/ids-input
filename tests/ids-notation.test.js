@@ -10,13 +10,14 @@ describe('what a description writes', () => {
     expect(notation('⿻[1:]丨日')).toBe('modifier')
     expect(notation('⿴[1]囗人')).toBe('modifier')
     expect(notation('㇯[2]王一')).toBe('modifier')
+    expect(notation('⿻于⿰[:-1]丿飞')).toBe('modifier')
+    expect(notation('⿸[1]厂人')).toBe('modifier')
     expect(notation('⿱丿⿹#(-𠃌㇉)一')).toBe('chain')
     expect(notation('#(H)(.)')).toBe('note+chain')
     expect(notation('⿻[1:]⿰丿丨#(一-𠃍丨b一)')).toBe('modifier+chain')
     expect(notation('⿻[1:]亅⿱#(丿𠃊)八(.)')).toBe('note+modifier+chain')
-    // A bracket after an operator that takes none is plain text, and a bracket-less digit is not a modifier.
-    expect(notation('⿲[1]')).toBe('plain')
-    expect(notation('⿸[1]厂人')).toBe('plain')
+    // A bracket after a unary operator or component is plain text, and a bracket-less digit is not a modifier.
+    expect(notation('⿾[1]木')).toBe('plain')
     expect(notation('⿰木[1]木')).toBe('plain')
   })
   it('splits a table into its sequences, both description columns and every variant', () => {
