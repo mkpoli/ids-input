@@ -18,22 +18,28 @@ const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
 const UNREAD_POSITIONAL = new Set(['䒑'])
 const VALID_PLACES = new Set(['left', 'right', 'top', 'bottom'])
 
+const KANGXI = /^[\u2F00-\u2FD5]$/u
 /** @type {Record<string, string>} */
 const ucd = {}
 /** @type {Record<string, string>} */
 const positional = {}
+/** @type {Set<string>} */
+const positionalForms = new Set()
 
 for (const line of formsTsv.split('\n')) {
   if (!line || line.startsWith('#')) continue
   const [form, char, source, detail] = line.split('\t')
   if (!form || !char || form === 'form') continue
   if (source === 'unicode-ucd') {
-    if (form.normalize('NFKC') !== char) ucd[form] = char
+    // Kangxi Radicals (U+2F00..U+2FD5) normalize via NFKC at runtime; emit every other UCD row
+    // (including CJK Radicals Supplement characters like ⺟ and ⻳ whose NFKC also matches).
+    if (!KANGXI.test(form)) ucd[form] = char
   } else if (source === 'cjkvi-variants') {
     const place = detail?.split(' ').at(-1)
     if (!place || !VALID_PLACES.has(place)) continue
     if (UNREAD_POSITIONAL.has(form) || COMPATIBILITY.test(form)) continue
     positional[`${place}\t${form}`] = char
+    positionalForms.add(form)
   }
 }
 // 辶 stands both at left (⿰) and lower-left (⿺) for 辵.
@@ -47,6 +53,24 @@ function tierOf(ch) {
   if (cp >= 0x4E00 && cp <= 0x9FFF) return 0
   if (cp >= 0x3400 && cp <= 0x4DBF) return 1
   return 2
+}
+
+// Collect pairs explicitly separated by any NUCV (non-unifiable) entry so UCV L1 never folds them.
+/** @type {Set<string>} */
+const nucvPairs = new Set()
+for (const entry of ucvJson.entries ?? []) {
+  if (entry.kind !== 'not-unifiable') continue
+  const chars = [...new Set(
+    (entry.forms ?? [])
+      .map(f => f.text)
+      .filter(t => typeof t === 'string' && [...t].length === 1),
+  )]
+  for (let i = 0; i < chars.length; i++) {
+    for (let j = i + 1; j < chars.length; j++) {
+      nucvPairs.add(`${chars[i]}\t${chars[j]}`)
+      nucvPairs.add(`${chars[j]}\t${chars[i]}`)
+    }
+  }
 }
 
 /** @type {Record<string, string>} */
@@ -65,7 +89,7 @@ for (const entry of ucvJson.entries ?? []) {
   const head = ordered[0]
   for (const ch of ordered.slice(1)) {
     const apart = (entry.disunified ?? []).some(group => group.includes(head) && group.includes(ch))
-    if (apart || ucvL1[ch]) continue
+    if (apart || nucvPairs.has(`${head}\t${ch}`) || positionalForms.has(ch) || ucvL1[ch]) continue
     ucvL1[ch] = head
   }
 }

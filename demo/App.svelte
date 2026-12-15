@@ -2169,7 +2169,7 @@
   .ids-level-chip:hover{border-color:var(--ui-color-accent)}
   .ids-level-chip:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .ids-level-name{font-size:11px;color:var(--ui-color-ink-muted)}
-  .ids-level-seq{font:15px/1.35 var(--ui-font-han);overflow-wrap:anywhere}
+  .ids-level-seq{font-family:var(--ids-font);font-size:15px;line-height:1.35;overflow-wrap:anywhere}
   .replacement-link:hover{text-decoration:underline}
   .replacement-link:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .points-btn{height:24px;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}

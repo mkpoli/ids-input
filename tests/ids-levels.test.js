@@ -74,6 +74,12 @@ describe('three-level IDS representation (detailed / plain / structure)', () => 
 
   it('is position-aware and never throws on incomplete or empty input', () => {
     expect(idsAtLevel('⿱木𥫗', 'structure')).toBe('⿱木𥫗')
+    expect(idsAtLevel('⿰木氺', 'structure')).toBe('⿰木氺')
+    expect(idsAtLevel('⿱木氺', 'structure')).toBe('⿱木水')
+    expect(idsAtLevel('⿰⺡H木', 'plain')).toBe('⿰氵木')
+    expect(idsAtLevel('⿰⺡H木', 'structure')).toBe('⿰水木')
+    expect(idsAtLevel('⿰⺟⻳', 'plain')).toBe('⿰母龟')
+    expect(idsAtLevel('⿱帶木', 'structure')).toBe('⿱帶木')
     expect(idsAtLevel('', 'structure')).toBe('')
     expect(idsAtLevel('⿱竹', 'structure')).toBe('⿱竹')
   })

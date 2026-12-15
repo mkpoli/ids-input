@@ -9,7 +9,7 @@
 //                  their base component in that place (𥫗 -> 竹, 扌 -> 手, 氵/氺 -> 水, 艹 -> 艸,
 //                  𧾷 -> 足, 讠 -> 言, 钅 -> 金, 纟 -> 糸, 饣 -> 食; skipping ambiguous 䒑) and
 //                  folds non-disunified IRG UCV Level-1 single-character variants (戸/户 -> 戶, 内 -> 內).
-import { isNode, parse, write } from './ids.js'
+import { isNode, parse, variantOf, write } from './ids.js'
 import { compatibilitySequences } from './compatibility.js'
 import { variationBase } from './variation.js'
 import { withoutMarks } from './marks.js'
@@ -39,6 +39,9 @@ const SLOTS = /** @type {Record<string, readonly (string | null)[]>} */ ({
 function plainLeaf(leaf) {
   let ch = /** @type {string} */ (withoutMarks(leaf))
   if (!ch) return leaf
+  // Strip zi.tools component variant identifiers (e.g. ⺡H -> ⺡) before folding.
+  const varied = variantOf(ch)
+  if (varied.variant) ch = varied.base
   // Expand compatibility ideographs (e.g. 艹 -> 艹︀) then strip variation selectors (艹︀ -> 艹).
   ch = compatibilitySequences(ch)
   ch = variationBase(ch) ?? ch
