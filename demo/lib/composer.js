@@ -7,7 +7,7 @@ export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/bdfd
 // The Serif, Woodblock, Regular Kai, Fangsong and Wen Kai exports (han-compose `export-web`) are uploaded beside the sans one.
 export const COMPOSER_BASES = {
   sans: COMPOSER_BASE,
-  serif: 'https://ids-input-composer.mkpoli.workers.dev/6290a89809fd-serif-compose-layout-v4-serif-f7/',
+  serif: 'https://ids-input-composer.mkpoli.workers.dev/bdfd736a5724-serif-compose-layout-v4-serif-f7/',
   woodblock: 'https://ids-input-composer.mkpoli.workers.dev/771909314e60-woodblock-compose-layout-v4-woodblock-f7/',
   regular: 'https://ids-input-composer.mkpoli.workers.dev/c14ee5e08798-regular-compose-layout-v4-regular-f7/',
   fangsong: 'https://ids-input-composer.mkpoli.workers.dev/9f797e2322d2-fangsong-compose-layout-v4-fangsong-f7/',
