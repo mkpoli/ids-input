@@ -39,9 +39,12 @@
   })
 
   let sequence = $state(params.get('ids')?.trim() || MIXER_EXAMPLES[0][1])
+  const EQUAL_SHARE = 100 / FONT_STYLES.length
+  const DEFAULT_PACE = 3
+  const DEFAULT_WEIGHT = 100
   /** Each face's share of the blend, in percent. @type {Record<string, number>} */
-  let shares = $state(Object.fromEntries(FONT_STYLES.map(style => [style, 20])))
-  let weight = $state(100)
+  let shares = $state(Object.fromEntries(FONT_STYLES.map(style => [style, EQUAL_SHARE])))
+  let weight = $state(DEFAULT_WEIGHT)
   // The blend is kept between visits, and the workshop's Mix option draws in it.
   const kept = load('font-mix', null)
   if (FONT_STYLES.every(style => Number.isFinite(kept?.shares?.[style]) && kept.shares[style] >= 0)) {
@@ -286,7 +289,7 @@
               aria-valuetext={`${phaseLabel(phase)} ${percent(position * 100)}`}
               onpointerdown={event => { if (!event.isPrimary || event.button !== 0) return; scrubbing = true; scrubbed = playback.state === 'playing' || playback.state === 'preparing'; playback.pause() }}
               oninput={event => scrub(event.currentTarget.valueAsNumber)}
-              onchange={endScrub} onpointerup={endScrub} onpointercancel={endScrub} />
+              onchange={endScrub} onpointerup={endScrub} onpointercancel={endScrub} ondblclick={() => scrub(0)} />
           {/if}
         </div>
       </div>
@@ -300,7 +303,8 @@
         <label class="pace">
           <span>{t('fontMixer.pace')}</span>
           <input class="ui-range" type="range" min="0.25" max="20" step="0.25" bind:value={pace}
-            style:--fill={fill(pace, 0.25, 20)} aria-valuetext={t('fontMixer.seconds', { seconds: pace })} onchange={setPace} />
+            style:--fill={fill(pace, 0.25, 20)} aria-valuetext={t('fontMixer.seconds', { seconds: pace })} onchange={setPace}
+            ondblclick={() => { pace = DEFAULT_PACE; setPace() }} />
           <output>{t('fontMixer.seconds', { seconds: pace })}</output>
         </label>
       </div>
@@ -324,7 +328,8 @@
           <svg bind:this={pad} viewBox="-150 -112 300 214" role="img" aria-label={t('fontMixer.pad')}
             onpointerdown={event => { if (!event.isPrimary || event.button !== 0) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); movePad(event) }}
             onpointermove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) movePad(event) }}
-            onpointerup={keep} onpointercancel={keep}>
+            onpointerup={keep} onpointercancel={keep}
+            ondblclick={() => { for (const style of FONT_STYLES) shares[style] = EQUAL_SHARE; schedule(); keep() }}>
             <polygon class="field" points={vertices.map(p => p.join(',')).join(' ')} />
             {#each vertices as [x, y] (x)}<line class="spoke" x1="0" y1="0" x2={x} y2={y} />{/each}
             <polyline class="trail" points={trail} />
@@ -343,7 +348,8 @@
               <span>{t(`app.font.${style}`)}</span>
               <input class="ui-range" type="range" min="0" max="100" step="0.1" value={shares[style]}
                 style:--fill={`${shares[style]}%`} aria-valuetext={percent(shares[style])}
-                oninput={event => setShare(style, event.currentTarget.valueAsNumber)} onchange={keep} />
+                oninput={event => setShare(style, event.currentTarget.valueAsNumber)} onchange={keep}
+                ondblclick={() => { setShare(style, EQUAL_SHARE); keep() }} />
               <output>{percent(shares[style])}</output>
             </label>
           {/each}
@@ -353,7 +359,8 @@
       <label class="weight">
         <span>{t('fontMixer.weight')}</span>
         <input class="ui-range" type="range" min="65" max="150" bind:value={weight}
-          style:--fill={fill(weight, 65, 150)} aria-valuetext={percent(weight)} oninput={schedule} onchange={keep} />
+          style:--fill={fill(weight, 65, 150)} aria-valuetext={percent(weight)} oninput={schedule} onchange={keep}
+          ondblclick={() => { weight = DEFAULT_WEIGHT; schedule(); keep() }} />
         <output>{percent(weight)}</output>
       </label>
 

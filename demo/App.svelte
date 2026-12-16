@@ -468,7 +468,12 @@
   }
   const componentStyle = $derived(FONT_FACES.find(option => option.key === face)?.style ?? 'sans')
   // The blend the font mixer page keeps: with it on, the previews are drawn in that blend of the
-  // five faces. The chosen face still names the text face and the layers' own adjustments.
+  // six faces. The chosen face still names the text face and the layers' own adjustments.
+  const WEIGHT_MIN = 65, WEIGHT_MAX = 150, WEIGHT_DEFAULT = 100
+  /** @param {unknown} value */
+  const clampWeight = value => Number.isFinite(Number(value))
+    ? Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, Math.round(Number(value))))
+    : WEIGHT_DEFAULT
   let mixed = $state(load('font-mixed', false) === true)
   $effect(() => save('font-mixed', mixed || undefined))
   /** The shares and weight the mixer page saved, or an even blend. */
@@ -477,15 +482,32 @@
     const even = Object.fromEntries(FONT_STYLES.map(style => [style, 1]))
     const shares = FONT_STYLES.every(style => Number.isFinite(kept?.shares?.[style]) && kept.shares[style] >= 0) && FONT_STYLES.some(style => kept.shares[style] > 0)
       ? Object.fromEntries(FONT_STYLES.map(style => [style, kept.shares[style]])) : even
-    const weight = Number.isFinite(kept?.weight) ? Math.min(1.5, Math.max(0.65, kept.weight)) : 1
-    return { shares, weight }
+    const mixWeight = Number.isFinite(kept?.weight) ? Math.min(1.5, Math.max(0.65, kept.weight)) : 1
+    return { shares, weight: mixWeight }
   }
   let mix = $state.raw(storedMix())
+  let weight = $state(mixed ? clampWeight(mix.weight * 100) : clampWeight(load('font-weight', WEIGHT_DEFAULT)))
+  $effect(() => { if (!mixed) save('font-weight', weight === WEIGHT_DEFAULT ? undefined : weight) })
+  const weightFill = $derived(`${((weight - WEIGHT_MIN) / (WEIGHT_MAX - WEIGHT_MIN)) * 100}%`)
+  const keepWeight = () => {
+    if (!mixed) return
+    const next = { shares: mix.shares, weight: weight / 100 }
+    mix = next
+    save('font-mix', next)
+  }
+  const resetWeight = () => {
+    weight = WEIGHT_DEFAULT
+    keepWeight()
+  }
   onMount(() => {
     // The mixer page in another tab changes the blend.
     const reread = () => {
       const next = storedMix()
-      if (JSON.stringify(next) !== JSON.stringify(mix)) mix = next
+      if (JSON.stringify(next) !== JSON.stringify(mix)) {
+        const weightChanged = next.weight !== mix.weight
+        mix = next
+        if (mixed && weightChanged) weight = clampWeight(next.weight * 100)
+      }
     }
     const changed = (/** @type {StorageEvent} */ event) => { if (event.key === 'ids-input:font-mix') reread() }
     // Coming back from the mixer page in this tab restores the editor without a storage event.
@@ -494,34 +516,45 @@
     window.addEventListener('pageshow', shown)
     return () => { window.removeEventListener('storage', changed); window.removeEventListener('pageshow', shown) }
   })
-  /** One composer of the blend per layout, whatever the shares. @type {Map<boolean, ReturnType<typeof composerPreview>>} */
+  /** One composer of the blend per layout, export set, and style, whatever the shares or weight. @type {Map<string, ReturnType<typeof composerPreview>>} */
   const blenders = new Map()
-  /** @param {boolean} split */
-  const blender = split => {
-    if (!blenders.has(split)) blenders.set(split, composerPreview({
-      base: readFrom(COMPOSER_BASE),
-      faceBases: Object.fromEntries(FONT_STYLES.map(style => [style, readFrom(COMPOSER_BASES[style])])),
+  /** @param {boolean} split @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
+  const blender = (split, at, style) => {
+    const faceBases = Object.fromEntries(FONT_STYLES.map(s => [s, readFrom(faceExport(s))]))
+    const key = `${split ? '1' : '0'}\0${at}\0${style}\0${JSON.stringify(faceBases)}`
+    if (!blenders.has(key)) blenders.set(key, composerPreview({
+      base: readFrom(at),
+      faceBases,
       separate: split,
-      loaders: bundlesFor('sans'),
+      fontStyle: style,
+      loaders: bundlesFor(style),
     }))
-    return /** @type {ReturnType<typeof composerPreview>} */ (blenders.get(split))
+    return /** @type {ReturnType<typeof composerPreview>} */ (blenders.get(key))
   }
-  /** The last blended preview, kept so the same face gives the same function whatever the blend:
-   *  the editor's tools hold on to the adapter, and a new blend only needs a new drawing.
-   *  @type {{ inner: unknown, split: boolean, preview: ReturnType<typeof composerPreview> } | null} */
+  /** The last weighted or blended preview, cached by its mix parameters so dragging the weight
+   *  slider reuses the same worker while letting IdsPreview refresh smoothly without remounting.
+   *  @type {{ inner: unknown, split: boolean, at: string, style: string, key: string, preview: ReturnType<typeof composerPreview> } | null} */
   let blend = null
-  /** A preview drawn in the current blend. The face's own preview draws what the blend cannot: a
-   *  description the face resolves to a character it names, one with missing glyphs, and one whose
-   *  faces split it into different parts, which the layers could not adjust.
-   *  @param {ReturnType<typeof composerPreview>} inner @param {boolean} split */
-  const blended = (inner, split) => {
-    if (blend && blend.inner === inner && blend.split === split) return blend.preview
-    const draw = blender(split)
+  /** A preview drawn in the current blend or stroke weight. The face's own preview draws what the
+   *  blend cannot: a description the face resolves to a character it names, one with missing
+   *  glyphs, and one whose faces split it into different parts, which the layers could not adjust.
+   *  @param {ReturnType<typeof composerPreview>} inner @param {boolean} split @param {string} at
+   *  @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style
+   *  @param {{ shares: Record<string, number>, weight: number }} currentMix */
+  const blended = (inner, split, at, style, currentMix) => {
+    const key = JSON.stringify(currentMix)
+    if (blend && blend.inner === inner && blend.split === split && blend.at === at && blend.style === style && blend.key === key) return blend.preview
+    const draw = blender(split, at, style)
     /** @type {ReturnType<typeof composerPreview>} */
     const preview = Object.assign(async (sequence, options) => {
-      if (!sequence.includes('[') && !APPROXIMATE.some(operator => sequence.includes(operator))) {
+      const indirect = sequence.includes('[') || APPROXIMATE.some(operator => sequence.includes(operator))
+      const target = indirect
+        ? (EXAMPLE_CHARACTERS.has(sequence) ? EXAMPLE_CHARACTERS.get(sequence) || undefined
+            : (await tables.encoded(sequence).catch(() => []))[0])
+        : sequence
+      if (target && (!indirect || [...target].length === 1)) {
         try {
-          const drawn = await draw(sequence, { ...options, mix: untrack(() => mix) })
+          const drawn = await draw(target, { ...options, mix: currentMix })
           if (!drawn?.missing?.length && (drawn?.parts?.length || !drawn?.d)) return drawn
         } catch (error) {
           if (options?.signal?.aborted || stopping(error)) throw error
@@ -529,7 +562,7 @@
       }
       return inner(sequence, options)
     }, { warm: inner.warm })
-    blend = { inner, split, preview }
+    blend = { inner, split, at, style, key, preview }
     return preview
   }
   const icons = $derived(iconsAt(base, componentStyle))
@@ -542,7 +575,13 @@
     return /** @type {() => Promise<Map<string, string[]>>} */ (sequenceLists.get(at))
   }
   const facePreview = $derived(previewFor(base, separate, componentStyle))
-  const adapter = $derived({ ...babel, preview: mixed ? blended(facePreview, separate) : facePreview, icon: icons, fontStyle: componentStyle, variationSequences: sequencesAt(base) })
+  const activeMix = $derived(mixed || weight !== WEIGHT_DEFAULT
+    ? { shares: mixed ? mix.shares : { [componentStyle]: 1 }, weight: weight / 100 }
+    : null)
+  const adapter = $derived({ ...babel, preview: facePreview, icon: icons, fontStyle: componentStyle, variationSequences: sequencesAt(base) })
+  const previewAdapter = $derived(activeMix
+    ? { ...adapter, preview: blended(facePreview, separate, base, componentStyle, activeMix) }
+    : adapter)
   const wanted = String(params.get('lang') ?? load('locale', null) ?? navigator.language ?? '')
   // A browser asking for Traditional Chinese names its region or script, never the catalogue's code.
   const traditional = /^zh-(?:Hant|TW|HK|MO)\b/i
@@ -1643,6 +1682,20 @@
   const setTheme = next => { theme = next; applyTheme(next) }
 </script>
 
+{#snippet weightControl(id)}
+  <div class="weight-bar" ondblclick={event => event.stopPropagation()}>
+    <label class="weight-label" for={id}>{t('fontMixer.weight')}</label>
+    <input {id} class="ui-range weight-range" type="range" min={WEIGHT_MIN} max={WEIGHT_MAX} step="1"
+      bind:value={weight} style:--fill={weightFill} aria-valuetext={`${weight}%`}
+      onchange={keepWeight} ondblclick={resetWeight} />
+    <output class="weight-value" for={id} ondblclick={resetWeight}>{weight}%</output>
+    <button type="button" class="weight-reset" disabled={weight === WEIGHT_DEFAULT} aria-hidden={weight === WEIGHT_DEFAULT}
+      tabindex={weight === WEIGHT_DEFAULT ? -1 : undefined} title={t('ids.adjust.reset')} aria-label={t('ids.adjust.reset')} onclick={resetWeight}>
+      <Icon name="close" size={12} />
+    </button>
+  </div>
+{/snippet}
+
 {#snippet fontSwitch(wait)}
   <FontSwitch faces={FONT_FACES} {face} onchange={key => face = key} label={t('app.font.label')} {t}>
     {#snippet sample(option)}
@@ -1651,7 +1704,17 @@
       </FaceSample>
     {/snippet}
     {#snippet children()}
-      <button type="button" class="font-choice" aria-pressed={mixed} aria-label={t('app.font.mix')} title={t('app.font.mix')} onclick={() => { mix = storedMix(); mixed = !mixed }}>
+      <button type="button" class="font-choice" aria-pressed={mixed} aria-label={t('app.font.mix')} title={t('app.font.mix')} onclick={() => {
+        const nextMixed = !mixed
+        if (nextMixed) {
+          const nextMix = storedMix()
+          mix = nextMix
+          weight = clampWeight(nextMix.weight * 100)
+        } else {
+          weight = clampWeight(load('font-weight', WEIGHT_DEFAULT))
+        }
+        mixed = nextMixed
+      }}>
         <Icon name="blend" size={16} />
         <span class="wide">{t('app.font.mix')}</span>
       </button>
@@ -1877,8 +1940,8 @@
       <section class="pane output" class:phone-active={phonePane === 'output'} class:adjusting={adjusting} id="output-panel" aria-label={t('app.output')}>
         <div class="preview" data-character-info-avoid ondblclick={startAdjust}>
           {#if !large}
-            {#key `${activeId}:${face}:${mixed ? JSON.stringify(mix) : ''}`}
-              <IdsPreview {adapter} {face} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false}
+            {#key `${activeId}:${face}:${mixed ? JSON.stringify(mix.shares) : ''}`}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} bind:scopes bind:slots
                 editable={adjusting} onchoose={path => editor.choose(path, { toggle: false })} onedit={layerChanged} bind:drawing bind:emoji bind:cut bind:cutLeaf bind:step={previewStep}>
                 {#snippet detailContent()}
@@ -1935,6 +1998,7 @@
               <span class="adjust-hint">{t('ids.adjust.hint')}</span>
             {/if}
           </div>
+          {@render weightControl('output-font-weight')}
         </div>
         {#if !embed}
         <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} draw={icons} {t}
@@ -1968,8 +2032,9 @@
             </div>
           </div>
           {#if large}
-            {#key `${face}:${mixed ? JSON.stringify(mix) : ''}`}
-              <IdsPreview {adapter} {face} tree={editor.tree} {messages} {locale} small={false} notes={false}
+            {@render weightControl('large-font-weight')}
+            {#key `${face}:${mixed ? JSON.stringify(mix.shares) : ''}`}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.tree} {messages} {locale} small={false} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} editable={false} bind:step={previewStep} />
             {/key}
           {/if}
@@ -2180,6 +2245,18 @@
   .adjust button:disabled{opacity:.45;cursor:default}
   .adjust button:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .adjust-hint{font-size:11px;color:var(--ui-color-ink-muted)}
+  .weight-bar{display:flex;align-items:center;gap:8px;padding-top:8px}
+  .weight-label{flex:none;font-size:12px;color:var(--ui-color-ink-muted);white-space:nowrap}
+  .weight-range{flex:1;min-inline-size:96px;--fill:41.18%;--slider-dir:to right;touch-action:pan-y}
+  .weight-range:dir(rtl){--slider-dir:to left}
+  .weight-range::-webkit-slider-runnable-track{background:linear-gradient(var(--slider-dir),var(--ui-color-accent) var(--fill),var(--ui-color-border-strong) var(--fill))}
+  .weight-range::-moz-range-progress{block-size:4px;border-radius:var(--ui-radius-pill);background:var(--ui-color-accent)}
+  .weight-range:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:3px}
+  .weight-value{flex:none;width:3.2em;text-align:end;color:var(--ui-color-ink-muted);font:11px ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .weight-reset{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--ui-color-border);border-radius:6px;background:var(--ui-color-surface);color:var(--ui-color-ink-muted);cursor:pointer}
+  .weight-reset:disabled{visibility:hidden;pointer-events:none}
+  .weight-reset:hover{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .weight-reset:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .details{display:flex;flex-direction:column;gap:16px;min-width:0}
   .replacement-link{align-self:flex-start;padding:2px 0;border:0;background:transparent;color:var(--ui-color-accent);font:inherit;font-size:12px;cursor:pointer}
   .ids-levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
