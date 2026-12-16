@@ -31,6 +31,8 @@ ARITY = {
     **{operator: 3 for operator in "⿲⿳"},
     **{operator: 1 for operator in "⿾⿿〾"},
 }
+MODIFIABLE = frozenset("⿻⿴⿵⿶⿷⿼㇯")
+MODIFIER = re.compile(r"[0-9:,._xabcdlr|-]+")
 SPACE = re.compile(r"[\s\u200b]")
 
 
@@ -48,6 +50,13 @@ def check(sequence: str) -> None:
             raise ValueError(f"{sequence!r} is missing a component")
         char = chars[at]
         at += 1
+        if char in MODIFIABLE and at < len(chars) and chars[at] == "[":
+            try:
+                close = chars.index("]", at + 1, at + 66)
+            except ValueError:
+                close = -1
+            if close > at + 1 and MODIFIER.fullmatch("".join(chars[at + 1 : close])):
+                at = close + 1
         for _ in range(ARITY.get(char, 0)):
             node()
 
