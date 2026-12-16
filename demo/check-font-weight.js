@@ -30,9 +30,10 @@ try {
   const at100 = await currentPaths()
   assert.ok(at100.length > 0, 'preview draws at default 100% weight')
   assert.equal(await slider.inputValue(), '100')
-  assert.equal(await page.locator('#output-panel .weight-reset').count(), 0, 'reset button hidden at 100%')
+  assert.equal(await page.locator('#output-panel .weight-reset').isDisabled(), true, 'reset button disabled/hidden at 100%')
+  const widthAt100 = (await slider.boundingBox())?.width ?? 0
 
-  // Increase weight to 145% and confirm the drawn SVG paths change.
+  // Increase weight to 145% and confirm the drawn SVG paths change and slider width stays constant.
   await slider.fill('145')
   await slider.dispatchEvent('input')
   await slider.dispatchEvent('change')
@@ -45,7 +46,8 @@ try {
   const at145 = await currentPaths()
   assert.notEqual(at145, at100, '145% weight produces different outline paths than 100%')
   assert.equal(await page.locator('#output-panel .weight-value').textContent(), '145%')
-  assert.equal(await page.locator('#output-panel .weight-reset').count(), 1, 'reset button shown when weight != 100%')
+  assert.equal(await page.locator('#output-panel .weight-reset').isDisabled(), false, 'reset button enabled when weight != 100%')
+  assert.equal((await slider.boundingBox())?.width, widthAt100, 'slider track width does not shift when reset appears')
 
   // Decrease weight to 65% and confirm the drawn SVG paths change again.
   await slider.fill('65')
@@ -61,10 +63,10 @@ try {
   assert.notEqual(at65, at145)
   assert.notEqual(at65, at100)
 
-  // Reset returns to 100% and hides the reset button.
+  // Reset returns to 100% and disables the reset button again.
   await page.locator('#output-panel .weight-reset').click()
   assert.equal(await slider.inputValue(), '100')
-  assert.equal(await page.locator('#output-panel .weight-reset').count(), 0)
+  assert.equal(await page.locator('#output-panel .weight-reset').isDisabled(), true)
   await page.waitForFunction(expected => {
     const svgs = [...document.querySelectorAll('#output-panel .ids-preview-large svg')]
     const svg = svgs[svgs.length - 1]
