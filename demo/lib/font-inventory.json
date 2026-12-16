@@ -1,27 +1,27 @@
 {
-  "generatedAt": "2026-11-28",
+  "generatedAt": "2026-12-16",
   "faces": [
     {
       "key": "sans",
       "name": "Sans",
       "font": "Noto Sans CJK JP + Plangothic P1/P2",
       "fallback": "Plangothic P1/P2",
-      "version": "6290a89809fd-sans-compose-layout-v4-f7",
-      "commit": "6290a89809fd",
+      "version": "bdfd736a5724-sans-compose-layout-v4-f7",
+      "commit": "bdfd736a5724",
       "format": 7,
       "chars": 99707,
       "records": 235515,
-      "hostKeys": 61169,
-      "hostCuts": 239615,
-      "cutsPerChar": 2.4,
+      "hostKeys": 61182,
+      "hostCuts": 245338,
+      "cutsPerChar": 2.46,
       "variants": 1215,
       "kins": 62,
-      "rooms": 38,
+      "rooms": 44,
       "facingLeast": [
         12,
         8
       ],
-      "gzipMB": 144.9
+      "gzipMB": 147.5
     },
     {
       "key": "serif",
@@ -132,25 +132,38 @@
       "counts": {
         "sans": 3,
         "serif": 3,
-        "woodblock": 0,
+        "woodblock": 3,
         "fangsong": 3,
         "regular": 3,
         "pen-writing": 3
       },
-      "covered": 5
+      "covered": 6
+    },
+    {
+      "file": "component-forms-overrides.json",
+      "name": "component-forms-overrides",
+      "counts": {
+        "sans": 0,
+        "serif": 0,
+        "woodblock": 6,
+        "fangsong": 0,
+        "regular": 10,
+        "pen-writing": 0
+      },
+      "covered": 2
     },
     {
       "file": "component-forms.json",
       "name": "component-forms",
       "counts": {
-        "sans": 72,
+        "sans": 77,
         "serif": 70,
-        "woodblock": 0,
-        "fangsong": 6,
-        "regular": 0,
-        "pen-writing": 15
+        "woodblock": 3,
+        "fangsong": 24,
+        "regular": 20,
+        "pen-writing": 22
       },
-      "covered": 4
+      "covered": 6
     },
     {
       "file": "cuan-forms.json",
@@ -158,12 +171,25 @@
       "counts": {
         "sans": 2,
         "serif": 0,
-        "woodblock": 0,
+        "woodblock": 2,
         "fangsong": 2,
         "regular": 2,
         "pen-writing": 2
       },
-      "covered": 4
+      "covered": 5
+    },
+    {
+      "file": "fei-forms.json",
+      "name": "fei-forms",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
     },
     {
       "file": "ha-nine.json",
@@ -184,12 +210,12 @@
       "counts": {
         "sans": 39,
         "serif": 39,
-        "woodblock": 0,
+        "woodblock": 33,
         "fangsong": 52,
         "regular": 46,
         "pen-writing": 39
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "inward-grass-forms.json",
@@ -197,12 +223,12 @@
       "counts": {
         "sans": 1,
         "serif": 1,
-        "woodblock": 0,
+        "woodblock": 1,
         "fangsong": 1,
         "regular": 1,
         "pen-writing": 1
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "k5h00030-cuts.json",
@@ -210,12 +236,12 @@
       "counts": {
         "sans": 3,
         "serif": 3,
-        "woodblock": 0,
+        "woodblock": 3,
         "fangsong": 3,
         "regular": 3,
         "pen-writing": 3
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "mu-net-forms.json",
@@ -223,12 +249,12 @@
       "counts": {
         "sans": 3,
         "serif": 3,
-        "woodblock": 0,
+        "woodblock": 3,
         "fangsong": 3,
         "regular": 3,
         "pen-writing": 3
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "plain-variants.json",
@@ -249,12 +275,12 @@
       "counts": {
         "sans": 37,
         "serif": 37,
-        "woodblock": 0,
+        "woodblock": 37,
         "fangsong": 37,
         "regular": 37,
         "pen-writing": 37
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "rcc-booklet-cuts.json",
@@ -262,12 +288,12 @@
       "counts": {
         "sans": 4,
         "serif": 4,
-        "woodblock": 0,
+        "woodblock": 4,
         "fangsong": 4,
         "regular": 4,
         "pen-writing": 4
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "rcc-component-cuts.json",
@@ -275,12 +301,12 @@
       "counts": {
         "sans": 6,
         "serif": 6,
-        "woodblock": 0,
+        "woodblock": 4,
         "fangsong": 6,
         "regular": 6,
         "pen-writing": 6
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "recorded-native.json",
@@ -288,12 +314,12 @@
       "counts": {
         "sans": 11,
         "serif": 11,
-        "woodblock": 0,
+        "woodblock": 11,
         "fangsong": 3,
         "regular": 10,
         "pen-writing": 11
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "split-grass-forms.json",
@@ -301,12 +327,12 @@
       "counts": {
         "sans": 1,
         "serif": 1,
-        "woodblock": 0,
+        "woodblock": 1,
         "fangsong": 1,
         "regular": 1,
         "pen-writing": 1
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "stroke-donor-cuts.json",
@@ -314,12 +340,12 @@
       "counts": {
         "sans": 0,
         "serif": 0,
-        "woodblock": 0,
-        "fangsong": 29,
+        "woodblock": 15,
+        "fangsong": 30,
         "regular": 9,
         "pen-writing": 0
       },
-      "covered": 2
+      "covered": 3
     },
     {
       "file": "stroke-native-records.json",
@@ -327,12 +353,25 @@
       "counts": {
         "sans": 11,
         "serif": 11,
-        "woodblock": 0,
+        "woodblock": 8,
         "fangsong": 5,
         "regular": 22,
         "pen-writing": 13
       },
-      "covered": 5
+      "covered": 6
+    },
+    {
+      "file": "tian-forms.json",
+      "name": "tian-forms",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
     },
     {
       "file": "ucv-dot-forms.json",
@@ -340,12 +379,12 @@
       "counts": {
         "sans": 2,
         "serif": 2,
-        "woodblock": 0,
+        "woodblock": 2,
         "fangsong": 3,
         "regular": 2,
         "pen-writing": 2
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "water-enclosure.json",
@@ -353,12 +392,12 @@
       "counts": {
         "sans": 2,
         "serif": 2,
-        "woodblock": 0,
+        "woodblock": 2,
         "fangsong": 2,
         "regular": 2,
         "pen-writing": 2
       },
-      "covered": 5
+      "covered": 6
     },
     {
       "file": "water-stroke-row.json",
@@ -366,20 +405,46 @@
       "counts": {
         "sans": 3,
         "serif": 3,
-        "woodblock": 0,
+        "woodblock": 3,
         "fangsong": 3,
         "regular": 3,
         "pen-writing": 3
       },
-      "covered": 5
+      "covered": 6
+    },
+    {
+      "file": "yao-returning-faces.json",
+      "name": "yao-returning-faces",
+      "counts": {
+        "sans": 1,
+        "serif": 0,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 0
+      },
+      "covered": 4
+    },
+    {
+      "file": "ye-minus-yi-forms.json",
+      "name": "ye-minus-yi-forms",
+      "counts": {
+        "sans": 1,
+        "serif": 1,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
     }
   ],
   "cutTotals": {
-    "sans": 17,
-    "serif": 16,
-    "woodblock": 0,
-    "fangsong": 18,
-    "regular": 17,
-    "pen-writing": 16
+    "sans": 21,
+    "serif": 19,
+    "woodblock": 22,
+    "fangsong": 22,
+    "regular": 23,
+    "pen-writing": 19
   }
 }
