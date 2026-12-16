@@ -3,7 +3,7 @@
 // exports, so a new export means updating COMPOSER_BASES and `bun run build:example-drawings`.
 import { LOCAL_SANS } from './desktop.js'
 
-export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/6290a89809fd-sans-compose-layout-v4-f7/'
+export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/6290a89809fd-sans-compose-layout-v4-f7+lo/'
 // The Serif, Woodblock, Regular Kai, Fangsong and Wen Kai exports (han-compose `export-web`) are uploaded beside the sans one.
 export const COMPOSER_BASES = {
   sans: COMPOSER_BASE,
