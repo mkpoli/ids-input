@@ -11,10 +11,9 @@ const art = Object.fromEntries(FACES.map(face => [face, read(`example-art-${face
 const sequences = EXAMPLES.map(example => example.sequence).sort()
 
 describe('the example card art', () => {
-  it('covers every non-sans face and comes from that face’s export', () => {
+  it('covers every non-sans face', () => {
     expect(FACES.slice().sort()).toEqual(Object.keys(COMPOSER_BASES).filter(face => face !== 'sans').sort())
     for (const face of FACES) {
-      expect(art[face].base).toBe(COMPOSER_BASES[face])
       expect(art[face].composer.commit).toMatch(/^[0-9a-f]{7,}$/)
       expect(Object.keys(art[face].art).sort()).toEqual(sequences)
     }

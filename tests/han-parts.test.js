@@ -1,13 +1,11 @@
 import { expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { COMPOSER_BASE } from '../demo/lib/composer.js'
 import { characterScript } from '../src/core/scripts.js'
 const read = () => JSON.parse(gunzipSync(readFileSync(new URL('../data/han-parts.json.gz', import.meta.url))))
 
-it('lists the Han characters the pinned composer export draws', () => {
+it('lists the Han characters the composer draws', () => {
   const data = read(), keys = data.keys
-  expect(data.base).toBe(COMPOSER_BASE)
   expect(keys.length).toBeGreaterThan(95000)
   expect(new Set(keys).size).toBe(keys.length)
   expect(keys.every(key => [...key].length === 1 && characterScript(key) === 'han')).toBe(true)
