@@ -2,7 +2,7 @@
   // Saving the drawing as a file: SVG, or PNG at a pixel size; a background of none, white, black
   // or any colour; the ink black or white to suit it, or any colour; a margin; empty slots left out
   // unless asked for. The settings are kept for the next visit.
-  import { SIZES, backgroundOf, inkOf, keepSettings, pngOf, scopedPngOf, scopedSvgOf, storedSettings, svgOf } from '../lib/exporting.js'
+  import { DEFAULTS, SIZES, backgroundOf, inkOf, keepSettings, pngOf, scopedPngOf, scopedSvgOf, storedSettings, svgOf } from '../lib/exporting.js'
   import { embedSvgDocument } from '../lib/documents.js'
   import { embedPngDocument } from '../lib/png-document.js'
   import { download, fileName } from '../lib/files.js'
@@ -95,7 +95,8 @@
     </div>
     <div class="row">
       <label class="name" for="{uid}-padding">{t('app.export.padding')}</label>
-      <input id="{uid}-padding" class="ui-range" type="range" min="0" max="0.25" step="0.01" bind:value={s.padding} />
+      <input id="{uid}-padding" class="ui-range" type="range" min="0" max="0.25" step="0.01" bind:value={s.padding}
+        ondblclick={() => { s.padding = DEFAULTS.padding; touched = true }} />
       <output class="num" for="{uid}-padding">{Math.round(s.padding * 100)}%</output>
     </div>
     <div class="row check">

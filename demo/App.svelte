@@ -1688,7 +1688,7 @@
     <input {id} class="ui-range weight-range" type="range" min={WEIGHT_MIN} max={WEIGHT_MAX} step="1"
       bind:value={weight} style:--fill={weightFill} aria-valuetext={`${weight}%`}
       onchange={keepWeight} ondblclick={resetWeight} />
-    <output class="weight-value" for={id}>{weight}%</output>
+    <output class="weight-value" for={id} ondblclick={resetWeight}>{weight}%</output>
     <button type="button" class="weight-reset" disabled={weight === WEIGHT_DEFAULT} aria-hidden={weight === WEIGHT_DEFAULT}
       tabindex={weight === WEIGHT_DEFAULT ? -1 : undefined} title={t('ids.adjust.reset')} aria-label={t('ids.adjust.reset')} onclick={resetWeight}>
       <Icon name="close" size={12} />

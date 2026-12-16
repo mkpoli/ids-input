@@ -74,10 +74,25 @@ try {
     return now === expected
   }, at100, { timeout: 60000 })
 
-  // Large preview exposes the synced weight slider.
+  // Large preview exposes the synced weight slider and resets on double-click.
   await page.locator('#output-panel .adjust button[aria-controls="large-preview"]').click()
-  await page.locator('#large-font-weight').waitFor({ timeout: 15000 })
-  assert.equal(await page.locator('#large-font-weight').inputValue(), '100')
+  const largeSlider = page.locator('#large-font-weight')
+  await largeSlider.waitFor({ timeout: 15000 })
+  assert.equal(await largeSlider.inputValue(), '100')
+  await largeSlider.fill('130')
+  await largeSlider.dispatchEvent('input')
+  assert.equal(await largeSlider.inputValue(), '130')
+  await largeSlider.dblclick()
+  assert.equal(await largeSlider.inputValue(), '100')
+  await page.locator('#large-preview .large-close').click()
+
+  // Export padding slider also resets to its default (0.06) on double-click.
+  const paddingSlider = page.locator('.export input[type="range"]')
+  await paddingSlider.fill('0.2')
+  await paddingSlider.dispatchEvent('input')
+  assert.equal(await paddingSlider.inputValue(), '0.2')
+  await paddingSlider.dblclick()
+  assert.equal(await paddingSlider.inputValue(), '0.06')
 
   assert.deepEqual(errors, [])
   console.log('PASS font weight adjusts main preview and resets cleanly')
