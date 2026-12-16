@@ -928,6 +928,16 @@
     clearTimeout(footerTimer)
     footerTimer = setTimeout(() => { footerCopied = '' }, 2000)
   }
+  let copiedLevel = $state('')
+  let copiedLevelTimer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined)
+  /** @param {'plain' | 'structure'} kind @param {string} text */
+  async function copyLevel(kind, text) {
+    const ok = await copy(text)
+    if (!ok) return
+    copiedLevel = kind
+    clearTimeout(copiedLevelTimer)
+    copiedLevelTimer = setTimeout(() => { copiedLevel = '' }, 1800)
+  }
 
   // The tabs: choose one, open a new one, open a sequence in one, and close one. One tab always stays
   // open, so the last one closes into a fresh tab. A tab closed by mistake comes back from the note,
@@ -1757,16 +1767,24 @@
             {#if levels.plain !== levels.detailed || levels.structure !== levels.detailed}
               <div class="ids-levels">
                 {#if levels.plain !== levels.detailed}
-                  <button type="button" class="ids-level-chip" title={t('app.copySequence')} onclick={() => copy(levels.plain)}>
+                  <div class="ids-level-pill">
                     <span class="ids-level-name">{t('app.levels.plain')}</span>
                     <span class="ids-level-seq">{levels.plain}</span>
-                  </button>
+                    <button type="button" class="ids-level-copy" class:copied={copiedLevel === 'plain'} title={`${t('app.copy')}: ${levels.plain}`} aria-label={`${t('app.copy')} ${t('app.levels.plain')}: ${levels.plain}`} onclick={() => copyLevel('plain', levels.plain)}>
+                      <Icon name={copiedLevel === 'plain' ? 'check' : 'copy'} size={13} />
+                      <span>{copiedLevel === 'plain' ? t('app.copied', { text: '' }).trim() : t('app.copy')}</span>
+                    </button>
+                  </div>
                 {/if}
                 {#if levels.structure !== levels.detailed && levels.structure !== levels.plain}
-                  <button type="button" class="ids-level-chip" title={t('app.copySequence')} onclick={() => copy(levels.structure)}>
+                  <div class="ids-level-pill">
                     <span class="ids-level-name">{t('app.levels.structure')}</span>
                     <span class="ids-level-seq">{levels.structure}</span>
-                  </button>
+                    <button type="button" class="ids-level-copy" class:copied={copiedLevel === 'structure'} title={`${t('app.copy')}: ${levels.structure}`} aria-label={`${t('app.copy')} ${t('app.levels.structure')}: ${levels.structure}`} onclick={() => copyLevel('structure', levels.structure)}>
+                      <Icon name={copiedLevel === 'structure' ? 'check' : 'copy'} size={13} />
+                      <span>{copiedLevel === 'structure' ? t('app.copied', { text: '' }).trim() : t('app.copy')}</span>
+                    </button>
+                  </div>
                 {/if}
               </div>
             {/if}
@@ -2165,11 +2183,13 @@
   .details{display:flex;flex-direction:column;gap:16px;min-width:0}
   .replacement-link{align-self:flex-start;padding:2px 0;border:0;background:transparent;color:var(--ui-color-accent);font:inherit;font-size:12px;cursor:pointer}
   .ids-levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .ids-level-chip{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;padding:2px 8px;border:1px solid var(--ui-color-border);border-radius:8px;background:var(--ui-color-surface);color:var(--ui-color-ink);font:inherit;cursor:pointer}
-  .ids-level-chip:hover{border-color:var(--ui-color-accent)}
-  .ids-level-chip:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
-  .ids-level-name{font-size:11px;color:var(--ui-color-ink-muted)}
-  .ids-level-seq{font-family:var(--ids-font);font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+  .ids-level-pill{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 3px 2px 8px;border:1px solid var(--ui-color-border);border-radius:8px;background:var(--ui-color-surface-sunken,var(--ui-color-surface));color:var(--ui-color-ink)}
+  .ids-level-name{font-size:11px;color:var(--ui-color-ink-muted);white-space:nowrap}
+  .ids-level-seq{font-family:var(--ids-font);font-size:15px;line-height:1.35;overflow-wrap:anywhere;user-select:text}
+  .ids-level-copy{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid var(--ui-color-border);border-radius:6px;background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:11px;line-height:1.3;white-space:nowrap;cursor:pointer}
+  .ids-level-copy:hover{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .ids-level-copy.copied{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .ids-level-copy:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .replacement-link:hover{text-decoration:underline}
   .replacement-link:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .points-btn{height:24px;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
