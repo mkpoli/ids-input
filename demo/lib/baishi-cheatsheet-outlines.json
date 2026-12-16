@@ -1,7 +1,7 @@
 {
- "base": "https://ids-input-composer.mkpoli.workers.dev/6290a89809fd-sans-compose-layout-v4-f7+lo2/",
+ "base": "https://ids-input-composer.mkpoli.workers.dev/bdfd736a5724-sans-compose-layout-v4-f7/",
  "composer": {
-  "commit": "6290a89809fd",
+  "commit": "bdfd736a5724",
   "style": "sans"
  },
  "data": {
