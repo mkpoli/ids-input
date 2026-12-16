@@ -35,6 +35,14 @@ try {
     assert.equal(await page.locator('.ids-menu [data-form="天"]').getAttribute('aria-checked'), 'true')
     await page.locator(`.ids-menu [data-form="${long}"]`).click()
     assert.equal(await field.inputValue(), '⿰天' + long)
+    const marked = long + '\u302E'
+    await field.fill('⿰' + marked + '天')
+    const first = page.locator('.sequence-run [data-path="0"][data-character]')
+    assert.equal(await first.textContent(), marked)
+    assert.equal(await first.locator('svg path').getAttribute('d'), await leaves.first().getAttribute('d'))
+    await page.locator('.ids-tree .ids-forms-toggle[data-hover-path="0"]').click()
+    await page.locator('.ids-menu [data-form="天"]').click()
+    assert.equal(await field.inputValue(), '⿰天\u302E天')
     await page.close()
   }
 } finally {

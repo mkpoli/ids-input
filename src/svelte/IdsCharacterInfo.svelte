@@ -84,14 +84,16 @@
   })
   const code = $derived(!char ? '' : customChar ? char : vs ? codePoints(vs.sequence) : codePoint(char))
   const identity = $derived(customChar ? null : componentIdentity(baseChar))
-  // The variation sequences the preview draws, loaded lazily when inspecting a VS-modified character.
+  const spelling = $derived(variationOf(char))
+  const bundledIvs = $derived(bundledIvsForm(spelling))
+  // Load the face’s sequences whenever the variation picker is open.
   const listSequences = $derived(adapter.variationSequences)
   let sequences = $state.raw(/** @type {Map<string, string[]>} */ (new Map()))
   let sequencesFor = /** @type {import('../adapter/types.js').IdsAdapter['variationSequences'] | null} */ (null)
   $effect(() => {
     const list = listSequences
     if (sequencesFor !== list) { sequencesFor = list ?? null; sequences = new Map() }
-    if (!list || !open || !vs) return
+    if (!list || !open || !(vs || bundledIvs)) return
     let current = true
     list().then(found => { if (current) sequences = found }, () => {})
     return () => { current = false }
@@ -100,8 +102,6 @@
   const parsedVs = $derived(parseVariationSelector(vsInput))
   const canApplyVs = $derived(Boolean(vs && parsedVs && !disabled && onpick && parsedVs.selector !== vs.selector))
   // The bundled Jurchen face carries format-14 variation glyphs directly in text; other scripts draw via adapter.icon.
-  const spelling = $derived(variationOf(char))
-  const bundledIvs = $derived(bundledIvsForm(spelling))
   const useIconGlyph = $derived(bundledIvs || Boolean(vs && adapter.icon && !isJurchen(vs.base)))
   /** Every selectable variation option for the hovered VS-modified character: plain base, known sequences, and current. */
   const vsOptions = $derived.by(() => {
