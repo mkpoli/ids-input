@@ -162,13 +162,15 @@
   function showPhase(part) {
     if (part === shown) return
     shown = part
-    trail = part ? route.frames.slice(part.start - 1, part.end).map(mix => pointAt(weightsOf(mix)).join(',')).join(' ') : ''
+    trail = part && part.name !== 'weight'
+      ? route.frames.slice(part.start - 1, part.end).map(frame => pointAt(weightsOf(frame.shares)).join(',')).join(' ')
+      : ''
     if (part) phase = part.name
   }
   const playback = createPlayback({
-    kind: mix => Object.values(mix).filter(Boolean).length,
-    draw: async (mix, signal) => {
-      const drawing = await preview(recorded, { signal, mix: { shares: mix, weight: recordedWeight } })
+    kind: frame => `${Object.values(frame.shares).filter(Boolean).length}:${frame.weight === recordedWeight ? 'f' : 'w'}`,
+    draw: async (frame, signal) => {
+      const drawing = await preview(recorded, { signal, mix: { shares: frame.shares, weight: frame.weight } })
       if (drawing.missing?.length) throw new Error(t('fontMixer.missing', { glyphs: drawing.missing.join(' ') }))
       return svgNode(drawing)
     },
@@ -178,8 +180,9 @@
       drawn = true
       current = true
       started = true
-      for (const style of FONT_STYLES) shares[style] = (shot.mix[style] ?? 0) * 100
-      showPhase(route.phases.findLast(part => index >= part.start - 1) ?? route.phases[0])
+      for (const style of FONT_STYLES) shares[style] = (shot.mix.shares[style] ?? 0) * 100
+      weight = Math.round(shot.mix.weight * 100)
+      showPhase(route.phases.findLast(part => index >= (part.name === 'weight' ? part.start : part.start - 1)) ?? route.phases[0])
       if (!scrubbing) position = index / Math.max(1, route.frames.length - 1)
     },
     progress: fraction => { if (!scrubbing && !started) position = fraction },
@@ -196,7 +199,11 @@
     },
     failed: error => { status = error.message },
   })
-  const phaseStart = () => (route.phases.find(part => part.name === phase)?.start ?? 1) - 1
+  const phaseStart = () => {
+    const part = route.phases.find(entry => entry.name === phase)
+    if (!part) return 0
+    return part.name === 'weight' ? part.start : part.start - 1
+  }
   function play() {
     if (playback.state === 'playing') return playback.pause()
     if (playback.state === 'paused') return playback.resume()
@@ -204,12 +211,13 @@
     recorded = sequence.trim()
     if (!recorded) return
     recordedWeight = weight / 100
+    const baseShares = Object.fromEntries(FONT_STYLES.map(style => [style, shares[style] / 100]))
     cancelAnimationFrame(frame)
     frame = 0
     pending = null
     revision++
     running?.controller.abort()
-    route = tour(FONT_STYLES, pace)
+    route = tour(FONT_STYLES, pace, { baseShares, baseWeight: recordedWeight })
     started = false
     playback.start(route.frames, phaseStart())
   }
@@ -254,7 +262,8 @@
   })
 
   const playLabel = $derived(t(`fontMixer.${playing === 'idle' ? 'play' : playing === 'preparing' ? 'cancel' : playing === 'playing' ? 'pause' : 'resume'}`))
-  const phases = $derived(['neighbours', 'distant', 'free'].map(value => ({ value, label: t(`fontMixer.phase.${value}`) })))
+  const phaseLabel = (/** @type {string} */ value) => value === 'weight' ? t('fontMixer.weight') : t(`fontMixer.phase.${value}`)
+  const phases = $derived(['neighbours', 'distant', 'free', 'weight'].map(value => ({ value, label: phaseLabel(value) })))
   const fill = (/** @type {number} */ value, /** @type {number} */ min, /** @type {number} */ max) => `${((value - min) / (max - min)) * 100}%`
 </script>
 
@@ -274,7 +283,7 @@
           {#if position !== null}
             <input class="ui-range scrub" type="range" min="0" max={lastFrame} step="1" value={Math.round(position * lastFrame)}
               style:--fill={`${position * 100}%`} aria-label={t('fontMixer.position')}
-              aria-valuetext={`${t(`fontMixer.phase.${phase}`)} ${percent(position * 100)}`}
+              aria-valuetext={`${phaseLabel(phase)} ${percent(position * 100)}`}
               onpointerdown={event => { if (!event.isPrimary || event.button !== 0) return; scrubbing = true; scrubbed = playback.state === 'playing' || playback.state === 'preparing'; playback.pause() }}
               oninput={event => scrub(event.currentTarget.valueAsNumber)}
               onchange={endScrub} onpointerup={endScrub} onpointercancel={endScrub} />
