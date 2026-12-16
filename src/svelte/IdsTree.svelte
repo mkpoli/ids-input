@@ -24,7 +24,7 @@
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
-  import { componentForms, drawnForm } from '../core/forms.js'
+  import { componentForms, drawnForm, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
@@ -125,7 +125,9 @@
       if (replacement !== null) editor.put(replacement, path)
       return
     }
-    if (typeof part !== 'string' || variationOf(part) === form.write) return
+    if (typeof part !== 'string') return
+    const spelling = variationOf(part)
+    if ((bundledIvsForm(spelling) ?? spelling) === form.write) return
     if ((form.kind === 'plain' || form.kind === 'sequence') && editor.vary(form.write, path)) return
     // A component is put as it is written: the editor's own reading would take the letters of a
     // variant identifier for typed operators.
@@ -368,6 +370,8 @@
   }
   const menuPart = $derived(menu ? partAt(editor.tree, menu.path) : undefined)
   const menuFamilies = $derived(familiesOf(menuPart, menu?.path))
+  const menuSpelling = $derived(formSpelling(menuPart))
+  const menuChoice = $derived(bundledIvsForm(menuSpelling) ?? menuSpelling)
   const menuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
@@ -436,7 +440,7 @@
       data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
       aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
     {@render formsToggle(part, path)}
     {/if}
   {/if}
@@ -483,7 +487,7 @@
           <div class="ids-menu-forms" data-forms={group.key || 'own'}>
             {#each group.forms as form (form.write)}
               {@const formVs = variationSelector(form.write)}
-              <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={formSpelling(menuPart) === form.write} title={formTitle(form)} aria-label={formTitle(form)}
+              <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={menuChoice === form.write} title={formTitle(form)} aria-label={formTitle(form)}
                 onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} />{#if formVs}<span class="ids-menu-vs" aria-hidden="true">{formVs.tag}</span>{/if}</button>
             {/each}
           </div>
