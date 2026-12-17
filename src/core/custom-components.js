@@ -1,8 +1,65 @@
 // @ts-check
 // The dictionary of components no code point names (`data/custom-components.json.gz`), looked up:
 // what a component is, and a description with each of them written as something a composer draws.
+import { rateRenderChoice } from '@han-compose/composer/rate-forms'
+import { u26201Choice } from '@han-compose/composer/src/u26201-forms.js'
+import { resolveYaoForm, u26201Forms } from '@han-compose/composer/src/yao-forms.js'
+import { yaoCharacters, yaoDecomposition } from '@han-compose/composer/yao-occurrences'
 import { isCustom } from './custom.js'
 import { customsOf, isNode, leaves, parse, write } from './ids.js'
+
+const YAO_VARIANT_TOKENS = u26201Forms.flatMap(form => [form.text, ...form.aliases])
+const NUMBERED_ENTITY = /^&X-0*([0-9]{1,4});$/
+/** @type {Map<string, string> | null} */
+let reverseYaoHosts = null
+function yaoHostsByIds() {
+  if (reverseYaoHosts) return reverseYaoHosts
+  reverseYaoHosts = new Map()
+  for (const key of [...yaoCharacters, '{29}']) {
+    if (key === '幺') continue
+    const ids = yaoDecomposition(key)?.ids
+    if (ids && !reverseYaoHosts.has(ids)) reverseYaoHosts.set(ids, key)
+  }
+  return reverseYaoHosts
+}
+
+/** Whether `part` is a reviewed or surgical 幺 spelling that `han-compose` resolves directly
+ * (such as 率 hosts with {11}, 𦈁, or 糹/silk hosts with {86}), so its numbered components
+ * must stay intact rather than being expanded into drawable fragments.
+ * @param {import('./ids.js').Part} part @param {string} written
+ * @param {Map<string, CustomForm>} formOf @param {boolean} atRoot */
+function isComposerYaoSubtree(part, written, formOf, atRoot) {
+  const target = atRoot && isNode(part) && part.marks ? { ...part, marks: undefined } : part
+  const text = target === part ? written : write(target)
+  if (rateRenderChoice(text) || u26201Choice(text)) return true
+  if (!YAO_VARIANT_TOKENS.some(token => text.includes(token))) return false
+  const byIds = yaoHostsByIds()
+  let hasVariant = false
+  /** @param {import('./ids.js').Part} node @returns {string | null} */
+  const collapse = node => {
+    if (node === null) return null
+    if (isNode(node)) {
+      if (node.note || node.marks) return null
+      const children = []
+      for (const child of node.parts) {
+        const key = collapse(child)
+        if (key === null) return null
+        children.push(key)
+      }
+      const seq = node.op + children.join('')
+      return byIds.get(seq) ?? seq
+    }
+    if (resolveYaoForm(node)) { hasVariant = true; return '幺' }
+    const entity = NUMBERED_ENTITY.exec(node)
+    if (entity) {
+      const numbered = `{${Number(entity[1])}}`
+      if (formOf.get(node)?.names.includes(numbered)) return numbered
+    }
+    return node
+  }
+  const key = collapse(target)
+  return Boolean(hasVariant && key && [...key].length === 1 && key !== '幺' && yaoDecomposition(key))
+}
 
 /**
  * @typedef {{ in: string, text: string, count: number, characters: string[], status: 'verified' | 'candidate', basis: 'difference' | 'inverse' }} CustomEquivalent
@@ -64,8 +121,8 @@ export function createCustomComponents(data) {
   // character it is read as a form of.
   /** @type {Set<string>} */
   const loose = new Set(data.components.filter(row => row.drawApproximate).flatMap(row => [row.text, ...(row.id && formDraw.get(`&${row.id};`) === row.draw ? [`&${row.id};`] : [])]))
-  /** @param {string} text @returns {{ text: string, leaves: number[], approximate?: string[] }} */
-  const swapped = text => {
+  /** @param {string} text @param {{ expandComposer?: boolean }} [options] @returns {{ text: string, leaves: number[], approximate?: string[] }} */
+  const swapped = (text, { expandComposer = false } = {}) => {
     const read = /[{&#㇯]/.test(text) ? parse(text, { open: true }) : null
     if (!read || read.problem) return { text, leaves: [] }
     /** @type {number[]} */
@@ -74,28 +131,37 @@ export function createCustomComponents(data) {
     const approximate = []
     /** @param {string} name */
     const noted = name => { if (loose.has(name) && !approximate.includes(name)) approximate.push(name) }
+    const mayHoldComposerYao = !expandComposer && YAO_VARIANT_TOKENS.some(token => text.includes(token))
     let place = 0
-    /** @param {import('./ids.js').Part} part @returns {import('./ids.js').Part} */
-    const swap = part => {
-      // A subtraction that names a form draws as the form: its two parts are one place.
-      const form = isNode(part) && part.op === '㇯' ? subtracted.get(write(part)) : undefined
-      if (form !== undefined && isNode(part)) {
-        const drawn = drawTree(form)
-        if (drawn !== undefined) {
-          noted(form)
-          for (let k = leaves(drawn).length; k > 0; k--) from.push(place)
-          place += leaves(part).length
-          return drawn
+    /** @param {import('./ids.js').Part} part @param {boolean} [atRoot] @returns {import('./ids.js').Part} */
+    const swap = (part, atRoot = false) => {
+      if (isNode(part)) {
+        const written = mayHoldComposerYao || part.op === '㇯' ? write(part) : ''
+        if (mayHoldComposerYao && isComposerYaoSubtree(part, written, formOf, atRoot)) {
+          const count = leaves(part).length
+          for (let k = 0; k < count; k++) from.push(place++)
+          return part
         }
+        // A subtraction that names a form draws as the form: its two parts are one place.
+        const form = part.op === '㇯' ? subtracted.get(written) : undefined
+        if (form !== undefined) {
+          const drawn = drawTree(form)
+          if (drawn !== undefined) {
+            noted(form)
+            for (let k = leaves(drawn).length; k > 0; k--) from.push(place)
+            place += leaves(part).length
+            return drawn
+          }
+        }
+        return { ...part, parts: part.parts.map(child => swap(child, false)) }
       }
-      if (isNode(part)) return { ...part, parts: part.parts.map(swap) }
       const drawn = part !== null && isCustom(part) ? drawTree(part) ?? part : part
       if (part !== null && drawn !== part) noted(part)
       for (let k = leaves(drawn).length; k > 0; k--) from.push(place)
       place++
       return drawn
     }
-    const tree = swap(read.tree)
+    const tree = swap(read.tree, true)
     return { text: write(tree), leaves: from, ...(approximate.length ? { approximate } : {}) }
   }
   /** @type {Map<string, string[]>} */
@@ -160,8 +226,8 @@ export function createCustomComponents(data) {
      * reading order, of the component of `text` that the answer's component `i` draws. A custom
      * component drawn by a description gives several places the same number. `approximate` names
      * the components drawn by something that only stands in for their shape.
-     * @param {string} text @returns {{ text: string, leaves: number[], approximate?: string[] }}
+     * @param {string} text @param {{ expandComposer?: boolean }} [options] @returns {{ text: string, leaves: number[], approximate?: string[] }}
      */
-    drawableLeaves: text => swapped(text),
+    drawableLeaves: (text, options) => swapped(text, options),
   }
 }
