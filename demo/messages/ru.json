@@ -1209,5 +1209,7 @@
   "idsDb.s9.secC": "C. Распознавание символов без обучающих примеров, сопоставление и прямое преобразование изображений в IDS",
   "app.assimilation.title": "Межписьменные формы",
   "app.rendition.matched": "Под стиль",
-  "app.rendition.native": "Исходный вид"
+  "app.rendition.native": "Исходный вид",
+  "normalization.assimilation": "Межписьменная ассимиляция",
+  "normalization.scope.assimilation": "Поиск · Сравнение"
 }

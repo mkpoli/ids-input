@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. การรู้จำอักษรแบบไม่ใช้ตัวอย่าง การจัดแนวเทียบ และการแปลงภาพเป็น IDS โดยตรง",
   "app.assimilation.title": "รูปข้ามระบบอักษร",
   "app.rendition.matched": "ปรับสไตล์",
-  "app.rendition.native": "อักษรดั้งเดิม"
+  "app.rendition.native": "อักษรดั้งเดิม",
+  "normalization.assimilation": "การเทียบข้ามระบบอักษร",
+  "normalization.scope.assimilation": "ค้นหา · เปรียบเทียบ"
 }
