@@ -7,6 +7,7 @@
   import { LOCALES, appMessages } from './lib/locales.js'
   import { load, save } from './lib/storage.js'
   import { inline } from './lib/rich-text.js'
+  import { groupColorVar, groupRowSequences } from './lib/ids-diff-groups.js'
   import survey from './lib/ids-databases.json'
 
   const params = new URLSearchParams(location.search)
@@ -702,17 +703,21 @@
             </thead>
             <tbody>
               {#each filteredExamples as e (e.cp)}
-                {@const cols = exMode === 'all10'
+                {@const rawCols = exMode === 'all10'
                   ? [e.chise, e.babelstone, e.cjkvi, e.hfhchan, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2, e.cjk_decomp, e.makemeahanzi, e.kanjivg]
                   : [e.chise, e.babelstone, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2]}
+                {@const cellSeqs = rawCols.map(cleanSeqs)}
+                {@const seqGroups = groupRowSequences(cellSeqs.map(seqs => seqs.slice(0, 3)))}
                 <tr>
                   <th scope="row"><span class="char-cell" lang="ja">{e.char}</span><span class="cp-sub">{e.cp} · {e.block}</span></th>
                   <td>{@html rich(categoryLabel(e.category))}</td>
-                  {#each cols as list, idx (idx)}
-                    {@const seqs = cleanSeqs(list)}
+                  {#each cellSeqs as seqs, idx (idx)}
                     <td>
                       {#if seqs.length === 0}—{:else}
-                        {#each seqs.slice(0, 3) as s, si (si)}<span class="ids-seq" lang="ja">{s}</span>{' '}{/each}
+                        {#each seqs.slice(0, 3) as s, si (si)}
+                          {@const grp = seqGroups.get(s) ?? 0}
+                          <span class="ids-seq grouped" data-grp={grp} style:--grp-c={groupColorVar(grp)} lang="ja">{s}</span>{' '}
+                        {/each}
                         {#if seqs.length > 3}<span class="cp-sub">{t('idsDb.s7.more', { count: seqs.length - 3 })}</span>{/if}
                       {/if}
                     </td>
@@ -825,6 +830,18 @@
     --c-teal: #1e6b6b;
     --c-indigo: #3b4d8f;
     --c-ochre: #9a6b16;
+    --grp-0: #1e6b6b;
+    --grp-1: #3b4d8f;
+    --grp-2: #9a6b16;
+    --grp-3: #a63446;
+    --grp-4: #704199;
+    --grp-5: #437328;
+    --grp-6: #18648f;
+    --grp-7: #ad4e1f;
+    --grp-8: #9e3276;
+    --grp-9: #2e7356;
+    --grp-10: #7a5c1d;
+    --grp-11: #525c7a;
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -833,12 +850,36 @@
     --c-teal: #5bc0be;
     --c-indigo: #8ca0e8;
     --c-ochre: #e0b254;
+    --grp-0: #5bc0be;
+    --grp-1: #8ca0e8;
+    --grp-2: #e0b254;
+    --grp-3: #f08496;
+    --grp-4: #c398ef;
+    --grp-5: #95cc6b;
+    --grp-6: #68b8ea;
+    --grp-7: #f09a68;
+    --grp-8: #e888c4;
+    --grp-9: #6fd1a4;
+    --grp-10: #d8be70;
+    --grp-11: #a4b2d4;
   }
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme="light"])) .page {
       --c-teal: #5bc0be;
       --c-indigo: #8ca0e8;
       --c-ochre: #e0b254;
+      --grp-0: #5bc0be;
+      --grp-1: #8ca0e8;
+      --grp-2: #e0b254;
+      --grp-3: #f08496;
+      --grp-4: #c398ef;
+      --grp-5: #95cc6b;
+      --grp-6: #68b8ea;
+      --grp-7: #f09a68;
+      --grp-8: #e888c4;
+      --grp-9: #6fd1a4;
+      --grp-10: #d8be70;
+      --grp-11: #a4b2d4;
     }
   }
 
@@ -908,6 +949,12 @@
     font-family: var(--ids-font), var(--ui-font-mono);
     font-size: 13px;
     overflow-wrap: anywhere;
+  }
+  .ids-seq.grouped {
+    background: color-mix(in oklab, var(--grp-c) 15%, var(--ui-color-surface));
+    border-color: color-mix(in oklab, var(--grp-c) 46%, var(--ui-color-border));
+    color: color-mix(in oklab, var(--grp-c) 78%, var(--ui-color-ink));
+    margin-bottom: 3px;
   }
 
   .tax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
