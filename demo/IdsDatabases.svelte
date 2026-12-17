@@ -3,85 +3,166 @@
   // block-level coverage, Unicode 15.1 operator adoption, pairwise clustering across 97,679
   // shared UCS ideographs, yi-bai lv0/lv1/lv2 levels, disagreement explorer, and literature.
   import PageHeader from './ui/PageHeader.svelte'
-  import { appMessages } from './lib/locales.js'
+  import { translator } from '../src/svelte/index.js'
+  import { LOCALES, appMessages } from './lib/locales.js'
+  import { load, save } from './lib/storage.js'
+  import { inline } from './lib/rich-text.js'
   import survey from './lib/ids-databases.json'
 
-  const en = appMessages('en')
-  /** @param {string} key */
-  const t = key => en[key] ?? key
+  const params = new URLSearchParams(location.search)
+  const wanted = String(params.get('lang') ?? load('locale', null) ?? navigator.language ?? '')
+  const traditional = /^zh-(?:Hant|TW|HK|MO)\b/i
+  let locale = $state(LOCALES.find(([code]) => code === wanted)?.[0]
+    ?? (traditional.test(wanted) ? 'zh-Hant' : undefined)
+    ?? LOCALES.find(([code]) => wanted.startsWith(code.split('-')[0]))?.[0] ?? 'en')
+  $effect(() => save('locale', locale))
+  $effect(() => { document.documentElement.lang = locale })
+  const messages = $derived(LOCALES.find(([code]) => code === locale)?.[2])
+  const t = $derived(translator({ ...appMessages('en'), ...messages, ...appMessages(locale) }, locale))
+  const fmt = $derived(new Intl.NumberFormat(locale))
+  const collator = $derived(new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }))
+
+  /** Render escaped inline Markdown with IDC glyphs wrapped in `--ids-font`. @param {string} text */
+  const rich = text => inline(text).replace(/[\u2FF0-\u2FFF\u303E\u31EF]+/g, '<span class="ids-inline">$&</span>')
 
   /** @typedef {{ name: string, family: string, status: string, statusCls: string, ucs: number, ucsLabel?: string, range: string, unencoded: string, license: string }} RegistryRow */
-  /** @type {RegistryRow[]} */
-  const REGISTRY = [
-    { name: 'CHISE-UCS', family: 'Ontology', status: 'Active', statusCls: 'active', ucs: 102893, range: 'Basic–Ext-J + Compat', unencoded: '&CDP-;, &GT-;, &AJ1-; (4,043)', license: 'GPL-2.0' },
-    { name: 'CHISE Non-UCS', family: 'Ontology', status: 'Maintained', statusCls: 'maintained', ucs: 0, ucsLabel: '147,088 (non-UCS)', range: 'Daikanwa, HZK, CNS, CBETA, SW', unencoded: 'Native entity IDs', license: 'GPL-2.0' },
-    { name: 'BabelStone IDS.TXT', family: 'IRG Flat', status: 'Active', statusCls: 'active', ucs: 97680, ucsLabel: '97,680 (103,825 bundled)', range: 'Basic–Ext-I + 12 Compat', unencoded: '{1}–{120} (2,352 chars)', license: 'Public Domain' },
-    { name: 'yi-bai/ids (lv0/1/2)', family: 'Multi-Level', status: 'Active', statusCls: 'active', ucs: 102033, range: 'Basic–Ext-J + Rad/Stroke', unencoded: 'Bai #(...) / {...} (569 in lv1)', license: 'MIT' },
-    { name: 'cjkvi/cjkvi-ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 88908, range: 'Basic–Ext-F + Compat', unencoded: '&CDP-xxxx; entities', license: 'Mixed (GPL-derived)' },
-    { name: 'hfhchan/ids', family: 'IRG Flat', status: 'Maintained', statusCls: 'maintained', ucs: 47904, range: 'Basic–Ext-I (curated)', unencoded: 'Unicode-only / atomic', license: 'MIT' },
-    { name: 'Unicode Unihan kIDS', family: 'IRG Flat', status: 'Proposed', statusCls: 'proposed', ucs: 0, ucsLabel: 'Unpopulated', range: 'Planned: All Unihan', unencoded: 'Encoded IDCs + components', license: 'Unicode License' },
-    { name: 'han-compose', family: 'Multi-Level', status: 'Active', statusCls: 'active', ucs: 101947, range: 'BabelStone + yi-bai Ext-J', unencoded: '{n} + 7 drawn overrides', license: 'MIT' },
-    { name: 'ids-input', family: 'Ontology', status: 'Active', statusCls: 'active', ucs: 102893, ucsLabel: 'Merged (~103k)', range: 'CHISE + Babel + yi-bai', unencoded: '2,058 X-IDs + 634 glyph-ids', license: 'MIT / GPL corpus' },
-    { name: 'Academia Sinica CDP', family: 'Ontology', status: 'Maintained', statusCls: 'maintained', ucs: 70000, ucsLabel: '~70k+ (incl. ancient)', range: 'Oracle bone to modern', unencoded: 'CDP PUA inventory', license: 'Academic' },
-    { name: 'amake/cjk-decomp', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 74571, range: 'Basic–Ext-D + Compat', unencoded: '~10k 5-digit IDs', license: 'MIT / Custom' },
-    { name: 'MakeMeAHanzi', family: 'Non-IDC', status: 'Frozen', statusCls: 'frozen', ucs: 9574, range: 'Common ZH (BMP)', unencoded: '？ placeholder', license: 'Arphic / LGPL' },
-    { name: 'KanjiVG', family: 'Non-IDC', status: 'Maintained', statusCls: 'maintained', ucs: 6446, ucsLabel: '6,446 Han (6,703 total)', range: 'JIS Kanji + Kana', unencoded: 'SVG <g> element tags', license: 'CC BY-SA 3.0' },
-    { name: 'GlyphWiki / Wenlin CDL', family: 'Non-IDC', status: 'Active', statusCls: 'active', ucs: 100000, ucsLabel: '100k+ glyphs', range: 'UCS + historical variants', unencoded: 'KAGE / XML CDL strokes', license: 'Open / Proprietary' },
-  ]
+  const REGISTRY = $derived(/** @type {RegistryRow[]} */ ([
+    { name: 'CHISE-UCS', family: t('idsDb.family.ontology'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 102893, range: 'Basic–Ext-J + Compat', unencoded: '&CDP-;, &GT-;, &AJ1-; (4,043)', license: 'GPL-2.0' },
+    { name: 'CHISE Non-UCS', family: t('idsDb.family.ontology'), status: t('idsDb.status.maintained'), statusCls: 'maintained', ucs: 0, ucsLabel: t('idsDb.reg.nonUcsCount'), range: 'Daikanwa, HZK, CNS, CBETA, SW', unencoded: 'Native entity IDs', license: 'GPL-2.0' },
+    { name: 'BabelStone IDS.TXT', family: t('idsDb.family.flat'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 97680, ucsLabel: t('idsDb.reg.babelCount'), range: 'Basic–Ext-I + 12 Compat', unencoded: '{1}–{120} (2,352 chars)', license: t('idsDb.reg.license.publicDomain') },
+    { name: 'yi-bai/ids (lv0/1/2)', family: t('idsDb.family.multilevel'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 102033, range: 'Basic–Ext-J + Rad/Stroke', unencoded: 'Bai #(...) / {...} (569 in lv1)', license: 'MIT' },
+    { name: 'cjkvi/cjkvi-ids', family: t('idsDb.family.flat'), status: t('idsDb.status.maintained'), statusCls: 'maintained', ucs: 88908, range: 'Basic–Ext-F + Compat', unencoded: '&CDP-xxxx; entities', license: t('idsDb.reg.license.mixedGpl') },
+    { name: 'hfhchan/ids', family: t('idsDb.family.flat'), status: t('idsDb.status.maintained'), statusCls: 'maintained', ucs: 47904, range: 'Basic–Ext-I (curated)', unencoded: 'Unicode-only / atomic', license: 'MIT' },
+    { name: 'Unicode Unihan kIDS', family: t('idsDb.family.flat'), status: t('idsDb.status.proposed'), statusCls: 'proposed', ucs: 0, ucsLabel: t('idsDb.reg.unpopulated'), range: t('idsDb.reg.range.planned'), unencoded: 'Encoded IDCs + components', license: t('idsDb.reg.license.unicode') },
+    { name: 'han-compose', family: t('idsDb.family.multilevel'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 101947, range: 'BabelStone + yi-bai Ext-J', unencoded: '{n} + 7 drawn overrides', license: 'MIT' },
+    { name: 'ids-input', family: t('idsDb.family.ontology'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 102893, ucsLabel: t('idsDb.reg.mergedCount'), range: 'CHISE + Babel + yi-bai', unencoded: '2,058 X-IDs + 634 glyph-ids', license: t('idsDb.reg.license.mitGpl') },
+    { name: 'Academia Sinica CDP', family: t('idsDb.family.ontology'), status: t('idsDb.status.maintained'), statusCls: 'maintained', ucs: 70000, ucsLabel: t('idsDb.reg.cdpCount'), range: t('idsDb.reg.range.oracle'), unencoded: 'CDP PUA inventory', license: t('idsDb.reg.license.academic') },
+    { name: 'amake/cjk-decomp', family: t('idsDb.family.nonidc'), status: t('idsDb.status.frozen'), statusCls: 'frozen', ucs: 74571, range: 'Basic–Ext-D + Compat', unencoded: '~10k 5-digit IDs', license: t('idsDb.reg.license.mitCustom') },
+    { name: 'MakeMeAHanzi', family: t('idsDb.family.nonidc'), status: t('idsDb.status.frozen'), statusCls: 'frozen', ucs: 9574, range: t('idsDb.reg.range.commonZh'), unencoded: '？ placeholder', license: 'Arphic / LGPL' },
+    { name: 'KanjiVG', family: t('idsDb.family.nonidc'), status: t('idsDb.status.maintained'), statusCls: 'maintained', ucs: 6446, ucsLabel: t('idsDb.reg.kanjivgCount'), range: t('idsDb.reg.range.jis'), unencoded: 'SVG <g> element tags', license: 'CC BY-SA 3.0' },
+    { name: 'GlyphWiki / Wenlin CDL', family: t('idsDb.family.nonidc'), status: t('idsDb.status.active'), statusCls: 'active', ucs: 100000, ucsLabel: t('idsDb.reg.glyphwikiCount'), range: t('idsDb.reg.range.ucsHist'), unencoded: 'KAGE / XML CDL strokes', license: t('idsDb.reg.license.openProp') },
+  ]))
 
-  const IDC_META = [
-    { ch: '⿰', cp: 'U+2FF0', name: 'Left to right', v151: false },
-    { ch: '⿱', cp: 'U+2FF1', name: 'Above to below', v151: false },
-    { ch: '⿲', cp: 'U+2FF2', name: 'Left to middle and right', v151: false },
-    { ch: '⿳', cp: 'U+2FF3', name: 'Above to middle and below', v151: false },
-    { ch: '⿴', cp: 'U+2FF4', name: 'Full surround', v151: false },
-    { ch: '⿵', cp: 'U+2FF5', name: 'Surround from above', v151: false },
-    { ch: '⿶', cp: 'U+2FF6', name: 'Surround from below', v151: false },
-    { ch: '⿷', cp: 'U+2FF7', name: 'Surround from left', v151: false },
-    { ch: '⿸', cp: 'U+2FF8', name: 'Surround from upper left', v151: false },
-    { ch: '⿹', cp: 'U+2FF9', name: 'Surround from upper right', v151: false },
-    { ch: '⿺', cp: 'U+2FFA', name: 'Surround from lower left', v151: false },
-    { ch: '⿻', cp: 'U+2FFB', name: 'Overlaid', v151: false },
-    { ch: '⿼', cp: 'U+2FFC', name: 'Surround from right (15.1)', v151: true },
-    { ch: '⿽', cp: 'U+2FFD', name: 'Surround from lower right (15.1)', v151: true },
-    { ch: '⿾', cp: 'U+2FFE', name: 'Horizontal reflection (15.1)', v151: true },
-    { ch: '⿿', cp: 'U+2FFF', name: 'Rotation (15.1)', v151: true },
-    { ch: '㇯', cp: 'U+31EF', name: 'Subtraction (15.1)', v151: true },
-    { ch: '〾', cp: 'U+303E', name: 'Ideographic variation indicator', v151: true },
-  ]
+  const REGISTRY_COLS = $derived(/** @type {const} */ ([
+    ['name', t('idsDb.col.database'), false],
+    ['family', t('idsDb.col.family'), false],
+    ['status', t('idsDb.col.status'), false],
+    ['ucs', t('idsDb.col.ucs'), true],
+    ['range', t('idsDb.col.range'), false],
+    ['unencoded', t('idsDb.col.unencoded'), false],
+    ['license', t('idsDb.col.license'), false],
+  ]))
 
-  const YIBAI_LEVELS = [
-    { file: 'ids_lv0.txt', policy: 'Stroke-level strict: distinguishes minor stroke shapes via inline suffixes (., w, t, d, J, s) and splits stroke-variant forms', multi: '42.4%', vsLv1: '11.9% exact (95.8% leaf Jaccard)', use: 'Glyph-exact and font-variant analysis' },
-    { file: 'ids_lv1.txt', policy: 'Stroke-merged: collapses minor stroke differences (丶 vs 乀, hook shapes, 亠. vs 亠J) while keeping regional components distinct', multi: '12.9%', vsLv1: '100%', use: 'Default level used by zi.tools' },
-    { file: 'ids_lv2.txt', policy: 'UCV-merged: further merges components deemed unifiable under IRG Unifiable Component Variations (UCV)', multi: '12.6%', vsLv1: '97.7% exact (98.2% leaf Jaccard)', use: 'Cross-region lookup and Unicode-unified matching' },
-  ]
+  const IDC_META = $derived([
+    { ch: '⿰', cp: 'U+2FF0', name: t('ids.op.leftRight'), v151: false, tag151: false },
+    { ch: '⿱', cp: 'U+2FF1', name: t('ids.op.aboveBelow'), v151: false, tag151: false },
+    { ch: '⿲', cp: 'U+2FF2', name: t('ids.op.leftMiddleRight'), v151: false, tag151: false },
+    { ch: '⿳', cp: 'U+2FF3', name: t('ids.op.aboveMiddleBelow'), v151: false, tag151: false },
+    { ch: '⿴', cp: 'U+2FF4', name: t('ids.op.surround'), v151: false, tag151: false },
+    { ch: '⿵', cp: 'U+2FF5', name: t('ids.op.fromAbove'), v151: false, tag151: false },
+    { ch: '⿶', cp: 'U+2FF6', name: t('ids.op.fromBelow'), v151: false, tag151: false },
+    { ch: '⿷', cp: 'U+2FF7', name: t('ids.op.fromLeft'), v151: false, tag151: false },
+    { ch: '⿸', cp: 'U+2FF8', name: t('ids.op.fromUpperLeft'), v151: false, tag151: false },
+    { ch: '⿹', cp: 'U+2FF9', name: t('ids.op.fromUpperRight'), v151: false, tag151: false },
+    { ch: '⿺', cp: 'U+2FFA', name: t('ids.op.fromLowerLeft'), v151: false, tag151: false },
+    { ch: '⿻', cp: 'U+2FFB', name: t('ids.op.overlaid'), v151: false, tag151: false },
+    { ch: '⿼', cp: 'U+2FFC', name: t('ids.op.fromRight'), v151: true, tag151: true },
+    { ch: '⿽', cp: 'U+2FFD', name: t('ids.op.fromLowerRight'), v151: true, tag151: true },
+    { ch: '⿾', cp: 'U+2FFE', name: t('ids.op.mirrored'), v151: true, tag151: true },
+    { ch: '⿿', cp: 'U+2FFF', name: t('ids.op.rotated'), v151: true, tag151: true },
+    { ch: '㇯', cp: 'U+31EF', name: t('ids.op.subtracted'), v151: true, tag151: true },
+    { ch: '〾', cp: 'U+303E', name: t('ids.op.variant'), v151: true, tag151: false },
+  ])
 
-  const YIBAI_EXAMPLES = [
-    { ch: '七', lv0: '⿻乚.一.(.); ⿻乚w一.(T); ⿻乚t一.(t)', lv1: '⿻乚一(.,T)', lv2: '⿻乚一(.,T)', diff: 'lv0→lv1 drops stroke-shape suffixes (., w, t)' },
-    { ch: '丘', lv0: '⿱⿸𠂆s丅一.(.); ⿱⿸𠂆s丅一t(t)', lv1: '⿱斤一', lv2: '⿱斤一', diff: 'lv0→lv1 collapses stroke-level ⿸𠂆s丅 into 斤' },
-    { ch: '亮', lv0: '⿳亠.口.冗.(.); ⿳亠.口.⿱冖儿.(H); ⿳亠J口.⿱冖儿.(J)', lv1: '⿳亠口冗(.); ⿳亠口⿱冖儿(H,J)', lv2: '⿳亠口冗(.,H,J)', diff: 'lv0→lv1 merges 亠./亠J; lv1→lv2 merges ⿱冖儿 into 冗 via UCV' },
-    { ch: '且', lv0: '⿴𠀃.二.(.); ⿴𠀃t二.(t)', lv1: '⿱⺝一 (alt: ⿴𠀃二)', lv2: '⿱⺝一 (alt: ⿴𠀃二)', diff: 'lv1 introduces a decomposition absent from lv0' },
-  ]
+  const YIBAI_LEVELS = $derived([
+    { file: 'ids_lv0.txt', policy: t('idsDb.s6.lv0.policy'), multi: '42.4%', vsLv1: t('idsDb.s6.lv0.vsLv1'), use: t('idsDb.s6.lv0.use') },
+    { file: 'ids_lv1.txt', policy: t('idsDb.s6.lv1.policy'), multi: '12.9%', vsLv1: '100%', use: t('idsDb.s6.lv1.use') },
+    { file: 'ids_lv2.txt', policy: t('idsDb.s6.lv2.policy'), multi: '12.6%', vsLv1: t('idsDb.s6.lv2.vsLv1'), use: t('idsDb.s6.lv2.use') },
+  ])
 
-  /** @type {Record<'exact' | 'top_op' | 'leaf_jaccard', string>} */
-  const METRIC_DESC = {
-    exact: 'Percentage of 97,679 shared characters where at least one IDS string matches verbatim. yibai-lv0 drops to ~10% because of inline stroke-level markers (\'.\', \'s\').',
-    top_op: 'Percentage of shared characters where primary decompositions agree on the root IDC operator (e.g., ⿰ vs ⿱). High agreement (95.2–99.9%) confirms shared structural consensus.',
-    leaf_jaccard: 'Mean Jaccard similarity of non-operator leaf components (stripping ASCII and entity/brace placeholders) on primary sequences.',
-  }
+  const YIBAI_EXAMPLES = $derived([
+    { ch: '七', lv0: '⿻乚.一.(.); ⿻乚w一.(T); ⿻乚t一.(t)', lv1: '⿻乚一(.,T)', lv2: '⿻乚一(.,T)', diff: t('idsDb.s6.ex.qi') },
+    { ch: '丘', lv0: '⿱⿸𠂆s丅一.(.); ⿱⿸𠂆s丅一t(t)', lv1: '⿱斤一', lv2: '⿱斤一', diff: t('idsDb.s6.ex.qiu') },
+    { ch: '亮', lv0: '⿳亠.口.冗.(.); ⿳亠.口.⿱冖儿.(H); ⿳亠J口.⿱冖儿.(J)', lv1: '⿳亠口冗(.); ⿳亠口⿱冖儿(H,J)', lv2: '⿳亠口冗(.,H,J)', diff: t('idsDb.s6.ex.liang') },
+    { ch: '且', lv0: '⿴𠀃.二.(.); ⿴𠀃t二.(t)', lv1: '⿱⺝一 (alt: ⿴𠀃二)', lv2: '⿱⺝一 (alt: ⿴𠀃二)', diff: t('idsDb.s6.ex.qie') },
+  ])
 
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+  const METRIC_DESC = $derived(/** @type {Record<'exact' | 'top_op' | 'leaf_jaccard', string>} */ ({
+    exact: t('idsDb.s5.metricDesc.exact'),
+    top_op: t('idsDb.s5.metricDesc.topOp'),
+    leaf_jaccard: t('idsDb.s5.metricDesc.leafJaccard'),
+  }))
+
+  const NONUCS_LABELS = $derived(/** @type {Record<string, string>} */ ({
+    'Daikanwa (Morohashi)': t('idsDb.nonucs.daikanwa'),
+    'HZK (Hanyu Da Zidian)': t('idsDb.nonucs.hzk'),
+    'Shuowen Jiguge': t('idsDb.nonucs.shuowen'),
+    'CDP (Academia Sinica)': t('idsDb.nonucs.cdp'),
+  }))
+
+  const DISAGREE_LABELS = $derived(/** @type {Record<string, string>} */ ({
+    'Same top-level IDC, different leaves/depth': t('idsDb.disagree.sameTop'),
+    'Unencoded / entity notation': t('idsDb.disagree.unencoded'),
+    'Atomic vs decomposed': t('idsDb.disagree.atomic'),
+    'Ternary vs nested binary': t('idsDb.disagree.ternary'),
+    'Unicode 15.1 IDC adoption': t('idsDb.disagree.v151'),
+    'Different top-level IDC': t('idsDb.disagree.diffTop'),
+  }))
+
+  const CATEGORY_LABELS = $derived(/** @type {Record<string, string>} */ ({
+    'Atomic vs stroke': t('idsDb.cat.atomicStroke'),
+    'Stroke-level vs regional': t('idsDb.cat.strokeRegional'),
+    'Stroke-level vs component': t('idsDb.cat.strokeComponent'),
+    'Productive component atomicity': t('idsDb.cat.productiveAtomic'),
+    'Multi-decomposition / associativity': t('idsDb.cat.multiAssoc'),
+    'Regional variant (G vs J)': t('idsDb.cat.regionalGJ'),
+    'Regional split & depth': t('idsDb.cat.regionalDepth'),
+    'Drawn geometry vs IDS': t('idsDb.cat.drawnVsIds'),
+    'Complex overlap / drawn override': t('idsDb.cat.complexOverlap'),
+    'Component variant (𡗗 vs 一夫)': t('idsDb.cat.compVariant'),
+    'Unencoded component / entity': t('idsDb.cat.unencodedEntity'),
+    'Overlay / stroke crossing': t('idsDb.cat.overlayCrossing'),
+    'Complex nested symmetry': t('idsDb.cat.nestedSymmetry'),
+    'High-depth ideograph': t('idsDb.cat.highDepth'),
+    'Unencoded / entity-heavy': t('idsDb.cat.entityHeavy'),
+    'Complex regional / radical': t('idsDb.cat.complexRegional'),
+    'Unicode 15.1 surround': t('idsDb.cat.v151Surround'),
+    'Unicode 15.1 reflection ⿾': t('idsDb.cat.v151Reflect'),
+    'Unicode 15.1 rotation ⿿': t('idsDb.cat.v151Rotate'),
+    'Unicode 15.1 subtraction ㇯': t('idsDb.cat.v151Subtract'),
+    'Subtraction vs enclosure': t('idsDb.cat.subtractEnclosure'),
+    'Drawn geometry override': t('idsDb.cat.drawnOverride'),
+    'Stroke-by-stroke vs atomic': t('idsDb.cat.strokeByStroke'),
+  }))
+
+  const DRAWN_NOTES = $derived(/** @type {Record<string, string>} */ ({
+    '㞙': t('idsDb.drawn.u3799'),
+    '㐧': t('idsDb.drawn.singleShape'),
+    '実': t('idsDb.drawn.u5b9f'),
+    '承': t('idsDb.drawn.u627f'),
+    '丐': t('idsDb.drawn.singleShape'),
+    '窓': t('idsDb.drawn.u7a93'),
+    '腐': t('idsDb.drawn.u8150'),
+  }))
+
+  /** @param {string} category */
+  const categoryLabel = category => CATEGORY_LABELS[category] ?? category
+
   /** @type {keyof RegistryRow} */
   let sortKey = $state('ucs')
   /** @type {'ascending' | 'descending'} */
   let sortDir = $state('descending')
   let sortStatus = $state('')
 
-  /** @param {keyof RegistryRow} key */
-  function toggleSort(key) {
+  /** @param {keyof RegistryRow} key @param {string} label */
+  function toggleSort(key, label) {
     if (sortKey === key) sortDir = sortDir === 'ascending' ? 'descending' : 'ascending'
     else { sortKey = key; sortDir = key === 'ucs' ? 'descending' : 'ascending' }
-    sortStatus = `Sorted by ${key}, ${sortDir}, ${REGISTRY.length} rows`
+    sortStatus = t('idsDb.s2.sorted', {
+      column: label,
+      direction: sortDir === 'ascending' ? t('idsDb.s2.asc') : t('idsDb.s2.desc'),
+      count: REGISTRY.length,
+    })
   }
 
   const sortedRegistry = $derived.by(() => {
@@ -136,13 +217,13 @@
   const nonUcsEntries = Object.entries(survey.chise_nonucs)
   const nonUcsMax = Math.max(...nonUcsEntries.map(([, v]) => v), 1)
 
-  const customEntries = [
-    ['ids-input X-components', survey.ids_input_custom.x_components],
-    ['ids-input glyph-ids', survey.ids_input_custom.glyph_ids],
-    ['han-compose Ext-J', 4267],
-    ['han-compose drawn overrides', survey.han_compose_drawn.length],
-  ]
-  const customMax = Math.max(...customEntries.map(([, v]) => Number(v)), 1)
+  const customEntries = $derived(/** @type {[string, number][]} */ ([
+    [t('idsDb.s3.custom.x'), survey.ids_input_custom.x_components],
+    [t('idsDb.s3.custom.glyph'), survey.ids_input_custom.glyph_ids],
+    [t('idsDb.s3.custom.extJ'), 4267],
+    [t('idsDb.s3.custom.drawn'), survey.han_compose_drawn.length],
+  ]))
+  const customMax = $derived(Math.max(...customEntries.map(([, v]) => Number(v)), 1))
 
   const entityEntries = Object.entries(survey.chise_entity_ns).map(([k, v]) => /** @type {[string, number]} */ ([`&${k}-…;`, v]))
   const entityMax = Math.max(...entityEntries.map(([, v]) => v), 1)
@@ -158,7 +239,7 @@
 
   const depthEntries = $derived.by(() => {
     const d = /** @type {Record<string, number>} */ (/** @type {Record<string, Record<string, number>>} */ (survey.depth_dist)[depthDb] ?? {})
-    return ['0', '1', '2', '3', '4', '5', '6+'].map(k => /** @type {[string, number]} */ ([`Depth ${k}${k === '0' ? ' (atomic)' : ''}`, d[k] || 0]))
+    return ['0', '1', '2', '3', '4', '5', '6+'].map(k => /** @type {[string, number]} */ ([k === '0' ? t('idsDb.s5.depthAtomic') : t('idsDb.s5.depthLevel', { level: k }), d[k] || 0]))
   })
   const depthMax = $derived(Math.max(...depthEntries.map(([, v]) => v), 1))
 
@@ -179,7 +260,7 @@
     return survey.examples.filter(e => {
       if (exCat && e.category !== exCat) return false
       if (!q) return true
-      return (e.char + ' ' + e.cp + ' ' + e.category + ' ' + e.chise.join(' ') + ' ' + e.babelstone.join(' ') + ' ' + e.yibai_lv1.join(' ')).toLowerCase().includes(q)
+      return (e.char + ' ' + e.cp + ' ' + e.category + ' ' + categoryLabel(e.category) + ' ' + e.chise.join(' ') + ' ' + e.babelstone.join(' ') + ' ' + e.yibai_lv1.join(' ')).toLowerCase().includes(q)
     })
   })
 
@@ -188,84 +269,80 @@
 </script>
 
 <svelte:head>
-  <title>IDS databases — IDS Workshop</title>
+  <title>{t('app.idsDatabases')} — {t('app.title')}</title>
 </svelte:head>
 
 <div class="page">
-  <PageHeader page="ids-databases" title="IDS databases" {t} links={[{ href: './open-data.html#ids-databases', label: t('app.openData') }, { href: './sources.html', label: t('sources.title') }, { href: './unencoded.html', label: t('appendix.title') }]} />
+  <PageHeader page="ids-databases" title={t('app.idsDatabases')} {t} bind:locale links={[{ href: './open-data.html#ids-databases', label: t('app.openData') }, { href: `./sources.html?lang=${locale}`, label: t('sources.title') }, { href: `./unencoded.html?lang=${locale}`, label: t('appendix.title') }]} />
 
   <div class="layout">
-    <nav class="toc" aria-label="Survey sections">
-      <p class="toc-heading">Contents</p>
+    <nav class="toc" aria-label={t('idsDb.toc.label')}>
+      <p class="toc-heading">{t('idsDb.toc.heading')}</p>
       <ol>
-        <li><a href="#taxonomy">1. Variant Taxonomy</a></li>
-        <li><a href="#registry">2. Full DB Status Matrix</a></li>
-        <li><a href="#coverage">3. Unicode &amp; Non-UCS Coverage</a></li>
-        <li><a href="#operators">4. Operators &amp; Unencoded Forms</a></li>
-        <li><a href="#clustering">5. Clustering &amp; Agreement</a></li>
-        <li><a href="#yibai-levels">6. yi-bai/ids Levels (lv0–lv2)</a></li>
-        <li><a href="#disagreements">7. Disagreement Explorer</a></li>
-        <li><a href="#profiles">8. Deep-Dive Profiles</a></li>
-        <li><a href="#literature">9. Literature &amp; Standards</a></li>
+        <li><a href="#taxonomy">{t('idsDb.toc.taxonomy')}</a></li>
+        <li><a href="#registry">{t('idsDb.toc.registry')}</a></li>
+        <li><a href="#coverage">{t('idsDb.toc.coverage')}</a></li>
+        <li><a href="#operators">{t('idsDb.toc.operators')}</a></li>
+        <li><a href="#clustering">{t('idsDb.toc.clustering')}</a></li>
+        <li><a href="#yibai-levels">{t('idsDb.toc.yibai')}</a></li>
+        <li><a href="#disagreements">{t('idsDb.toc.disagreements')}</a></li>
+        <li><a href="#profiles">{t('idsDb.toc.profiles')}</a></li>
+        <li><a href="#literature">{t('idsDb.toc.literature')}</a></li>
       </ol>
     </nav>
 
     <main>
       <header class="hero">
-        <p class="kicker">Appendix · CJK Structural Lexicography</p>
-        <h1>Ideographic Description Sequence (IDS) Databases: Variants, Status, and Empirical Clustering</h1>
-        <p class="lead">
-          A quantitative and bibliographic survey of major IDS and Han structural-decomposition corpora—spanning CHISE, Unicode/IRG, BabelStone, <code>cjkvi-ids</code>, <code>yi-bai/ids</code> (zi.tools), <code>hfhchan/ids</code>, Academia Sinica CDP, <code>cjk-decomp</code>, vector-stroke corpora, and custom composition/input layers.
-        </p>
+        <p class="kicker">{t('idsDb.hero.kicker')}</p>
+        <h1>{t('idsDb.hero.title')}</h1>
+        <p class="lead">{@html rich(t('idsDb.hero.lead'))}</p>
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-val">10 / 14</div><div class="kpi-lbl">Empirically aligned / total surveyed corpora</div></div>
-          <div class="kpi"><div class="kpi-val">{survey.shared_count.toLocaleString()}</div><div class="kpi-lbl">Core shared UCS ideographs across full-range DBs</div></div>
-          <div class="kpi"><div class="kpi-val">90.1–99.9%</div><div class="kpi-lbl">Top-level IDC agreement across IDS &amp; vector DBs</div></div>
-          <div class="kpi"><div class="kpi-val">72.2–98.3%</div><div class="kpi-lbl">Pairwise leaf-component Jaccard across 10 corpora</div></div>
+          <div class="kpi"><div class="kpi-val">10 / 14</div><div class="kpi-lbl">{t('idsDb.kpi.corpora')}</div></div>
+          <div class="kpi"><div class="kpi-val">{fmt.format(survey.shared_count)}</div><div class="kpi-lbl">{t('idsDb.kpi.shared')}</div></div>
+          <div class="kpi"><div class="kpi-val">90.1–99.9%</div><div class="kpi-lbl">{t('idsDb.kpi.topOp')}</div></div>
+          <div class="kpi"><div class="kpi-val">72.2–98.3%</div><div class="kpi-lbl">{t('idsDb.kpi.jaccard')}</div></div>
         </div>
       </header>
 
       <section class="chapter" id="taxonomy">
-        <h2>1. Taxonomy of IDS &amp; Structural Decomposition Variants</h2>
-        <p class="intro">
-          Ideographic Description Sequences (ISO/IEC 10646 &amp; Unicode §18.2) define a prefix-notation grammar, leaving component granularity, regional glyph choice, and unencoded-part naming unspecified. Implementations split into four structural families.
-        </p>
+        <h2>{t('idsDb.s1.heading')}</h2>
+        <p class="intro">{t('idsDb.s1.intro')}</p>
         <div class="tax-grid">
           <article class="tax-card flat">
-            <h3>IRG / Unicode Flat IDS</h3>
-            <p>Flat TSV files aligned to Unicode CJK Unified Ideograph blocks, carrying regional source tags (G/H/T/J/K/P/V) and compact unencoded placeholders.</p>
+            <h3>{t('idsDb.s1.flat.title')}</h3>
+            <p>{t('idsDb.s1.flat.desc')}</p>
             <div class="pills"><span>BabelStone IDS.TXT</span><span>cjkvi-ids</span><span>hfhchan/ids</span><span>Unihan kIDS (prop.)</span></div>
           </article>
           <article class="tax-card ontology">
-            <h3>Ontological &amp; Entity-Graph IDS</h3>
-            <p>Character-identity frameworks anchored in historical dictionaries and non-UCS standards, using named entity references to preserve glyph provenance.</p>
+            <h3>{t('idsDb.s1.ontology.title')}</h3>
+            <p>{t('idsDb.s1.ontology.desc')}</p>
             <div class="pills"><span>CHISE-IDS</span><span>Academia Sinica CDP</span><span>ids-input X-IDs</span></div>
           </article>
           <article class="tax-card multilevel">
-            <h3>Multi-Level &amp; Extended-Syntax IDS</h3>
-            <p>Parallel corpora parameterized by normalization strictness (stroke-level vs. UCV-merged) and extended operators for sub-stroke geometry.</p>
+            <h3>{t('idsDb.s1.multilevel.title')}</h3>
+            <p>{t('idsDb.s1.multilevel.desc')}</p>
             <div class="pills"><span>yi-bai/ids (lv0/lv1/lv2)</span><span>zi.tools</span><span>han-compose drawn</span></div>
           </article>
           <article class="tax-card nonidc">
-            <h3>Non-IDC Structural &amp; Vector Corpora</h3>
-            <p>Hierarchical breakdowns using BNF tags, SVG component trees, or parametric stroke languages rather than Unicode U+2FF0–2FFF prefix strings.</p>
+            <h3>{t('idsDb.s1.nonidc.title')}</h3>
+            <p>{t('idsDb.s1.nonidc.desc')}</p>
             <div class="pills"><span>cjk-decomp</span><span>MakeMeAHanzi</span><span>KanjiVG</span><span>GlyphWiki / KAGE</span><span>Wenlin CDL</span></div>
           </article>
         </div>
       </section>
 
       <section class="chapter" id="registry">
-        <h2>2. Status &amp; Specification Matrix</h2>
-        <p class="intro">Click any column header to sort. Exact digits are measured from local snapshots; external-only corpora report published upstream totals.</p>
+        <h2>{t('idsDb.s2.heading')}</h2>
+        <p class="intro">{t('idsDb.s2.intro')}</p>
         <div role="status" class="ui-visually-hidden">{sortStatus}</div>
         <div tabindex="0" role="region" aria-labelledby="reg-cap" class="table-wrap">
           <table>
-            <caption id="reg-cap">Surveyed IDS and Han structural decomposition databases</caption>
+            <caption id="reg-cap">{t('idsDb.s2.caption')}</caption>
             <thead>
               <tr>
-                {#each /** @type {const} */ ([['name', 'Database', false], ['family', 'Family', false], ['status', 'Status', false], ['ucs', 'UCS Entries', true], ['range', 'Unicode Range', false], ['unencoded', 'Unencoded Policy', false], ['license', 'License', false]]) as [key, label, isNum] (key)}
+                {#each REGISTRY_COLS as [key, label, isNum] (key)}
                   <th scope="col" class:num={isNum} aria-sort={sortKey === key ? sortDir : undefined}>
-                    <button type="button" aria-description="Sortable" onclick={() => toggleSort(key)}>
+                    <button type="button" aria-description={t('idsDb.s2.sortable')} onclick={() => toggleSort(key, label)}>
                       {label} <span class="sort-icon" aria-hidden="true"></span>
                     </button>
                   </th>
@@ -278,7 +355,7 @@
                   <th scope="row">{r.name}</th>
                   <td>{r.family}</td>
                   <td><span class="badge {r.statusCls}">{r.status}</span></td>
-                  <td class="num">{r.ucsLabel ?? r.ucs.toLocaleString()}</td>
+                  <td class="num">{r.ucsLabel ?? fmt.format(r.ucs)}</td>
                   <td>{r.range}</td>
                   <td><code>{r.unencoded}</code></td>
                   <td>{r.license}</td>
@@ -290,18 +367,16 @@
       </section>
 
       <section class="chapter" id="coverage">
-        <h2>3. Unicode Block &amp; Non-UCS Coverage</h2>
-        <p class="intro">
-          All three primary UCS databases cover 100% of Basic, Ext-A, Ext-B, and Ext-F–I. Divergence appears at Ext-J (Unicode 17.0) and in Compatibility/Non-UCS corpora, where CHISE maintains 147,088 historical dictionary entries.
-        </p>
+        <h2>{t('idsDb.s3.heading')}</h2>
+        <p class="intro">{t('idsDb.s3.intro')}</p>
         <div class="panel">
-          <h3 class="no-mt">UCS Coverage by Block (8 Distinct Corpora)</h3>
+          <h3 class="no-mt">{t('idsDb.s3.blocksTitle')}</h3>
           <div tabindex="0" role="region" aria-labelledby="blk-cap" class="table-wrap compact">
             <table>
-              <caption id="blk-cap">Measured code-point counts per Unicode block (rebuilt via <code>bun run build:ids-databases</code>)</caption>
+              <caption id="blk-cap">{@html rich(t('idsDb.s3.blocksCaption'))}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Block</th>
+                  <th scope="col">{t('idsDb.s3.colBlock')}</th>
                   {#each BLOCK_DBS as db (db)}<th scope="col" class="num">{db}</th>{/each}
                 </tr>
               </thead>
@@ -310,14 +385,14 @@
                   <tr>
                     <th scope="row">{b}</th>
                     {#each BLOCK_DBS as db (db)}
-                      <td class="num">{(/** @type {Record<string, number>} */ (row)[db] || 0).toLocaleString()}</td>
+                      <td class="num">{fmt.format(/** @type {Record<string, number>} */ (row)[db] || 0)}</td>
                     {/each}
                   </tr>
                 {/each}
                 <tr>
-                  <th scope="row">Total</th>
+                  <th scope="row">{t('idsDb.s3.total')}</th>
                   {#each BLOCK_DBS as db (db)}
-                    <td class="num"><strong>{(blockTotals[db] || 0).toLocaleString()}</strong></td>
+                    <td class="num"><strong>{fmt.format(blockTotals[db] || 0)}</strong></td>
                   {/each}
                 </tr>
               </tbody>
@@ -327,28 +402,29 @@
 
         <div class="grid-2">
           <div class="panel">
-            <h3 class="no-mt">CHISE Non-UCS Historical Corpora (147,088 entries)</h3>
-            <p class="subnote">Entries across 33 non-UCS files in <code>chise-ids</code>, mapping character identifiers from pre-Unicode and philological dictionaries.</p>
+            <h3 class="no-mt">{t('idsDb.s3.nonUcsTitle')}</h3>
+            <p class="subnote">{@html rich(t('idsDb.s3.nonUcsNote'))}</p>
             <div class="bars">
               {#each nonUcsEntries as [label, val] (label)}
+                {@const shown = NONUCS_LABELS[label] ?? label}
                 <div class="bar-row">
-                  <span class="bar-label" title={label}>{label}</span>
+                  <span class="bar-label" title={shown}>{shown}</span>
                   <div class="bar-track"><div class="bar-fill indigo" style:width={`${Math.max(1.2, (val / nonUcsMax) * 100).toFixed(1)}%`}></div></div>
-                  <span class="bar-val">{val.toLocaleString()}</span>
+                  <span class="bar-val">{fmt.format(val)}</span>
                 </div>
               {/each}
             </div>
           </div>
 
           <div class="panel">
-            <h3 class="no-mt">Local Custom Layers</h3>
-            <p class="subnote">Extensions maintained in <code>ids-input</code> and <code>han-compose</code> beyond upstream tables.</p>
+            <h3 class="no-mt">{t('idsDb.s3.customTitle')}</h3>
+            <p class="subnote">{@html rich(t('idsDb.s3.customNote'))}</p>
             <div class="bars">
               {#each customEntries as [label, val] (label)}
                 <div class="bar-row">
                   <span class="bar-label" title={String(label)}>{label}</span>
                   <div class="bar-track"><div class="bar-fill teal" style:width={`${Math.max(1.2, (Number(val) / customMax) * 100).toFixed(1)}%`}></div></div>
-                  <span class="bar-val">{Number(val).toLocaleString()}</span>
+                  <span class="bar-val">{fmt.format(Number(val))}</span>
                 </div>
               {/each}
             </div>
@@ -357,13 +433,11 @@
       </section>
 
       <section class="chapter" id="operators">
-        <h2>4. IDC Operators, Unicode 15.1 Adoption &amp; Unencoded Components</h2>
-        <p class="intro">
-          Unicode 3.0 introduced 12 IDCs (<code>U+2FF0–U+2FFB</code>). Unicode 15.1 (2023) added five operators—surround from right (<span class="ids-inline">⿼</span>), surround from lower right (<span class="ids-inline">⿽</span>), horizontal reflection (<span class="ids-inline">⿾</span>), rotation (<span class="ids-inline">⿿</span>), and subtraction (<span class="ids-inline">㇯</span>)—to support the proposed Unihan <code>kIDS</code> property.
-        </p>
+        <h2>{t('idsDb.s4.heading')}</h2>
+        <p class="intro">{@html rich(t('idsDb.s4.intro'))}</p>
 
         <div class="controls">
-          <div class="seg" role="group" aria-label="Database for operator counts">
+          <div class="seg" role="group" aria-label={t('idsDb.s4.dbAria')}>
             {#each survey.db_names as db (db)}
               <button type="button" aria-pressed={idcDb === db} onclick={() => { idcDb = db }}>{db}</button>
             {/each}
@@ -374,32 +448,32 @@
           {#each IDC_META as m (m.ch)}
             <div class="idc-card" class:v151={m.v151}>
               <div class="idc-top"><span class="idc-glyph" lang="ja">{m.ch}</span><span class="idc-cp">{m.cp}</span></div>
-              <div class="idc-name">{m.name}</div>
-              <div class="idc-count">{(idcCountsForDb[m.ch] || 0).toLocaleString()} chars</div>
+              <div class="idc-name">{m.name}{m.tag151 ? ' (15.1)' : ''}</div>
+              <div class="idc-count">{t('idsDb.s4.chars', { count: idcCountsForDb[m.ch] || 0 })}</div>
             </div>
           {/each}
         </div>
 
         <div class="grid-2">
           <div class="panel">
-            <h3>CHISE Entity Namespaces (4,043 UCS chars)</h3>
-            <p class="subnote">Frequency of <code>&amp;NS-id;</code> references across CHISE-UCS files, led by Academia Sinica CDP and GlyphWiki/GT identifiers.</p>
+            <h3>{t('idsDb.s4.entityTitle')}</h3>
+            <p class="subnote">{@html rich(t('idsDb.s4.entityNote'))}</p>
             <div class="bars">
               {#each entityEntries as [label, val] (label)}
                 <div class="bar-row">
                   <span class="bar-label">{label}</span>
                   <div class="bar-track"><div class="bar-fill indigo" style:width={`${Math.max(1.2, (val / entityMax) * 100).toFixed(1)}%`}></div></div>
-                  <span class="bar-val">{val.toLocaleString()}</span>
+                  <span class="bar-val">{fmt.format(val)}</span>
                 </div>
               {/each}
             </div>
           </div>
 
           <div class="panel">
-            <h3>Regional Source Tag Distributions</h3>
-            <p class="subnote">BabelStone tags sequences by IRG column (<code>G,T,P,K,H,J,V,S,U,M,X</code>); <code>yi-bai/ids</code> tags primary/variant forms (<code>.</code> = default, <code>J,T,H,Q,P,V,K</code>).</p>
+            <h3>{t('idsDb.s4.regionTitle')}</h3>
+            <p class="subnote">{@html rich(t('idsDb.s4.regionNote'))}</p>
             <div class="controls compact">
-              <div class="seg" role="group" aria-label="Regional tag source">
+              <div class="seg" role="group" aria-label={t('idsDb.s4.regionAria')}>
                 <button type="button" aria-pressed={regionSrc === 'babel'} onclick={() => { regionSrc = 'babel' }}>BabelStone</button>
                 <button type="button" aria-pressed={regionSrc === 'yibai'} onclick={() => { regionSrc = 'yibai' }}>yi-bai lv1</button>
               </div>
@@ -409,7 +483,7 @@
                 <div class="bar-row">
                   <span class="bar-label">{label}</span>
                   <div class="bar-track"><div class="bar-fill" class:teal={regionSrc === 'yibai'} style:width={`${Math.max(1.2, (val / regionMax) * 100).toFixed(1)}%`}></div></div>
-                  <span class="bar-val">{val.toLocaleString()}</span>
+                  <span class="bar-val">{fmt.format(val)}</span>
                 </div>
               {/each}
             </div>
@@ -418,19 +492,19 @@
       </section>
 
       <section class="chapter" id="clustering">
-        <h2>5. Empirical Clustering &amp; Pairwise Agreement (10 Corpora)</h2>
-        <p class="intro">Measured over each pair's shared UCS overlap (hover any cell to inspect exact overlap size <code>n</code>). Switch metrics to separate surface notation differences from structural tree agreement.</p>
+        <h2>{t('idsDb.s5.heading')}</h2>
+        <p class="intro">{@html rich(t('idsDb.s5.intro'))}</p>
 
         <div class="panel">
           <div class="controls between">
-            <h3 class="no-mt">10×10 Pairwise Similarity Matrix</h3>
-            <div class="seg" role="group" aria-label="Similarity metric">
-              <button type="button" aria-pressed={metric === 'leaf_jaccard'} onclick={() => { metric = 'leaf_jaccard' }}>Leaf Jaccard</button>
-              <button type="button" aria-pressed={metric === 'top_op'} onclick={() => { metric = 'top_op' }}>Top-Level IDC</button>
-              <button type="button" aria-pressed={metric === 'exact'} onclick={() => { metric = 'exact' }}>Any-IDS Exact</button>
+            <h3 class="no-mt">{t('idsDb.s5.matrixTitle')}</h3>
+            <div class="seg" role="group" aria-label={t('idsDb.s5.metricAria')}>
+              <button type="button" aria-pressed={metric === 'leaf_jaccard'} onclick={() => { metric = 'leaf_jaccard' }}>{t('idsDb.s5.metric.leafJaccard')}</button>
+              <button type="button" aria-pressed={metric === 'top_op'} onclick={() => { metric = 'top_op' }}>{t('idsDb.s5.metric.topOp')}</button>
+              <button type="button" aria-pressed={metric === 'exact'} onclick={() => { metric = 'exact' }}>{t('idsDb.s5.metric.exact')}</button>
             </div>
           </div>
-          <div tabindex="0" role="region" aria-label="Pairwise similarity heatmap" class="table-wrap compact" style="border:0">
+          <div tabindex="0" role="region" aria-label={t('idsDb.s5.heatmapAria')} class="table-wrap compact" style="border:0">
             <table class="heatmap">
               <thead>
                 <tr><th></th>{#each survey.db_names as n (n)}<th scope="col" title={n}>{n}</th>{/each}</tr>
@@ -442,7 +516,7 @@
                     {#each row as v, j (j)}
                       <td
                         class:high={v > 65}
-                        title={`${survey.db_names[i]} × ${survey.db_names[j]}: ${v.toFixed(1)}% (n = ${survey.matrices.overlap[i][j].toLocaleString()})`}
+                        title={`${survey.db_names[i]} × ${survey.db_names[j]}: ${v.toFixed(1)}% (n = ${fmt.format(survey.matrices.overlap[i][j])})`}
                         style:background={`color-mix(in oklab, var(--c-teal) ${Math.round(Math.max(0.07, Math.min(0.85, (v / 100) * 0.78)) * 100)}%, var(--ui-color-surface-sunken))`}
                       >{v.toFixed(1)}%</td>
                     {/each}
@@ -451,14 +525,14 @@
               </tbody>
             </table>
           </div>
-          <p class="subnote mt-sm">{METRIC_DESC[metric]}</p>
+          <p class="subnote mt-sm">{@html rich(METRIC_DESC[metric])}</p>
         </div>
 
         <div class="panel">
-          <h3 class="no-mt">UPGMA Cluster Dendrogram (10 Corpora, Leaf-Jaccard Distance)</h3>
-          <p class="subnote">Average-linkage clustering on <code>1 − Leaf Jaccard</code> groups the three <code>yi-bai</code> levels first (0.018–0.050), then joins <code>cjkvi-ids</code> (0.103) and <code>BabelStone</code> (0.114); <code>CHISE-UCS</code> and <code>hfhchan/ids</code> form a sister clade (0.128), followed by <code>MakeMeAHanzi</code> (0.157), <code>KanjiVG</code> (0.223), and <code>cjk-decomp</code> as the structural outgroup (0.242).</p>
+          <h3 class="no-mt">{t('idsDb.s5.dendroTitle')}</h3>
+          <p class="subnote">{@html rich(t('idsDb.s5.dendroNote'))}</p>
           <div class="svg-wrap">
-            <svg viewBox={`0 0 540 ${dendro.height}`} width="540" height={dendro.height} role="img" aria-label="UPGMA hierarchical clustering dendrogram of ten IDS databases">
+            <svg viewBox={`0 0 540 ${dendro.height}`} width="540" height={dendro.height} role="img" aria-label={t('idsDb.s5.dendroAria')}>
               <g stroke="currentColor" stroke-opacity="0.18" stroke-width="1">
                 {#each [0, 0.05, 0.10, 0.15, 0.20, 0.25] as tick (tick)}
                   {@const tx = dendro.x0 + (tick / dendro.maxH) * dendro.xSpan}
@@ -470,7 +544,7 @@
                   {@const tx = dendro.x0 + (tick / dendro.maxH) * dendro.xSpan}
                   <text x={tx} y={dendro.height - 14}>{tick.toFixed(2)}</text>
                 {/each}
-                <text x={dendro.x0 + dendro.xSpan / 2} y={dendro.height - 1}>Leaf-Jaccard Distance (1 − J)</text>
+                <text x={dendro.x0 + dendro.xSpan / 2} y={dendro.height - 1}>{t('idsDb.s5.dendroAxis')}</text>
               </g>
               <g font-size="12" fill="currentColor" font-weight="600" text-anchor="end">
                 {#each dendro.leaves as lf (lf.label)}
@@ -493,9 +567,9 @@
 
         <div class="grid-2">
           <div class="panel">
-            <h3 class="no-mt">Primary Tree Depth Distribution</h3>
+            <h3 class="no-mt">{t('idsDb.s5.depthTitle')}</h3>
             <div class="controls compact">
-              <div class="seg" role="group" aria-label="Database for depth distribution">
+              <div class="seg" role="group" aria-label={t('idsDb.s5.depthAria')}>
                 {#each survey.db_names as db (db)}
                   <button type="button" aria-pressed={depthDb === db} onclick={() => { depthDb = db }}>{db}</button>
                 {/each}
@@ -506,15 +580,15 @@
                 <div class="bar-row">
                   <span class="bar-label">{label}</span>
                   <div class="bar-track"><div class="bar-fill ochre" style:width={`${Math.max(1.2, (val / depthMax) * 100).toFixed(1)}%`}></div></div>
-                  <span class="bar-val">{val.toLocaleString()}</span>
+                  <span class="bar-val">{fmt.format(val)}</span>
                 </div>
               {/each}
             </div>
           </div>
 
           <div class="panel">
-            <h3 class="no-mt">Polymorphism: Sequences per Character</h3>
-            <p class="subnote">Share of each corpus carrying 2 or more alternative or regional decompositions.</p>
+            <h3 class="no-mt">{t('idsDb.s5.polyTitle')}</h3>
+            <p class="subnote">{t('idsDb.s5.polyNote')}</p>
             <div class="bars">
               {#each multiEntries as m (m.db)}
                 <div class="bar-row">
@@ -529,16 +603,14 @@
       </section>
 
       <section class="chapter" id="yibai-levels">
-        <h2>6. <code>yi-bai/ids</code> Normalization Levels (<code>lv0</code>, <code>lv1</code>, <code>lv2</code>)</h2>
-        <p class="intro">
-          <code>yi-bai/ids</code> distributes three parallel files covering the same 102,033 characters at increasing levels of unification. Alignment across all entries shows they are parallel hand-maintained annotations rather than deterministic rewrites of one base—rule-based projection caps at <strong>94.2%</strong> (<code>lv0 → lv1</code>) and <strong>98.6%</strong> (<code>lv1 → lv2</code>).
-        </p>
+        <h2>{@html rich(t('idsDb.s6.heading'))}</h2>
+        <p class="intro">{@html rich(t('idsDb.s6.intro'))}</p>
 
         <div tabindex="0" role="region" aria-labelledby="lv-cap" class="table-wrap">
           <table>
-            <caption id="lv-cap">Comparison of yi-bai/ids normalization levels</caption>
+            <caption id="lv-cap">{t('idsDb.s6.lvCaption')}</caption>
             <thead>
-              <tr><th scope="col">File</th><th scope="col">Policy</th><th scope="col" class="num">Multi-IDS</th><th scope="col">Agreement vs lv1</th><th scope="col">Primary Use</th></tr>
+              <tr><th scope="col">{t('idsDb.s6.colFile')}</th><th scope="col">{t('idsDb.s6.colPolicy')}</th><th scope="col" class="num">{t('idsDb.s6.colMulti')}</th><th scope="col">{t('idsDb.s6.colVsLv1')}</th><th scope="col">{t('idsDb.s6.colUse')}</th></tr>
             </thead>
             <tbody>
               {#each YIBAI_LEVELS as lv (lv.file)}
@@ -556,9 +628,9 @@
 
         <div tabindex="0" role="region" aria-labelledby="lv-ex-cap" class="table-wrap">
           <table>
-            <caption id="lv-ex-cap">Concrete character examples across lv0, lv1, and lv2</caption>
+            <caption id="lv-ex-cap">{t('idsDb.s6.exCaption')}</caption>
             <thead>
-              <tr><th scope="col">Char</th><th scope="col">lv0 (stroke-strict)</th><th scope="col">lv1 (stroke-merged)</th><th scope="col">lv2 (UCV-merged)</th><th scope="col">What changed</th></tr>
+              <tr><th scope="col">{t('idsDb.s6.colChar')}</th><th scope="col">{t('idsDb.s6.colLv0')}</th><th scope="col">{t('idsDb.s6.colLv1')}</th><th scope="col">{t('idsDb.s6.colLv2')}</th><th scope="col">{t('idsDb.s6.colChanged')}</th></tr>
             </thead>
             <tbody>
               {#each YIBAI_EXAMPLES as ex (ex.ch)}
@@ -567,7 +639,7 @@
                   <td><span class="ids-seq" lang="ja">{ex.lv0}</span></td>
                   <td><span class="ids-seq" lang="ja">{ex.lv1}</span></td>
                   <td><span class="ids-seq" lang="ja">{ex.lv2}</span></td>
-                  <td>{ex.diff}</td>
+                  <td>{@html rich(ex.diff)}</td>
                 </tr>
               {/each}
             </tbody>
@@ -576,43 +648,42 @@
       </section>
 
       <section class="chapter" id="disagreements">
-        <h2>7. Disagreement Anatomy &amp; Side-by-Side Explorer</h2>
-        <p class="intro">
-          Between CHISE-UCS and BabelStone, 78,590 characters (80.5%) share at least one identical IDS string. The remaining {disagreeTotal.toLocaleString()} disagreements break down into six structural causes.
-        </p>
+        <h2>{t('idsDb.s7.heading')}</h2>
+        <p class="intro">{t('idsDb.s7.intro', { count: disagreeTotal })}</p>
 
         <div class="panel">
-          <h3 class="no-mt">CHISE-UCS vs. BabelStone Disagreement Breakdown ({disagreeTotal.toLocaleString()} non-exact chars)</h3>
+          <h3 class="no-mt">{t('idsDb.s7.breakdownTitle', { count: disagreeTotal })}</h3>
           <div class="bars">
             {#each disagreeEntries as [label, val] (label)}
+              {@const shown = DISAGREE_LABELS[label] ?? label}
               <div class="bar-row wide-lbl">
-                <span class="bar-label" title={label}>{label}</span>
+                <span class="bar-label" title={shown}>{shown}</span>
                 <div class="bar-track"><div class="bar-fill" style:width={`${Math.max(1.2, (val / disagreeMax) * 100).toFixed(1)}%`}></div></div>
-                <span class="bar-val">{val.toLocaleString()} ({(100 * val / disagreeTotal).toFixed(1)}%)</span>
+                <span class="bar-val">{fmt.format(val)} ({(100 * val / disagreeTotal).toFixed(1)}%)</span>
               </div>
             {/each}
           </div>
         </div>
 
         <div class="controls">
-          <input type="search" class="filter-input" bind:value={exQuery} placeholder="Filter by character, U+code, or IDS…" aria-label="Filter example characters" />
-          <select class="filter-select" bind:value={exCat} aria-label="Filter by divergence category">
-            <option value="">All divergence categories</option>
-            {#each categories as c (c)}<option value={c}>{c}</option>{/each}
+          <input type="search" class="filter-input" bind:value={exQuery} placeholder={t('idsDb.s7.filterPlaceholder')} aria-label={t('idsDb.s7.filterAria')} />
+          <select class="filter-select" bind:value={exCat} aria-label={t('idsDb.s7.catAria')}>
+            <option value="">{t('idsDb.s7.catAll')}</option>
+            {#each categories as c (c)}<option value={c}>{categoryLabel(c)}</option>{/each}
           </select>
-          <div class="seg" role="group" aria-label="Explorer columns">
-            <button type="button" aria-pressed={exMode === 'core5'} onclick={() => { exMode = 'core5' }}>Core 5</button>
-            <button type="button" aria-pressed={exMode === 'all10'} onclick={() => { exMode = 'all10' }}>All 10 corpora</button>
+          <div class="seg" role="group" aria-label={t('idsDb.s7.colsAria')}>
+            <button type="button" aria-pressed={exMode === 'core5'} onclick={() => { exMode = 'core5' }}>{t('idsDb.s7.core5')}</button>
+            <button type="button" aria-pressed={exMode === 'all10'} onclick={() => { exMode = 'all10' }}>{t('idsDb.s7.all10')}</button>
           </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="ex-cap" class="table-wrap">
           <table>
-            <caption id="ex-cap">Side-by-side decomposition comparison ({filteredExamples.length} shown)</caption>
+            <caption id="ex-cap">{t('idsDb.s7.exCaption', { count: filteredExamples.length })}</caption>
             <thead>
               <tr>
-                <th scope="col">Char</th>
-                <th scope="col">Divergence</th>
+                <th scope="col">{t('idsDb.s6.colChar')}</th>
+                <th scope="col">{t('idsDb.s7.colDivergence')}</th>
                 <th scope="col">CHISE-UCS</th>
                 <th scope="col">BabelStone</th>
                 {#if exMode === 'all10'}
@@ -636,13 +707,13 @@
                   : [e.chise, e.babelstone, e.yibai_lv0, e.yibai_lv1, e.yibai_lv2]}
                 <tr>
                   <th scope="row"><span class="char-cell" lang="ja">{e.char}</span><span class="cp-sub">{e.cp} · {e.block}</span></th>
-                  <td>{e.category}</td>
+                  <td>{@html rich(categoryLabel(e.category))}</td>
                   {#each cols as list, idx (idx)}
                     {@const seqs = cleanSeqs(list)}
                     <td>
                       {#if seqs.length === 0}—{:else}
                         {#each seqs.slice(0, 3) as s, si (si)}<span class="ids-seq" lang="ja">{s}</span>{' '}{/each}
-                        {#if seqs.length > 3}<span class="cp-sub">+{seqs.length - 3} more</span>{/if}
+                        {#if seqs.length > 3}<span class="cp-sub">{t('idsDb.s7.more', { count: seqs.length - 3 })}</span>{/if}
                       {/if}
                     </td>
                   {/each}
@@ -653,19 +724,19 @@
         </div>
 
         <div class="panel">
-          <h3 class="no-mt">Geometry-Faithful Overrides in <code>han-compose</code> (<code>han-ids-drawn.tsv</code>)</h3>
-          <p class="subnote">Cases where real typefaces lay out strokes differently from the standard IDS component reuse.</p>
+          <h3 class="no-mt">{@html rich(t('idsDb.s7.drawnTitle'))}</h3>
+          <p class="subnote">{t('idsDb.s7.drawnNote')}</p>
           <div tabindex="0" role="region" aria-labelledby="drawn-cap" class="table-wrap compact">
             <table class="narrow">
-              <caption id="drawn-cap">Hand-edited drawn-geometry overrides</caption>
-              <thead><tr><th scope="col">Char</th><th scope="col">Drawn IDS</th><th scope="col">Replaced Source IDS</th><th scope="col">Geometric Rationale</th></tr></thead>
+              <caption id="drawn-cap">{t('idsDb.s7.drawnCaption')}</caption>
+              <thead><tr><th scope="col">{t('idsDb.s6.colChar')}</th><th scope="col">{t('idsDb.s7.colDrawn')}</th><th scope="col">{t('idsDb.s7.colSource')}</th><th scope="col">{t('idsDb.s7.colRationale')}</th></tr></thead>
               <tbody>
                 {#each survey.han_compose_drawn as d (d.char)}
                   <tr>
                     <th scope="row"><span class="char-cell" lang="ja">{d.char}</span></th>
                     <td><span class="ids-seq" lang="ja">{d.drawn}</span></td>
                     <td><span class="ids-seq" lang="ja">{d.source}</span></td>
-                    <td>{d.note}</td>
+                    <td>{DRAWN_NOTES[d.char] ?? d.note}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -675,53 +746,53 @@
       </section>
 
       <section class="chapter" id="profiles">
-        <h2>8. Database Profiles &amp; Known Caveats</h2>
+        <h2>{t('idsDb.s8.heading')}</h2>
         <div class="accordion">
           <details open>
-            <summary>CHISE-IDS (Tomohiko Morioka, Kyoto Univ. / NIJL) <span class="acc-meta">GPL-2.0 · 102,893 UCS + 147k non-UCS</span></summary>
+            <summary>CHISE-IDS (Tomohiko Morioka, Kyoto Univ. / NIJL) <span class="acc-meta">{t('idsDb.s8.chise.meta')}</span></summary>
             <div class="acc-body">
-              <p>CHISE models characters as ontology objects with feature attributes rather than code points alone. Its IDS tables are the historical ancestor of <code>cjkvi-ids</code> and much of the IRG's early structural tooling.</p>
-              <p><strong>Key caveat:</strong> Entity references (<code>&amp;CDP-…;</code>, <code>&amp;GT-…;</code>, <code>&amp;AJ1-…;</code>) preserve historical glyph fidelity but require an entity resolver for pure-Unicode pipelines. Its GPL-2.0 license also triggered copyright objections (L2/21-161) during Unihan <code>kIDS</code> evaluation.</p>
+              <p>{@html rich(t('idsDb.s8.chise.p1'))}</p>
+              <p><strong>{t('idsDb.s8.caveat')}</strong> {@html rich(t('idsDb.s8.chise.p2'))}</p>
             </div>
           </details>
           <details>
-            <summary>BabelStone IDS.TXT (Andrew West) <span class="acc-meta">Public Domain · 97,680 UCS (U16.0)</span></summary>
+            <summary>BabelStone IDS.TXT (Andrew West) <span class="acc-meta">{t('idsDb.s8.babel.meta')}</span></summary>
             <div class="acc-body">
-              <p>A single flat UTF-8 file tracking CJK Unified Ideographs with IRG regional source tags (<code>GHTJKPV…</code>) and 120 numbered unencoded component slots (<code>&#123;1&#125;</code>–<code>&#123;120&#125;</code>). Actively adopts Unicode 15.1 IDCs (<span class="ids-inline">⿼⿽⿾⿿㇯</span>).</p>
-              <p><strong>Key caveat:</strong> Serves as the reference candidate for Unihan <code>kIDS</code>, though snapshots trail Unicode 17.0 Ext-J until the next upstream release.</p>
+              <p>{@html rich(t('idsDb.s8.babel.p1'))}</p>
+              <p><strong>{t('idsDb.s8.caveat')}</strong> {@html rich(t('idsDb.s8.babel.p2'))}</p>
             </div>
           </details>
           <details>
-            <summary>yi-bai/ids &amp; zi.tools (Yi Bai / 白易) <span class="acc-meta">MIT · 102,033 UCS (Basic–Ext-J)</span></summary>
+            <summary>yi-bai/ids &amp; zi.tools (Yi Bai / 白易) <span class="acc-meta">{t('idsDb.s8.yibai.meta')}</span></summary>
             <div class="acc-body">
-              <p>Maintains three parallel normalization levels (<code>lv0</code>, <code>lv1</code>, <code>lv2</code>) and Bai extended syntax (<code>#(...)</code>, <code>&#123;...&#125;</code>) for sub-stroke geometry. See <a href="./baishi.html">Bai-style IDS</a> for the formal grammar.</p>
+              <p>{@html rich(t('idsDb.s8.yibai.p1'))} <a href={`./baishi.html?lang=${locale}`}>{t('idsDb.s8.yibai.link')}</a></p>
             </div>
           </details>
           <details>
-            <summary>cjkvi/cjkvi-ids &amp; hfhchan/ids <span class="acc-meta">Mixed GPL / MIT · Community Flat Tables</span></summary>
+            <summary>cjkvi/cjkvi-ids &amp; hfhchan/ids <span class="acc-meta">{t('idsDb.s8.cjkvi.meta')}</span></summary>
             <div class="acc-body">
-              <p><code>cjkvi-ids</code> (Taichi Kawabata et al.) adapts CHISE into IRG-style flat tables with regional brackets and CDP entities. <code>hfhchan/ids</code> (Henry Chan, MIT) leaves independent productive components undecomposed, making it useful as an atomicity oracle.</p>
+              <p>{@html rich(t('idsDb.s8.cjkvi.p1'))}</p>
             </div>
           </details>
           <details>
-            <summary>Unicode kIDS &amp; IRG Working Sets <span class="acc-meta">Proposed UAX #38 Property</span></summary>
+            <summary>Unicode kIDS &amp; IRG Working Sets <span class="acc-meta">{t('idsDb.s8.kids.meta')}</span></summary>
             <div class="acc-body">
-              <p>Proposed in L2/21-118R (IRG N2492) by Ken Lunde and John H. Jenkins. Five prerequisite IDCs shipped in Unicode 15.1 (L2/22-191), while licensing lineage concerns (L2/21-161) delayed Unihan integration; as of Unicode 17.0, <code>kIDS</code> has not shipped as a populated UCD field.</p>
+              <p>{@html rich(t('idsDb.s8.kids.p1'))}</p>
             </div>
           </details>
           <details>
-            <summary>Non-IDC Corpora: CDP, cjk-decomp, MakeMeAHanzi, KanjiVG, GlyphWiki, CDL <span class="acc-meta">Graph / BNF / Vector / Stroke</span></summary>
+            <summary>{t('idsDb.s8.nonidc.title')} <span class="acc-meta">{t('idsDb.s8.nonidc.meta')}</span></summary>
             <div class="acc-body">
-              <p><strong>Academia Sinica CDP</strong> pioneered component-based missing-character resolution across paleographic and modern texts. <strong><code>amake/cjk-decomp</code></strong> (~75k) uses BNF layout codes and ~10k numbered intermediates. <strong>MakeMeAHanzi</strong> (~9.5k) pairs stroke polygons with single-line IDS; <strong>KanjiVG</strong> (~6.7k) encodes stroke order and component hierarchy in SVG <code>&lt;g&gt;</code> tags; <strong>GlyphWiki</strong> uses parametric KAGE strokes; <strong>Wenlin CDL</strong> defines an XML stroke-placement language.</p>
+              <p>{@html rich(t('idsDb.s8.nonidc.p1'))}</p>
             </div>
           </details>
         </div>
       </section>
 
       <section class="chapter" id="literature">
-        <h2>9. Literature Review &amp; Cited Standards</h2>
+        <h2>{t('idsDb.s9.heading')}</h2>
 
-        <h3>A. Unicode / ISO Standards &amp; UTC/IRG Proposals</h3>
+        <h3>{t('idsDb.s9.secA')}</h3>
         <ul class="bib">
           <li><strong>The Unicode Consortium.</strong> <em>The Unicode Standard §18.2: Ideographic Description Characters</em> &amp; <em>UAX #38: Unicode Han Database (Unihan)</em>. <a href="https://www.unicode.org/reports/tr38/" target="_blank" rel="noreferrer">unicode.org/reports/tr38</a></li>
           <li><strong>Lunde, K., &amp; Jenkins, J. H. (2021).</strong> <em>Preliminary proposal to add a new provisional kIDS property (Unihan)</em>. UTC L2/21-118R (IRG N2492). <a href="https://www.unicode.org/L2/L2021/21118r-kids-proposal.pdf" target="_blank" rel="noreferrer">L2/21-118R</a></li>
@@ -729,7 +800,7 @@
           <li><strong>West, A. (2022)</strong> L2/22-136; <strong>Lunde, K., Jenkins, J. H., &amp; West, A. (2022)</strong> <em>Proposal to encode five new Ideographic Description Characters</em> (L2/22-191 / IRG N2572); <strong>SAT Committee (2022)</strong> L2/22-227.</li>
         </ul>
 
-        <h3>B. Character Ontologies, Missing-Character Resolution &amp; Digital Philology</h3>
+        <h3>{t('idsDb.s9.secB')}</h3>
         <ul class="bib">
           <li><strong>Hsieh, C.-C. (謝清俊), Juang, D.-M. (莊德明), et al. (1995–2005).</strong> <em>漢字構形資料庫的建置與應用</em> (2005); Juang et al. (2005), "Resolving the Unencoded Character Problem for Chinese Digital Libraries," <em>ACM/IEEE JCDL 2005</em>.</li>
           <li><strong>Bishop, T., &amp; Cook, R. (2003).</strong> <em>A Specification of CDL (CJKV Character Description Language)</em>. Wenlin Institute / UTC L2/03-387.</li>
@@ -737,7 +808,7 @@
           <li><strong>Morioka, T. (守岡知彦). (2008).</strong> "CHISE: Character Processing based on Character Ontology." <em>LKR 2008</em>, LNAI 4938, Springer.</li>
         </ul>
 
-        <h3>C. Zero-Shot Character Recognition, Alignment &amp; Direct Image-to-IDS</h3>
+        <h3>{t('idsDb.s9.secC')}</h3>
         <ul class="bib">
           <li><strong>Zhang, J., Du, J., &amp; Dai, L. (2020).</strong> "Radical analysis network for learning hierarchies of Chinese characters." <em>Pattern Recognition</em>, 103, 107305 (ICME 2018 / arXiv:1711.01889).</li>
           <li><strong>Cao, Z., Lu, J., Cui, S., &amp; Zhang, C. (2020).</strong> "Zero-Shot Handwritten Chinese Character Recognition with Hierarchical Decomposition Embedding." <em>Pattern Recognition</em>, 107, 107488.</li>
