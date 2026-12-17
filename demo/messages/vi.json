@@ -1194,5 +1194,7 @@
   "idsDb.s9.secA": "A. Tiêu chuẩn Unicode / ISO và đề xuất UTC/IRG",
   "idsDb.s9.secB": "B. Bản thể học chữ, xử lý chữ thiếu và ngữ văn học số",
   "idsDb.s9.secC": "C. Nhận dạng chữ không cần mẫu, đối sánh và chuyển trực tiếp ảnh thành IDS",
-  "app.assimilation.title": "Đối chiếu khải hóa"
+  "app.assimilation.title": "Đối chiếu khải hóa",
+  "app.rendition.matched": "Đồng bộ nét",
+  "app.rendition.native": "Dạng gốc"
 }

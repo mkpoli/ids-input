@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Normas Unicode / ISO e propostas UTC/IRG",
   "idsDb.s9.secB": "B. Ontologias de caracteres, representação de caracteres em falta e filologia digital",
   "idsDb.s9.secC": "C. Reconhecimento de caracteres sem exemplos prévios, alinhamento e conversão direta de imagem em IDS",
-  "app.assimilation.title": "Formas entre escritas"
+  "app.assimilation.title": "Formas entre escritas",
+  "app.rendition.matched": "Estilo harmonizado",
+  "app.rendition.native": "Escrita nativa"
 }

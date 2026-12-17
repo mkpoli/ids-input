@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Unicode / ISO стандарт ба UTC/IRG саналууд",
   "idsDb.s9.secB": "B. Тэмдэгтийн онтологи, байхгүй тэмдэгтийг дүрслэх ба дижитал хэл бичгийн судлал",
   "idsDb.s9.secC": "C. Жишээгүй тэмдэгт танилт, зэрэгцүүлэлт ба зургаас шууд IDS үүсгэх",
-  "app.assimilation.title": "Бичиг хоорондын хэлбэр"
+  "app.assimilation.title": "Бичиг хоорондын хэлбэр",
+  "app.rendition.matched": "Тохируулсан хэв",
+  "app.rendition.native": "Эх бичиг"
 }

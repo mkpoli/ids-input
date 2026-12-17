@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Unicode- / ISO-Standards und UTC-/IRG-Vorschläge",
   "idsDb.s9.secB": "B. Zeichenontologien, Darstellung fehlender Zeichen und digitale Philologie",
   "idsDb.s9.secC": "C. Zero-Shot-Zeichenerkennung, Abgleich und direkte Bild-zu-IDS-Umwandlung",
-  "app.assimilation.title": "Schriftübergreifende Formen"
+  "app.assimilation.title": "Schriftübergreifende Formen",
+  "app.rendition.matched": "Angepasst",
+  "app.rendition.native": "Originalschrift"
 }

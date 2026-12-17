@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Standar Unicode / ISO & Usulan UTC/IRG",
   "idsDb.s9.secB": "B. Ontologi Karakter, Penanganan Karakter yang Belum Tersedia & Filologi Digital",
   "idsDb.s9.secC": "C. Pengenalan Karakter Tanpa Contoh Pelatihan, Penyelarasan & Konversi Langsung Gambar ke IDS",
-  "app.assimilation.title": "Bentuk lintas aksara"
+  "app.assimilation.title": "Bentuk lintas aksara",
+  "app.rendition.matched": "Gaya selaras",
+  "app.rendition.native": "Aksara asli"
 }

@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Piawaian Unicode / ISO & Cadangan UTC/IRG",
   "idsDb.s9.secB": "B. Ontologi Aksara, Penyelesaian Aksara yang Belum Tersedia & Filologi Digital",
   "idsDb.s9.secC": "C. Pengecaman Aksara Tanpa Contoh Latihan, Penjajaran & Penukaran Langsung Imej kepada IDS",
-  "app.assimilation.title": "Bentuk rentas tulisan"
+  "app.assimilation.title": "Bentuk rentas tulisan",
+  "app.rendition.matched": "Gaya selaras",
+  "app.rendition.native": "Tulisan asal"
 }

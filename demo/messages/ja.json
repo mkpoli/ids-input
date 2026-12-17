@@ -1194,5 +1194,7 @@
   "idsDb.s9.secA": "A. Unicode / ISO規格およびUTC/IRG提案文書",
   "idsDb.s9.secB": "B. 文字オントロジー、欠字処理、デジタル文献学",
   "idsDb.s9.secC": "C. ゼロショット文字認識、アライメント、画像からの直接IDS変換",
-  "app.assimilation.title": "楷化対照"
+  "app.assimilation.title": "楷化対照",
+  "app.rendition.matched": "書体合わせ",
+  "app.rendition.native": "元の字形"
 }

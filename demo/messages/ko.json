@@ -1194,5 +1194,7 @@
   "idsDb.s9.secA": "A. Unicode / ISO 표준 및 UTC/IRG 제안서",
   "idsDb.s9.secB": "B. 문자 온톨로지, 결자 처리 및 디지털 문헌학",
   "idsDb.s9.secC": "C. 제로샷 문자 인식, 정렬 및 이미지에서 IDS로의 직접 변환",
-  "app.assimilation.title": "해서화 대조"
+  "app.assimilation.title": "해서화 대조",
+  "app.rendition.matched": "서체 맞춤",
+  "app.rendition.native": "원래 자형"
 }
