@@ -457,7 +457,9 @@ describe('Ashide component families', () => {
   it('leaves literal kana with voicing marks out of the ambiguous alias path', () => {
     const kana = createSearch(new Map([['甲', ['⿰カ口']], ['乙', ['⿰力口']]]))
     expect(kana.search('カ゛').hits.map(hit => hit.char)).toEqual(['甲'])
+    expect(kana.search('⿰カ゛口').hits.map(hit => hit.char)).not.toContain('乙')
     expect(kana.search('カ').hits.map(hit => hit.char)).toEqual(['甲', '乙'])
+    expect(kana.search('力').hits.map(hit => hit.char)).toEqual(['乙', '甲'])
   })
 
   it('finds a kana written as itself before its lookalikes', () => {
