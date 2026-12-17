@@ -537,6 +537,8 @@
   .layer{position:absolute;inset:0}
   .ids-preview-large .layer{inset:5%}
   .layer :is(svg,.final){display:block;width:100%;height:100%}
+  /* Bold and Woodblock ink runs a little past the em; the inset around the layer has room for it. */
+  .layer svg{overflow:visible}
   .final{background:currentColor;-webkit-mask:var(--drawing) center/100% 100% no-repeat;mask:var(--drawing) center/100% 100% no-repeat}
   @media (forced-colors: active){.final{forced-color-adjust:none;background:CanvasText}.ink{fill:CanvasText}}
   .ink{fill:currentColor}

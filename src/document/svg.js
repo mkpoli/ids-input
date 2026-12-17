@@ -38,6 +38,10 @@ const emojiText = (item, attribute = '', matrix = null) => {
   const reflect = [matrix ? `matrix(${matrix.map(value => Math.round(value * 1e4) / 1e4).join(' ')})` : '', emojiTransform(item)].filter(Boolean).join(' ')
   return `<text${attribute}${reflect ? ` transform="${reflect}"` : ''} x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${size}" font-family="system-ui, sans-serif">${text}</text>`
 }
+/** How far past the 1000-unit canvas ink is still drawn. Woodblock strokes and bold weights run a little
+ *  over the em, and a cut at the canvas itself would end them flat. */
+const BLEED = 40
+const CANVAS = `x="${-BLEED}" y="${-BLEED}" width="${1000 + 2 * BLEED}" height="${1000 + 2 * BLEED}"`
 /** @typedef {{ ink?: string, background?: string | null, size?: number, idPrefix?: string, padding?: number, slots?: number[][], emoji?: EmojiItem[] | null, cut?: string | null, cutLeaf?: number | null, layers?: boolean }} SvgOptions */
 /** @typedef {{ defs: string, body: string, background: string, width: number, padding: number, span: number }} ScopedMarkup */
 
@@ -56,7 +60,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
   const span = 1000 + 2 * pad
   const prefix = identifier(idPrefix)
   const clipId = `${prefix}-clip`
-  const defs = [`<clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="1000" height="1000"/></clipPath>`]
+  const defs = [`<clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><rect ${CANVAS}/></clipPath>`]
   let count = 0
   /** @param {string} id */
   const mask = id => `mask="url(#${id})"`
@@ -64,7 +68,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
   /** @param {import('./render.js').ComponentScope} scope */
   function componentMask(scope) {
     const id = `${prefix}-m${++count}`
-    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#000000"/>${scope.positive.map(piece => path(piece, '#ffffff')).join('')}${scope.negative.map(piece => path(piece, '#000000')).join('')}</mask>`)
+    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" ${CANVAS}><rect ${CANVAS} fill="#000000"/>${scope.positive.map(piece => path(piece, '#ffffff')).join('')}${scope.negative.map(piece => path(piece, '#000000')).join('')}</mask>`)
     return id
   }
   /** @param {import('./render.js').ComponentScope} scope */
@@ -72,7 +76,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
     const paint = fillPaint(scope.fill, fill)
     const cut = scope.negative.length > 0
     const ink = cut
-      ? `<rect x="0" y="0" width="1000" height="1000" fill="${paint.colour}" ${mask(componentMask(scope))}${layers ? ' pointer-events="none"' : ''}/>`
+      ? `<rect ${CANVAS} fill="${paint.colour}" ${mask(componentMask(scope))}${layers ? ' pointer-events="none"' : ''}/>`
       : paintedPieces(scope, paint.colour)
     const alpha = Math.round(paint.opacity * 1000) / 1000
     const painted = alpha < 1 ? `<g opacity="${alpha}">${ink}</g>` : ink
@@ -89,7 +93,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
     if (scope.kind === 'slot') return ''
     if (scope.kind === 'component') {
       if (!scope.negative.length) return scope.positive.map(piece => path(piece, tone)).join('')
-      return `<g ${mask(componentMask(scope))}><rect width="1000" height="1000" fill="${tone}"/></g>`
+      return `<g ${mask(componentMask(scope))}><rect ${CANVAS} fill="${tone}"/></g>`
     }
     if (scope.kind === 'group') return scope.child ? silhouette(scope.child, tone) : ''
     if (scope.op === '㇯' && scope.children.length >= 2) {
@@ -103,7 +107,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
   /** A mask that is white outside `scope` and black inside it. @param {Scope} scope */
   function subtractMask(scope) {
     const id = `${prefix}-m${++count}`
-    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#ffffff"/>${silhouette(scope, '#000000')}</mask>`)
+    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" ${CANVAS}><rect ${CANVAS} fill="#ffffff"/>${silhouette(scope, '#000000')}</mask>`)
     return id
   }
   /** @param {Scope} scope @returns {string} */
@@ -147,7 +151,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
   if (cutEmoji.length || cutPath) {
     const id = `${prefix}-emoji`
     defs.push(`<filter id="${id}-cut" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${EMOJI_CUT_MATRIX}"/></filter>`)
-    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000"><rect width="1000" height="1000" fill="#ffffff"/>${cutPath ? `<path d="${cutPath}" fill="#000000"${matrixOf(cutLeaf)}/>` : ''}${cutEmoji.map(item => emojiText(item, ` filter="url(#${id}-cut)"`, frameOf(item.leaf))).join('')}</mask>`)
+    defs.push(`<mask id="${id}" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" ${CANVAS}><rect ${CANVAS} fill="#ffffff"/>${cutPath ? `<path d="${cutPath}" fill="#000000"${matrixOf(cutLeaf)}/>` : ''}${cutEmoji.map(item => emojiText(item, ` filter="url(#${id}-cut)"`, frameOf(item.leaf))).join('')}</mask>`)
     emojiMask = ` mask="url(#${id})"`
   }
   // A restored emoji is put back by a nested subtraction and keeps clear of the mask.
