@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Unicode / ISO Standartları ve UTC/IRG Önerileri",
   "idsDb.s9.secB": "B. Karakter Ontolojileri, Eksik Karakter Çözümü ve Dijital Filoloji",
   "idsDb.s9.secC": "C. Sıfır Örnekli Karakter Tanıma, Hizalama ve Doğrudan Görüntüden IDS'ye Dönüştürme",
-  "app.assimilation.title": "Yazılar arası biçimler"
+  "app.assimilation.title": "Yazılar arası biçimler",
+  "app.rendition.matched": "Uyumlu stil",
+  "app.rendition.native": "Özgün yazı"
 }

@@ -1197,5 +1197,7 @@
   "idsDb.s9.secA": "A. Unicode / ISO मानक और UTC/IRG प्रस्ताव",
   "idsDb.s9.secB": "B. वर्ण ऑन्टोलॉजी, अनुपलब्ध वर्णों का निरूपण और डिजिटल भाषाशास्त्र",
   "idsDb.s9.secC": "C. ज़ीरो-शॉट वर्ण पहचान, संरेखण और सीधे चित्र से IDS",
-  "app.assimilation.title": "अंतर-लिपि रूप"
+  "app.assimilation.title": "अंतर-लिपि रूप",
+  "app.rendition.matched": "अनुरूप शैली",
+  "app.rendition.native": "मूल लिपि"
 }

@@ -225,10 +225,10 @@
   // host's own outlines: drawn in Gothic for Sans, in Mincho for every other face.
   /** @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
   const bundlesFor = style => ({ ...engineOutlines, 'host/outlines.json.gz': style === 'sans' ? variationOutlinesSans : variationOutlines })
-  /** @param {string} at @param {boolean} split @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {string} [owner] A view whose drawings the others must not cancel. */
-  const previewAt = (at, split, style, owner = '', preferExport = false) => {
-    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${preferExport ? '1' : '0'}`
-    if (!previews.has(key)) previews.set(key, composerPreview({ base: at, separate: split, fontStyle: style, preferExport, loaders: bundlesFor(style) }))
+  /** @param {string} at @param {boolean} split @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {string} [owner] A view whose drawings the others must not cancel. @param {boolean} [preferExport] @param {'matched' | 'native'} [styleRendition] */
+  const previewAt = (at, split, style, owner = '', preferExport = false, styleRendition = 'matched') => {
+    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${preferExport ? '1' : '0'}\0${styleRendition}`
+    if (!previews.has(key)) previews.set(key, composerPreview({ base: at, separate: split, fontStyle: style, rendition: styleRendition, preferExport, loaders: bundlesFor(style) }))
     return /** @type {ReturnType<typeof composerPreview>} */ (previews.get(key))
   }
   // The drawings demo/scripts/build-example-drawings.mjs prepares for this export, one per example.
@@ -318,12 +318,14 @@
    * character draws that character when the face has it. @param {string} at @param {boolean} split
    * @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style
    * @param {string} [owner] A view with its own worker, so the editor's drawings do not cancel its own.
+   * @param {boolean} [preferExport]
+   * @param {'matched' | 'native'} [styleRendition]
    */
-  function previewFor(at, split, style, owner = '', preferExport = false) {
-    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}`
+  function previewFor(at, split, style, owner = '', preferExport = false, styleRendition = 'matched') {
+    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${styleRendition}`
     const known = previewsWithExamples.get(key)
     if (known) return known
-    const composed = previewAt(at, split, style, owner, preferExport)
+    const composed = previewAt(at, split, style, owner, preferExport, styleRendition)
     const serif = previewAt(COMPOSER_BASES.serif, split, 'serif', owner, preferExport)
     const sans = sansPreviewAt(split)
     const defaultFace = !owner && exportUrl(at) === preparedBase && style === 'sans'
@@ -404,10 +406,10 @@
   // Tab icons need their own drawer so their requests cannot cancel the main preview.
   /** @type {Map<string, ReturnType<typeof createIconDrawings>>} */
   const iconDrawings = new Map()
-  /** A face's drawer for tabs and the tree, falling back to the default export. @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
-  const drawerAt = (at, style) => {
-    const composed = composerPreview({ base: at, fontStyle: style, loaders: bundlesFor(style) })
-    if (exportUrl(at) === preparedBase && style === 'sans') return composed
+  /** A face's drawer for tabs and the tree, falling back to the default export. @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
+  const drawerAt = (at, style, styleRendition = 'matched') => {
+    const composed = composerPreview({ base: at, fontStyle: style, rendition: styleRendition, loaders: bundlesFor(style) })
+    if (exportUrl(at) === preparedBase && style === 'sans' && styleRendition === 'matched') return composed
     const sans = composerPreview({ base: COMPOSER_BASE, fontStyle: 'sans', loaders: bundlesFor('sans') })
     return async (/** @type {string} */ sequence) => {
       const adapted = await babel.overwrite?.(sequence).catch(() => []) ?? []
@@ -421,14 +423,14 @@
       }
     }
   }
-  /** @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
-  const iconsAt = (at, style) => {
-    const key = `${at}\0${style}`
+  /** @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
+  const iconsAt = (at, style, styleRendition = 'matched') => {
+    const key = `${at}\0${style}\0${styleRendition}`
     if (!iconDrawings.has(key)) {
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
-      const composed = createIconDrawings(order.after(drawerAt(at, style)))
+      const composed = createIconDrawings(order.after(drawerAt(at, style, styleRendition)))
       iconDrawings.set(key, async sequence =>
-        (style === 'sans' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence))
+        (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence))
     }
     return /** @type {ReturnType<typeof createIconDrawings>} */ (iconDrawings.get(key))
   }
@@ -566,7 +568,8 @@
     blend = { inner, split, at, style, key, preview }
     return preview
   }
-  const icons = $derived(iconsAt(base, componentStyle))
+  let rendition = $state(/** @type {'matched' | 'native'} */ ('matched'))
+  const icons = $derived(iconsAt(base, componentStyle, rendition))
   // One function for each export, so a tree asks again only when the face changes.
   /** @type {Map<string, () => Promise<Map<string, string[]>>>} */
   const sequenceLists = new Map()
@@ -575,7 +578,7 @@
     if (!sequenceLists.has(at)) sequenceLists.set(at, () => variationSequences(readFrom(at)))
     return /** @type {() => Promise<Map<string, string[]>>} */ (sequenceLists.get(at))
   }
-  const facePreview = $derived(previewFor(base, separate, componentStyle))
+  const facePreview = $derived(previewFor(base, separate, componentStyle, '', false, rendition))
   const activeMix = $derived(mixed || weight !== WEIGHT_DEFAULT
     ? { shares: mixed ? mix.shares : { [componentStyle]: 1 }, weight: weight / 100 }
     : null)
@@ -1941,7 +1944,7 @@
       <section class="pane output" class:phone-active={phonePane === 'output'} class:adjusting={adjusting} id="output-panel" aria-label={t('app.output')}>
         <div class="preview" data-character-info-avoid ondblclick={startAdjust}>
           {#if !large}
-            {#key `${activeId}:${face}:${mixed ? JSON.stringify(mix.shares) : ''}`}
+            {#key `${activeId}:${face}:${rendition}:${mixed ? JSON.stringify(mix.shares) : ''}`}
               <IdsPreview adapter={previewAdapter} {face} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} bind:scopes bind:slots
                 editable={adjusting} onchoose={path => editor.choose(path, { toggle: false })} onedit={layerChanged} bind:drawing bind:emoji bind:cut bind:cutLeaf bind:step={previewStep}>
@@ -2002,7 +2005,7 @@
           {@render weightControl('output-font-weight')}
         </div>
         {#if !embed}
-        <AssimilationStrip sequence={editor.whole} draw={icons} {t} onpick={seq => editor.open(seq)} />
+        <AssimilationStrip sequence={editor.whole} fontStyle={componentStyle} {rendition} onrendition={next => { rendition = next }} draw={icons} {t} onpick={seq => editor.open(seq)} />
         <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} draw={icons} {t}
           onchoose={path => editor.choose(path, { toggle: false })} onchange={layerChanged} />
         {/if}

@@ -1194,5 +1194,7 @@
   "idsDb.s9.secA": "A. Unicode／ISO标准与UTC/IRG提案",
   "idsDb.s9.secB": "B. 字符本体论、缺字处理与数字文字学",
   "idsDb.s9.secC": "C. 零样本字符识别、对齐与图像直接转IDS",
-  "app.assimilation.title": "楷化对照"
+  "app.assimilation.title": "楷化对照",
+  "app.rendition.matched": "风格匹配",
+  "app.rendition.native": "原生字形"
 }
