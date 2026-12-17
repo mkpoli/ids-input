@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createSearch } from '../src/core/search.js'
-import { chooseVariation, variationFamiliesOfPart } from '../src/core/variation-families.js'
+import { assimilationVariants, chooseVariation, variationFamiliesOfPart } from '../src/core/variation-families.js'
 
 describe('cross-script assimilation families', () => {
   test('variationFamiliesOfPart exposes assimilation choices for mixed-script components', () => {
@@ -49,5 +49,15 @@ describe('cross-script assimilation families', () => {
     const toHits = search.search('⿰卜云').hits.map(h => h.char)
     expect(toHits[0]).toBe('H')
     expect(new Set(toHits)).toEqual(new Set(['G', 'H', 'I']))
+  })
+
+  test('assimilationVariants lists cross-script comparison sequences with current first', () => {
+    expect(assimilationVariants('⿵門T').map(v => v.sequence)).toEqual(['⿵門T', '⿵門丅', '⿵門丁'])
+    expect(assimilationVariants('⿵門T')[0].current).toBe(true)
+    expect(assimilationVariants('⿰彳ヱ').map(v => v.sequence)).toEqual(['⿰彳ヱ', '⿰彳卫'])
+    expect(assimilationVariants('⿹3丶').map(v => v.sequence)).toEqual(['⿹3丶', '⿹了丶'])
+    expect(assimilationVariants('⿰丨云').map(v => v.sequence)).toEqual(['⿰丨云', '⿰ト云', '⿰卜云'])
+    expect(assimilationVariants('⿰亻ヱ').map(v => v.sequence)).toEqual(['⿰亻ヱ', '⿰イヱ', '⿰亻卫', '⿰イ卫'])
+    expect(assimilationVariants('⿰木口')).toEqual([])
   })
 })

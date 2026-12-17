@@ -3,9 +3,10 @@ import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
-import { assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
-import { parse, write } from './ids.js'
+import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
+import { isNode, leaves, parse, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
+import { partScript } from './scripts.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
@@ -119,4 +120,54 @@ export function chooseVariation(part, family, form) {
   }
   const text = family.forms.find(choice => choice.id === form)?.text ?? (form == null ? family.subjects[0] : null)
   return text ? readFormSpelling(part, text) : null
+}
+
+/**
+ * Cross-script assimilated comparison sequences for `sequence` (e.g. `⿵門T` → `⿵門T`, `⿵門丅`, `⿵門丁`;
+ * `⿰彳ヱ` → `⿰彳ヱ`, `⿰彳卫`; `⿰ト云` → `⿰ト云`, `⿰卜云`, `⿰丨云`), with the current sequence first.
+ * Returns empty when no component belongs to an assimilation family.
+ * @param {string | null | undefined} sequence
+ * @param {number} [max]
+ * @returns {{ sequence: string, script: string | null, current: boolean }[]}
+ */
+export function assimilationVariants(sequence, max = 6) {
+  if (!sequence) return []
+  const read = parse(sequence, { open: true })
+  if (read.problem || read.tree == null || !isNode(read.tree)) return []
+  const tree = read.tree
+  const sites = leaves(tree)
+    .filter(leaf => leaf.char && assimilationEquivalents(leaf.char).length > 0)
+    .map(leaf => ({ path: leaf.path, char: /** @type {string} */ (leaf.char), mates: assimilationEquivalents(/** @type {string} */ (leaf.char)) }))
+  if (!sites.length) return []
+
+  const current = write(tree)
+  /** @type {{ sequence: string, script: string | null, current: boolean }[]} */
+  const out = [{ sequence: current, script: partScript(current), current: true }]
+  const seen = new Set([current])
+
+  /** @param {string} next */
+  const push = next => {
+    if (seen.has(next) || out.length >= max) return
+    seen.add(next)
+    out.push({ sequence: next, script: partScript(next), current: false })
+  }
+
+  for (const site of sites) {
+    for (const mate of site.mates) {
+      const next = replaceAt(tree, site.path, mate)
+      if (next) push(write(next))
+    }
+  }
+  // When two leaves both have assimilation families (e.g. ⿰亻ヱ), also include the paired swap (⿰イ卫).
+  if (sites.length === 2 && out.length < max) {
+    for (const mateA of sites[0].mates) {
+      const first = replaceAt(tree, sites[0].path, mateA)
+      if (!first) continue
+      for (const mateB of sites[1].mates) {
+        const both = replaceAt(first, sites[1].path, mateB)
+        if (both) push(write(both))
+      }
+    }
+  }
+  return out.length > 1 ? out : []
 }

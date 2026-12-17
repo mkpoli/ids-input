@@ -1196,5 +1196,6 @@
   "idsDb.s9.heading": "9. Rassegna della letteratura e standard citati",
   "idsDb.s9.secA": "A. Standard Unicode / ISO e proposte UTC/IRG",
   "idsDb.s9.secB": "B. Ontologie dei caratteri, gestione dei caratteri mancanti e filologia digitale",
-  "idsDb.s9.secC": "C. Riconoscimento dei caratteri senza esempi, allineamento e conversione diretta da immagine a IDS"
+  "idsDb.s9.secC": "C. Riconoscimento dei caratteri senza esempi, allineamento e conversione diretta da immagine a IDS",
+  "app.assimilation.title": "Forme tra scritture"
 }
