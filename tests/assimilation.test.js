@@ -13,11 +13,11 @@ describe('cross-script assimilation families', () => {
     const weFamily = variationFamiliesOfPart('ヱ').find(f => f.id === 'assimilation/ヱ')
     expect(weFamily?.forms.map(f => f.text)).toEqual(['ヱ', '卫'])
 
-    const chiFamily = variationFamiliesOfPart('彳').find(f => f.id === 'assimilation/彳')
-    expect(chiFamily?.forms.map(f => f.text)).toEqual(['彳', 'イ'])
+    const renFamily = variationFamiliesOfPart('亻').find(f => f.id === 'assimilation/亻')
+    expect(renFamily?.forms.map(f => f.text)).toEqual(['亻', 'イ'])
 
-    const gunFamily = variationFamiliesOfPart('丨').find(f => f.id === 'assimilation/丨')
-    expect(gunFamily?.forms.map(f => f.text)).toEqual(['丨', 'ト'])
+    const toFamily = variationFamiliesOfPart('丨').find(f => f.id === 'assimilation/ト')
+    expect(toFamily?.forms.map(f => f.text)).toEqual(['ト', '卜', '丨'])
   })
 
   test('search expands assimilation equivalents while ranking literal matches ahead', () => {
@@ -28,6 +28,9 @@ describe('cross-script assimilation families', () => {
       ['D', ['⿰彳卫']],
       ['E', ['⿰3他']],
       ['F', ['⿰了他']],
+      ['G', ['⿰ト云']],
+      ['H', ['⿰卜云']],
+      ['I', ['⿰丨云']],
     ])
     const search = createSearch(table)
 
@@ -42,5 +45,9 @@ describe('cross-script assimilation families', () => {
 
     const threeHits = search.search('⿰了他').hits.map(h => h.char)
     expect(threeHits).toEqual(['F', 'E'])
+
+    const toHits = search.search('⿰卜云').hits.map(h => h.char)
+    expect(toHits[0]).toBe('H')
+    expect(new Set(toHits)).toEqual(new Set(['G', 'H', 'I']))
   })
 })
