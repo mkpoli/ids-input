@@ -6,7 +6,7 @@ import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
 import { isNode, leaves, parse, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
-import { partScript } from './scripts.js'
+import { characterScript, partScript } from './scripts.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
@@ -86,8 +86,13 @@ export function variationFamiliesOfPart(part, lookup, context) {
   for (const positional of positionalFamiliesOfPart(part, context?.place)) {
     if (!available.some(group => group.id === positional.id)) available.push(positional)
   }
-  for (const assimilation of assimilationFamiliesFor(text)) {
-    if (!available.some(group => group.id === assimilation.id)) available.push(assimilation)
+  // Surface cross-script assimilation choices in the picker only for non-Han components so
+  // ordinary Han radicals (亻, 丨, 卜, 丿) do not clutter pure-Han editing with kana/Latin options.
+  const script = characterScript(text)
+  if (script && script !== 'han') {
+    for (const assimilation of assimilationFamiliesFor(text)) {
+      if (!available.some(group => group.id === assimilation.id)) available.push(assimilation)
+    }
   }
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {
@@ -135,14 +140,18 @@ export function assimilationVariants(sequence, max = 6) {
   const read = parse(sequence, { open: true })
   if (read.problem || read.tree == null || !isNode(read.tree)) return []
   const tree = read.tree
+  const current = write(tree)
+  const currentScript = partScript(current)
+  // Gate the comparison strip to non-Han / mixed-script sequences so ordinary pure-Han characters
+  // (e.g. 他, 中) do not show cross-script suggestions.
+  if (currentScript === 'han') return []
   const sites = leaves(tree)
     .filter(leaf => leaf.char && assimilationEquivalents(leaf.char).length > 0)
     .map(leaf => ({ path: leaf.path, char: /** @type {string} */ (leaf.char), mates: assimilationEquivalents(/** @type {string} */ (leaf.char)) }))
   if (!sites.length) return []
 
-  const current = write(tree)
   /** @type {{ sequence: string, script: string | null, current: boolean }[]} */
-  const out = [{ sequence: current, script: partScript(current), current: true }]
+  const out = [{ sequence: current, script: currentScript, current: true }]
   const seen = new Set([current])
 
   /** @param {string} next */
