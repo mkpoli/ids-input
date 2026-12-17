@@ -33,7 +33,7 @@ export { codePoints, parseVariationSelector, selectorInfo, variationBase, variat
 export { isOwnDescription, readVariantDescriptions } from './variant-descriptions.js'
 export { placeAt, readPositionalForms, positionalRespellings, positionalSuggestion } from './positional.js'
 
-export { positionalFamiliesOfPart, rateFormsOfPart, variationFamiliesOfPart } from './variation-families.js'
+export { assimilationVariants, positionalFamiliesOfPart, rateFormsOfPart, variationFamiliesOfPart } from './variation-families.js'
 
 export { compatibilitySequences } from './compatibility.js'
 export { createPartIndex } from './part-index.js'

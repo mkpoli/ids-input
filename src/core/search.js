@@ -266,7 +266,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
   /** @param {string} c */
   const fold = c => forms.get(c) ?? forms.get([...c][0]) ?? c
   /** @param {QueryLeaf} leaf */
-  const choices = leaf => [...new Set((typeof leaf === 'string' ? [leaf, ...assimilationEquivalents(leaf)] : [leaf.shape, ...leaf.anyOf]).map(fold))]
+  const choices = leaf => [...new Set((typeof leaf === 'string' ? [leaf, ...assimilationEquivalents(leaf)] : [leaf.shape, ...leaf.anyOf, ...assimilationEquivalents(leaf.shape)]).map(fold))]
   /** @type {Map<string, Tree[]>} */
   const trees = new Map()
   /** @param {string} char @returns {Tree[]} */

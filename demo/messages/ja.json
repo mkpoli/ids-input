@@ -1193,5 +1193,6 @@
   "idsDb.s9.heading": "9. 先行文献・引用規格",
   "idsDb.s9.secA": "A. Unicode / ISO規格およびUTC/IRG提案文書",
   "idsDb.s9.secB": "B. 文字オントロジー、欠字処理、デジタル文献学",
-  "idsDb.s9.secC": "C. ゼロショット文字認識、アライメント、画像からの直接IDS変換"
+  "idsDb.s9.secC": "C. ゼロショット文字認識、アライメント、画像からの直接IDS変換",
+  "app.assimilation.title": "楷化対照"
 }

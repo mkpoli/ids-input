@@ -45,6 +45,7 @@
   import AboutDialog from './ui/AboutDialog.svelte'
   import SponsorDialog from './ui/SponsorDialog.svelte'
   import ExportPanel from './ui/ExportPanel.svelte'
+  import AssimilationStrip from './ui/AssimilationStrip.svelte'
   import PartFills from './ui/PartFills.svelte'
   import FaceSample from './ui/FaceSample.svelte'
   import FontSwitch from './ui/FontSwitch.svelte'
@@ -2001,6 +2002,7 @@
           {@render weightControl('output-font-weight')}
         </div>
         {#if !embed}
+        <AssimilationStrip sequence={editor.whole} draw={icons} {t} onpick={seq => editor.open(seq)} />
         <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} draw={icons} {t}
           onchoose={path => editor.choose(path, { toggle: false })} onchange={layerChanged} />
         {/if}

@@ -1196,5 +1196,6 @@
   "idsDb.s9.heading": "9. Literature Review & Cited Standards",
   "idsDb.s9.secA": "A. Unicode / ISO Standards & UTC/IRG Proposals",
   "idsDb.s9.secB": "B. Character Ontologies, Missing-Character Resolution & Digital Philology",
-  "idsDb.s9.secC": "C. Zero-Shot Character Recognition, Alignment & Direct Image-to-IDS"
+  "idsDb.s9.secC": "C. Zero-Shot Character Recognition, Alignment & Direct Image-to-IDS",
+  "app.assimilation.title": "Cross-script forms"
 }

@@ -1196,5 +1196,6 @@
   "idsDb.s9.heading": "9. 文獻綜述同引用標準",
   "idsDb.s9.secA": "A. Unicode／ISO標準同UTC/IRG提案",
   "idsDb.s9.secB": "B. 字符本體、缺字處理同數碼文獻學",
-  "idsDb.s9.secC": "C. 零樣本字符識別、對齊同圖像直接轉IDS"
+  "idsDb.s9.secC": "C. 零樣本字符識別、對齊同圖像直接轉IDS",
+  "app.assimilation.title": "楷化對照"
 }
