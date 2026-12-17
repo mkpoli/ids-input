@@ -3,7 +3,7 @@
   import { tint } from './tokens.js'
   import { watchFallback } from './fallback-font.js'
   import IdsInlineEdit from './IdsInlineEdit.svelte'
-  import { PART_DRAG, siblings, swappable, neighbor, remapSiblingPath, remapSwapPath } from './part-drag.js'
+  import { PART_DRAG, dropAction, neighbor, remapPromotePath, remapSiblingPath, remapSwapPath } from './part-drag.js'
   // The description as an indented list of its operators and parts, for choosing by row rather than by
   // box. A click on a row chooses that part, a click on its arrow opens or closes its parts, and a
   // part dragged from a palette or a search drops onto the row; a row of the list dropped beside a
@@ -130,6 +130,30 @@
       if (isNode(rememberedTree)) collapsedByTree.set(rememberedTree, new Set(collapsed))
     }
   }
+  /** @param {Path} from @param {Path} to */
+  function promote(from, to) {
+    const before = editor.tree
+    if (isNode(before)) collapsedByTree.set(before, new Set(collapsed))
+    editor.promote(from, to)
+    if (editor.tree !== before) {
+      /** @type {Set<string>} */
+      const next = new Set()
+      for (const value of collapsed) {
+        const mapped = remapPromotePath(value ? value.split('.').map(Number) : [], from, to)
+        if (mapped) next.add(key(mapped))
+      }
+      collapsed = next
+      focusKey = key(to)
+      rememberedTree = editor.tree
+      if (isNode(rememberedTree)) collapsedByTree.set(rememberedTree, new Set(collapsed))
+    }
+  }
+  /** @param {Path} from @param {Path} to @param {'reorder' | 'swap' | 'promote'} action */
+  function performDrop(from, to, action) {
+    if (action === 'reorder') move(from, to)
+    else if (action === 'swap') exchange(from, to)
+    else promote(from, to)
+  }
   // Lifting a box with the space bar: Space lifts the focused row, Space on another row places it,
   // Escape lets it go. The arrows move the focus between rows in the meantime.
   /** @type {{ path: Path, tree: Part } | null} */ let carry = $state.raw(null)
@@ -148,10 +172,12 @@
   /** @param {Path} to */
   function placeCarry(to) {
     const held = carry
+    if (!held || held.tree !== editor.tree) { carry = null; return }
+    const action = dropAction(editor.tree, held.path, to)
+    if (!action) return
     carry = null
-    if (!held || held.tree !== editor.tree) return
-    if (siblings(held.path, to)) move(held.path, to)
-    else if (swappable(held.path, to)) exchange(held.path, to)
+    performDrop(held.path, to, action)
+    focusRow(key(to))
   }
   /** @param {Row} row */
   function toggle(row) {
@@ -174,11 +200,12 @@
     if (!row) return
     if (event.key === ' ') {
       event.preventDefault()
-      if (!row.path.length || editor.disabled) return
+      if (event.repeat || editor.disabled) return
       if (carry && samePath(carry.path, row.path)) { carry = null; return }
       if (carry) { placeCarry(row.path); return }
+      if (!row.path.length) return
       carry = { path: row.path, tree: editor.tree }
-      editor.choose(row.path)
+      editor.choose(row.path, { toggle: false })
       return
     }
     if (event.key === 'Escape' && carry) { event.preventDefault(); carry = null; return }
@@ -215,9 +242,9 @@
     if (editor.disabled || !event.dataTransfer) return
     if (event.dataTransfer.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const swap = !siblings(dragging.path, row.path)
-      if (swap && !swappable(dragging.path, row.path)) return
-      event.preventDefault(); event.dataTransfer.dropEffect = 'move'; overKey = row.key; overSwap = swap; return
+      const action = dropAction(editor.tree, dragging.path, row.path)
+      if (!action) return
+      event.preventDefault(); event.dataTransfer.dropEffect = 'move'; overKey = row.key; overSwap = action !== 'reorder'; return
     }
     if (!event.dataTransfer.types.includes('text/plain')) return
     event.preventDefault()
@@ -229,11 +256,11 @@
     overKey = null; overSwap = false
     if (event.dataTransfer?.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const from = dragging.path, same = siblings(from, row.path), swap = !same && swappable(from, row.path)
+      const from = dragging.path, action = dropAction(editor.tree, from, row.path)
       dragging = null
-      if (!same && !swap) return
+      if (!action) return
       event.preventDefault()
-      if (same) move(from, row.path); else exchange(from, row.path)
+      performDrop(from, row.path, action)
       return
     }
     const raw = event.dataTransfer?.getData('text/plain') ?? ''

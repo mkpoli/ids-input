@@ -3,7 +3,7 @@
   import { tint } from './tokens.js'
   import { watchFallback } from './fallback-font.js'
   import IdsInlineEdit from './IdsInlineEdit.svelte'
-  import { PART_DRAG, siblings, swappable, promotable, within, neighbor } from './part-drag.js'
+  import { PART_DRAG, dropAction, within, neighbor } from './part-drag.js'
   // The tree of `editor`'s description as boxes laid out as the operators place their parts: a row, a
   // column, the second part inside a single host, or one over the other. Compound enclosure hosts
   // get separate panels so their descendants stay visible. A click chooses a part; a double click or
@@ -161,8 +161,12 @@
   }
   function endDrag() { dragging = null; overPath = null; overSwap = false }
 
-  /** Whether dropping `from` on its ancestor `to` can replace `to` with `from`. @param {Path} from @param {Path} to */
-  const canPromote = (from, to) => promotable(from, to) && partAt(editor.tree, from) !== null
+  /** @param {Path} from @param {Path} to @param {'reorder' | 'swap' | 'promote'} action */
+  function performDrop(from, to, action) {
+    if (action === 'reorder') editor.reorder(from, to)
+    else if (action === 'swap') editor.swap(from, to)
+    else editor.promote(from, to)
+  }
 
   /** @param {DragEvent} event @param {Path} path */
   function dragover(event, path) {
@@ -170,12 +174,11 @@
     if (event.dataTransfer.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
       if (within(path, dragging.path)) { event.stopPropagation(); overPath = null; overSwap = false; return }
-      const move = siblings(dragging.path, path)
-      const swap = !move && (swappable(dragging.path, path) || canPromote(dragging.path, path))
-      if (!move && !swap) return
+      const action = dropAction(editor.tree, dragging.path, path)
+      if (!action) return
       event.preventDefault(); event.stopPropagation()
       event.dataTransfer.dropEffect = 'move'
-      overPath = key(path); overSwap = swap
+      overPath = key(path); overSwap = action !== 'reorder'
       return
     }
     if (!event.dataTransfer.types.includes('text/plain')) return
@@ -189,13 +192,11 @@
     if (event.dataTransfer?.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
       if (within(path, dragging.path)) { event.stopPropagation(); dragging = null; return }
-      const from = dragging.path, move = siblings(from, path), swap = !move && swappable(from, path), promote = !move && !swap && canPromote(from, path)
+      const from = dragging.path, action = dropAction(editor.tree, from, path)
       dragging = null
-      if (!move && !swap && !promote) return
+      if (!action) return
       event.preventDefault(); event.stopPropagation()
-      if (move) editor.reorder(from, path)
-      else if (swap) editor.swap(from, path)
-      else editor.promote(from, path)
+      performDrop(from, path, action)
       return
     }
     const raw = event.dataTransfer?.getData('text/plain') ?? ''
@@ -223,11 +224,12 @@
   /** @param {Path} to */
   function placeCarry(to) {
     const held = carry
+    if (!held || held.tree !== editor.tree) { carry = null; return }
+    const action = dropAction(editor.tree, held.path, to)
+    if (!action) return
     carry = null
-    if (!held || held.tree !== editor.tree) return
-    if (siblings(held.path, to)) editor.reorder(held.path, to)
-    else if (swappable(held.path, to)) editor.swap(held.path, to)
-    else if (canPromote(held.path, to)) editor.promote(held.path, to)
+    performDrop(held.path, to, action)
+    editor.focusChosen(rootEl)
   }
 
   // A finger drag: touch fires no dragstart, so the same move and switch are tracked by pointer.
@@ -239,7 +241,7 @@
 
   /** @param {PointerEvent} event */
   function touchDown(event) {
-    if (event.pointerType !== 'touch' || editor.disabled) return
+    if (touch || event.pointerType !== 'touch' || editor.disabled) return
     if (/** @type {HTMLElement} */ (event.target).closest('.ids-forms-toggle')) return
     const box = /** @type {HTMLElement} */ (event.target).closest('[data-hover-path]')
     if (!(box instanceof HTMLElement) || !rootEl?.contains(box) || box.closest('.inline-edit,input,textarea')) return
@@ -272,23 +274,22 @@
     const written = under instanceof HTMLElement ? under.getAttribute('data-hover-path') : null
     if (written == null) { overPath = null; overSwap = false; return }
     const path = written === '' ? [] : written.split('.').map(Number)
-    const move = siblings(from, path), swap = !move && (swappable(from, path) || canPromote(from, path))
-    if (!move && !swap) { overPath = null; overSwap = false; return }
-    overPath = key(path); overSwap = swap
+    const action = dropAction(editor.tree, from, path)
+    if (!action) { overPath = null; overSwap = false; return }
+    overPath = key(path); overSwap = action !== 'reorder'
   }
 
   /** @param {PointerEvent} event */
   function touchUp(event) {
     if (!touch || event.pointerId !== touch.pointer) return
-    const from = touch.path, moved = touch.moved, landed = overPath
+    const from = touch.path, moved = touch.moved, landed = overPath, sameTree = dragging?.tree === editor.tree
     touch = null
     if (!moved) return
     dragging = null; overPath = null; overSwap = false; ghost = null
-    if (landed != null) {
+    if (sameTree && landed != null) {
       const to = landed === '' ? [] : landed.split('.').map(Number)
-      if (siblings(from, to)) editor.reorder(from, to)
-      else if (swappable(from, to)) editor.swap(from, to)
-      else if (canPromote(from, to)) editor.promote(from, to)
+      const action = dropAction(editor.tree, from, to)
+      if (action) performDrop(from, to, action)
     }
     setTimeout(() => { swallowed = false }, 400)
   }
@@ -335,11 +336,12 @@
   function partKey(event, path) {
     if (event.key === ' ' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.isComposing) {
       event.preventDefault()
-      if (!path.length || editor.disabled) return
+      if (event.repeat || editor.disabled) return
       if (carry && samePath(carry.path, path)) { carry = null; return }
       if (carry) { placeCarry(path); return }
+      if (!path.length) return
       carry = { path, tree: editor.tree }
-      editor.choose(path)
+      editor.choose(path, { toggle: false })
       return
     }
     if (event.key === 'Escape' && carry) { event.preventDefault(); carry = null; return }
@@ -548,8 +550,8 @@
   .ids-node[draggable="true"]{cursor:grab}
   .ids-node[draggable="true"]:active{cursor:grabbing}
   .ids-node.disabled{cursor:default}
-  /* A finger on a box drags it rather than scrolling the tree; the gaps still scroll. */
-  .ids-tree [data-hover-path]{touch-action:none}
+  /* A finger on a draggable box drags it rather than scrolling the tree; the root frame and gaps still scroll. */
+  .ids-tree [data-hover-path]:not([data-hover-path=""]){touch-action:none}
   .ids-touch-ghost{position:fixed;z-index:60;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;
     padding:4px 10px;border:1px solid var(--_accent);border-radius:10px;background:var(--_surface);color:var(--_ink);
     font-family:var(--_font);font-size:20px;line-height:1.3;box-shadow:0 8px 20px rgb(0 0 0 / .2);transform:translate(-50%,-50%)}

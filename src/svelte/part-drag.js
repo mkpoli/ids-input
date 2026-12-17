@@ -8,9 +8,47 @@ export const within = (path, of) => path.length >= of.length && of.every((n, i) 
 /** Whether two parts may exchange places: both sit below the root and neither holds the other.
  * @param {number[]} from @param {number[]} to */
 export const swappable = (from, to) => from.length > 0 && to.length > 0 && !within(from, to) && !within(to, from)
+/** Whether `part` contains no filled components (only empty slots). @param {import('../core/ids.js').Part} part @returns {boolean} */
+function isAllEmpty(part) {
+  if (part === null || part === undefined) return true
+  return isNode(part) && part.parts.every(isAllEmpty)
+}
 /** Whether `from` sits strictly inside `to`, so dropping `from` on `to` replaces `to` with `from`.
  * @param {number[]} from @param {number[]} to */
 export const promotable = (from, to) => from.length > to.length && to.every((n, i) => from[i] === n)
+/** Whether `from` is a filled descendant of `to` and every sibling branch that promotion would discard is empty.
+ * @param {import('../core/ids.js').Part} tree @param {number[]} from @param {number[]} to */
+export function onlyFilledDescendant(tree, from, to) {
+  if (!promotable(from, to)) return false
+  const part = partAt(tree, from)
+  if (part === null || part === undefined) return false
+  for (let depth = to.length; depth < from.length; depth++) {
+    const parent = partAt(tree, from.slice(0, depth))
+    if (!isNode(parent)) return false
+    for (let i = 0; i < parent.parts.length; i++) {
+      if (i !== from[depth] && !isAllEmpty(parent.parts[i])) return false
+    }
+  }
+  return true
+}
+/** The drag/drop action when moving `from` onto `to` in `tree`, or null if no action applies.
+ * Dropping onto an empty sibling swaps into the slot; dropping onto a filled sibling reorders;
+ * dropping onto a disjoint branch swaps; dropping onto an ancestor promotes when no filled siblings would be discarded.
+ * @param {import('../core/ids.js').Part} tree @param {number[]} from @param {number[]} to
+ * @returns {'reorder' | 'swap' | 'promote' | null} */
+export function dropAction(tree, from, to) {
+  if (siblings(from, to)) return partAt(tree, to) === null ? 'swap' : 'reorder'
+  if (swappable(from, to)) return 'swap'
+  if (onlyFilledDescendant(tree, from, to)) return 'promote'
+  return null
+}
+/** Follow a path as a descendant `from` replaces its ancestor `to`, or null if discarded.
+ * @param {number[]} path @param {number[]} from @param {number[]} to @returns {number[] | null} */
+export function remapPromotePath(path, from, to) {
+  if (within(path, from)) return [...to, ...path.slice(from.length)]
+  if (within(path, to)) return null
+  return path
+}
 /** A neighboring sibling, or null at the edge. @param {import('../core/ids.js').Part} tree @param {number[]} path @param {number} step */
 export function neighbor(tree, path, step) {
   if (!path.length) return null
