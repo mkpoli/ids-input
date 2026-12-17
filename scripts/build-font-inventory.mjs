@@ -21,6 +21,7 @@ const FACE_KEYS = FACES.map(f => f.key)
 
 const DISPLAY_NAMES = {
   'Nom Na Tong': 'Nôm Na Tống',
+  'Zhuque Hangul Test': 'Jujak Batang',
 }
 
 /** Normalize a manifest outline font entry into a concise display label. */
