@@ -23,7 +23,7 @@ export const pages = t => [
 ]
 
 /** The pages written in English alone, which have one address each. */
-export const ENGLISH_ONLY = new Set(['open-data', 'engines', 'font-inventory', 'ids-databases'])
+export const ENGLISH_ONLY = new Set(['open-data', 'engines', 'font-inventory'])
 
 /** The editor's own title and description. @param {(key: string) => string} t */
 export const home = t => ({ title: `${t('app.title')} — ${t('ids.label')}`, description: t('page.home.description') })

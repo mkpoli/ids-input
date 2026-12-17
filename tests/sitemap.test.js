@@ -70,7 +70,7 @@ describe('a page with a reading in every language', () => {
     }
   })
   it('leaves a page written in English alone at one address', () => {
-    for (const path of ['/engines', '/open-data', '/font-inventory', '/ids-databases']) {
+    for (const path of ['/engines', '/open-data', '/font-inventory']) {
       expect(LOCALIZED_PATHS).not.toContain(path)
       expect(locs.filter(loc => loc.startsWith(`${ORIGIN}${path}`))).toEqual([`${ORIGIN}${path}`])
     }
