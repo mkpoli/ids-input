@@ -126,7 +126,23 @@ export function createEditor(options) {
     const entry = lookup.known[lookupChar(picked)]
     return entry?.status === 'ready' ? entry.sequences.map(s => s.text).filter(sequence => !parse(sequence, { open: true }).problem) : []
   })
-  const swaps = $derived(typeof picked === 'string' ? lookup.swaps[lookupChar(picked)] ?? [] : [])
+  const merges = $derived.by(() => {
+    if (!isNode(picked)) return []
+    const known = described[write(picked)]
+    return describer === (options().adapter.encoded ?? null) && known?.status === 'ready' ? known.chars : []
+  })
+  const swaps = $derived.by(() => {
+    if (typeof picked === 'string') return lookup.swaps[lookupChar(picked)] ?? []
+    if (!isNode(picked) || !merges.length) return []
+    /** @type {Map<string, import('../adapter/types.js').Swap>} */
+    const seen = new Map()
+    for (const char of merges) {
+      for (const item of lookup.swaps[lookupChar(char)] ?? []) {
+        if (!seen.has(item.char)) seen.set(item.char, item)
+      }
+    }
+    return [...seen.values()]
+  })
   const alternatives = createAlternatives(() => ({ at: chosen, part: picked, adapter: options().adapter }))
   // The characters each description encodes, asked once, for the merge list of a chosen node.
   /** @type {Record<string, { status: 'loading', id: number } | { status: 'failed' } | { status: 'ready', chars: string[] }>} */
@@ -164,7 +180,9 @@ export function createEditor(options) {
     // a different character (⿻[1:]丨日 is 甲 where ⿻丨日 is 申).
     ask(sequence, { exact: true }).then(chars => {
       if (!ownsDescribed(sequence, ask, id)) return
-      described = { ...described, [sequence]: { status: 'ready', chars: [...new Set(chars)].filter(char => char !== sequence && [...char].length === 1) } }
+      const found = [...new Set(chars)].filter(char => char !== sequence && [...char].length === 1)
+      described = { ...described, [sequence]: { status: 'ready', chars: found } }
+      for (const char of found) lookup.swapsOf(char)
     }, () => {
       if (!ownsDescribed(sequence, ask, id)) return
       described = { ...described, [sequence]: { status: 'failed' } }
@@ -465,6 +483,14 @@ export function createEditor(options) {
     const next = swapParts(tree, from, to)
     if (next !== tree) apply(next, to, t('ids.do.exchange', { from: text(partAt(tree, from)) || t('ids.empty'), to: text(partAt(tree, to)) || t('ids.empty') }), { swap: { from, to } })
   }
+  /** Replace an ancestor node at `to` with its descendant at `from`. @param {Path} from @param {Path} to */
+  function promote(from, to) {
+    if (disabled()) return
+    const part = partAt(tree, from), ancestor = partAt(tree, to)
+    if (part === null || part === undefined || !isNode(ancestor)) return
+    const next = normalizeMarks(replaceAt(tree, to, withMarks(part, ancestor.marks ?? '')))
+    if (apply(next, to, t('ids.do.replace', { from: text(ancestor), part: text(part) }), { destructive: true })) markKeptPositional(to, null)
+  }
   /** Empty the part at `path`. @param {Path | null} path */
   function empty(path) {
     if (disabled() || !path) return
@@ -656,11 +682,7 @@ export function createEditor(options) {
     get alternatives() { return alternatives },
     get chosenInField() { return inField },
     /** The characters the chosen node encodes, once the adapter has answered; none for a component. */
-    get merges() {
-      if (!isNode(picked)) return []
-      const known = described[write(picked)]
-      return describer === (options().adapter.encoded ?? null) && known?.status === 'ready' ? known.chars : []
-    },
+    get merges() { return merges },
     get change() { return change },
     get steps() { return steps },
     get canUndo() { return steps.done.length > 0 },
@@ -671,7 +693,7 @@ export function createEditor(options) {
     get locale() { return options().locale ?? 'en' },
     get t() { return t },
     lookup, name, text, pathKey,
-    reset, operator, put, merge, vary, take, reorder, swap, empty, remove, open, choose, edit, settle, enter, undo, redo, keydown, focusChosen, snapshot, restore,
+    reset, operator, put, merge, vary, take, reorder, swap, promote, empty, remove, open, choose, edit, settle, enter, undo, redo, keydown, focusChosen, snapshot, restore,
     resolveChain,
     resolveInput, cancelResolution,
     /** Jump `n` steps back (negative) or forward through the history. @param {number} n */

@@ -3,6 +3,7 @@ import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
+import { assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
 import { parse, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
 
@@ -83,6 +84,9 @@ export function variationFamiliesOfPart(part, lookup, context) {
   }
   for (const positional of positionalFamiliesOfPart(part, context?.place)) {
     if (!available.some(group => group.id === positional.id)) available.push(positional)
+  }
+  for (const assimilation of assimilationFamiliesFor(text)) {
+    if (!available.some(group => group.id === assimilation.id)) available.push(assimilation)
   }
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {

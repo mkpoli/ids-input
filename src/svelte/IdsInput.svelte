@@ -21,10 +21,10 @@
   import { shortcut } from './shortcut.js'
 
   /** @type {{ adapter: import('../adapter/types.js').IdsAdapter, value?: string, char?: string, disabled?: boolean, messages?: Record<string, string>, locale?: string,
-   *   pickers?: ('find' | 'parts' | 'from' | 'templates')[], recentKey?: string | null, keyHints?: boolean, tintMode?: import('./editor.svelte.js').TintMode, onuse?: (sequence: string) => void,
+   *   pickers?: ('find' | 'parts' | 'from' | 'templates')[], recentKey?: string | null, keyHints?: boolean, variations?: boolean, tintMode?: import('./editor.svelte.js').TintMode, onuse?: (sequence: string) => void,
    *   onchange?: (text: string, whole: boolean) => void, preview?: import('svelte').Snippet<[string, boolean]> }} */
   let { adapter, value = $bindable(''), char = '', disabled = false, messages, locale = 'en', pickers = ['find', 'parts', 'from', 'templates'],
-    recentKey = 'ids-input.recentParts', keyHints = true, tintMode = 'hover', onuse, onchange, preview } = $props()
+    recentKey = 'ids-input.recentParts', keyHints = true, variations = true, tintMode = 'hover', onuse, onchange, preview } = $props()
 
   const editor = createEditor(() => ({ adapter, messages, locale, disabled, tintMode }))
   const t = $derived(editor.t)
@@ -58,7 +58,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="ids-input" bind:this={root} onkeydown={event => editor.keydown(event, { root, slot })}>
   <div class="ids-top">
-    <div class="ids-top-field"><IdsSequence {editor} onenter={use} /></div>
+    <div class="ids-top-field"><IdsSequence {editor} {variations} onenter={use} /></div>
     {#if preview}
       <div class="ids-own-preview">{@render preview(editor.whole, editor.usable)}</div>
     {:else if adapter.preview || adapter.drawing}
@@ -66,8 +66,8 @@
     {/if}
   </div>
   <IdsOperators {editor} {keyHints} />
-  <IdsTree {editor} {keyHints} />
-  <IdsPartTools {editor} {keyHints} bind:slot />
+  <IdsTree {editor} {keyHints} {variations} />
+  <IdsPartTools {editor} {keyHints} {variations} bind:slot />
   <IdsPicker {editor} {pickers} {recentKey} />
   <div class="ids-actions">
     <button type="button" class="ids-undo" disabled={disabled || !editor.canUndo} title={editor.steps.done.at(-1) ? t('ids.undo.named', { step: editor.steps.done.at(-1) ?? '' }) : t('ids.undo.label')}
@@ -81,7 +81,7 @@
 <IdsCharacterInfo {root} {adapter} tree={editor.tree} {messages} {locale} {disabled} onpick={(part, path) => editor.take(part, path)}>
   <!-- A part chosen by selecting its text lists what can stand in its place under its card. -->
   {#snippet extra({ path, close, hasFamilies })}
-    {#if path && editor.chosenInField && path.join('.') === editor.chosen?.join('.')}<IdsAlternatives {editor} showFamilies={!hasFamilies} onchoose={close} />{/if}
+    {#if path && editor.chosenInField && path.join('.') === editor.chosen?.join('.')}<IdsAlternatives {editor} {variations} showFamilies={!hasFamilies} onchoose={close} />{/if}
   {/snippet}
 </IdsCharacterInfo>
 
