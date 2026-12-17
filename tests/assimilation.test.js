@@ -17,7 +17,7 @@ describe('cross-script assimilation families', () => {
     expect(iFamily?.forms.map(f => f.text)).toEqual(['亻', 'イ'])
 
     const toFamily = variationFamiliesOfPart('ト').find(f => f.id === 'assimilation/ト')
-    expect(toFamily?.forms.map(f => f.text)).toEqual(['ト', '卜', '丨'])
+    expect(toFamily?.forms.map(f => f.text)).toEqual(['ト', '卜'])
 
     // Ordinary Han radicals stay quiet in the picker to avoid katakana/Latin noise on pure-Han characters.
     expect(variationFamiliesOfPart('亻').find(f => f.id.startsWith('assimilation/'))).toBeUndefined()
@@ -56,12 +56,10 @@ describe('cross-script assimilation families', () => {
     expect(threeHits).toEqual(['F', 'E'])
 
     const toHits = search.search('⿰卜云').hits.map(h => h.char)
-    expect(toHits[0]).toBe('H')
-    expect(new Set(toHits)).toEqual(new Set(['G', 'H', 'I']))
+    expect(toHits).toEqual(['H', 'G'])
 
     const reverseToHits = search.search('⿰ト云').hits.map(h => h.char)
-    expect(reverseToHits[0]).toBe('G')
-    expect(new Set(reverseToHits)).toEqual(new Set(['G', 'H', 'I']))
+    expect(reverseToHits).toEqual(['G', 'H'])
   })
 
   test('assimilationVariants lists cross-script comparison sequences for non-Han/mixed IDS only', () => {
@@ -69,7 +67,7 @@ describe('cross-script assimilation families', () => {
     expect(assimilationVariants('⿵門T')[0].current).toBe(true)
     expect(assimilationVariants('⿰彳ヱ').map(v => v.sequence)).toEqual(['⿰彳ヱ', '⿰彳卫'])
     expect(assimilationVariants('⿹3丶').map(v => v.sequence)).toEqual(['⿹3丶', '⿹了丶'])
-    expect(assimilationVariants('⿰ト云').map(v => v.sequence)).toEqual(['⿰ト云', '⿰卜云', '⿰丨云'])
+    expect(assimilationVariants('⿰ト云').map(v => v.sequence)).toEqual(['⿰ト云', '⿰卜云'])
     expect(assimilationVariants('⿰亻ヱ').map(v => v.sequence)).toEqual(['⿰亻ヱ', '⿰イヱ', '⿰亻卫', '⿰イ卫'])
     // Pure-Han sequences stay quiet in the comparison strip.
     expect(assimilationVariants('⿰丨云')).toEqual([])
