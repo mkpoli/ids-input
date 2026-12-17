@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'bun:test'
 import { LOAD_TRIES, loadRetryScript } from '../demo/lib/load-retry.js'
 
+const origin = 'https://ids.example'
+const entry = { tagName: 'SCRIPT', type: 'module', src: `${origin}/assets/index.js` }
+
 /** A page that runs the inline script, with its reloads recorded by their delay. */
-function page({ storage = new Map(), blocked = false } = {}) {
-  const delays = []
-  let fail
+function page({ storage = new Map(), blocked = false, href = `${origin}/` } = {}) {
+  const delays = [], listeners = { error: new Set(), load: new Set() }
   const view = {
-    addEventListener: (type, listener, capture) => { if (type === 'error' && capture) fail = target => listener({ target }) },
+    addEventListener: (type, listener) => listeners[type].add(listener),
+    removeEventListener: (type, listener) => listeners[type].delete(listener),
     get sessionStorage() {
       if (blocked) throw new Error('blocked')
       return { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
     },
-    setTimeout: (run, delay) => { delays.push(delay); run() },
-    location: { reload: () => {} },
+    setTimeout: (_, delay) => delays.push(delay),
+    location: { origin, href, reload: () => {} },
   }
   new Function('window', loadRetryScript())(view)
-  return { delays, fail }
+  const tell = (type, event) => { for (const listener of [...listeners[type]]) listener(event) }
+  return { delays, fail: target => tell('error', { target }), load: () => tell('load', {}) }
 }
-const entry = { tagName: 'SCRIPT', type: 'module', src: '/assets/index.js' }
 
 describe('a page whose entry module fails', () => {
   it('loads again, waiting longer each time, and then stops', () => {
@@ -30,9 +33,33 @@ describe('a page whose entry module fails', () => {
     expect(delays).toEqual([1000, 2000, 4000])
   })
 
+  it('takes one try for a page however many modules fail', () => {
+    const { delays, fail } = page()
+    fail(entry)
+    fail(entry)
+    expect(delays).toEqual([1000])
+  })
+
+  it('never reloads a page that has loaded', () => {
+    const { delays, fail, load } = page()
+    load()
+    fail(entry)
+    expect(delays).toEqual([])
+  })
+
+  it('counts the pages of one tab apart', () => {
+    const storage = new Map()
+    for (let embed = 0; embed < LOAD_TRIES + 2; embed++) {
+      const { delays, fail } = page({ storage, href: `${origin}/embed.html?ids=${embed}` })
+      fail(entry)
+      expect(delays).toEqual([1000])
+    }
+  })
+
   it('leaves other failures alone', () => {
     const { delays, fail } = page()
-    for (const target of [null, {}, { tagName: 'IMG', src: '/a.png' }, { tagName: 'LINK' }, { tagName: 'SCRIPT', type: '', src: '/a.js' }]) fail(target)
+    const others = [null, {}, { tagName: 'IMG', src: `${origin}/a.png` }, { tagName: 'LINK' }, { ...entry, type: '' }, { ...entry, src: 'https://other.example/a.js' }]
+    for (const target of others) fail(target)
     expect(delays).toEqual([])
   })
 
