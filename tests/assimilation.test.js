@@ -48,12 +48,20 @@ describe('cross-script assimilation families', () => {
     const weiHits = search.search('⿰彳卫').hits.map(h => h.char)
     expect(weiHits).toEqual(['D', 'C'])
 
+    // Kana query with a search-shapes entry (ヱ → 𠀄) also expands assimilation equivalents (ヱ → 卫).
+    const reverseWeiHits = search.search('⿰彳ヱ').hits.map(h => h.char)
+    expect(reverseWeiHits).toEqual(['C', 'D'])
+
     const threeHits = search.search('⿰了他').hits.map(h => h.char)
     expect(threeHits).toEqual(['F', 'E'])
 
     const toHits = search.search('⿰卜云').hits.map(h => h.char)
     expect(toHits[0]).toBe('H')
     expect(new Set(toHits)).toEqual(new Set(['G', 'H', 'I']))
+
+    const reverseToHits = search.search('⿰ト云').hits.map(h => h.char)
+    expect(reverseToHits[0]).toBe('G')
+    expect(new Set(reverseToHits)).toEqual(new Set(['G', 'H', 'I']))
   })
 
   test('assimilationVariants lists cross-script comparison sequences for non-Han/mixed IDS only', () => {
