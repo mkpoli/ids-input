@@ -582,7 +582,8 @@ export function reorderSiblings(tree, from, to) {
   if (!isNode(parent) || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < 0 || start >= parent.parts.length || end >= parent.parts.length) return tree
   const parts = [...parent.parts]
   parts.splice(end, 0, parts.splice(start, 1)[0])
-  return replaceAt(tree, parentPath, { ...parent, parts })
+  const next = replaceAt(tree, parentPath, { ...parent, parts })
+  return write(next) === write(tree) ? tree : next
 }
 
 /** Whether `path` names the part at `of` or one below it. @param {Path} path @param {Path} of */

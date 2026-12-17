@@ -25,6 +25,7 @@ import { replacementQuery, resolveReplacement } from '../core/replacement.js'
 import { replacementExpression, replacementInput, resolveReplacementExpression, unaliasReplacementInput } from '../core/replacement-expression.js'
 import { createLookup } from './lookup.svelte.js'
 import { createAlternatives } from './alternatives.svelte.js'
+import { promotable, remapPromotePath, remapSiblingPath, remapSwapPath } from './part-drag.js'
 import { translator } from './i18n.js'
 
 /**
@@ -91,6 +92,21 @@ export function createEditor(options) {
     if (!ask || positionalTable) return positionalTable
     ask().then(found => { if (positionalFor === ask) positionalTable = found }, () => {})
     return positionalTable
+  }
+  /** @param {(path: Path) => Path | null} map */
+  function remapKeptPositional(map) {
+    if (!keptPositional.size) return
+    /** @type {Set<string>} */
+    const next = new Set()
+    for (const entry of keptPositional) {
+      const tab = entry.indexOf('\t')
+      if (tab < 0) continue
+      const raw = entry.slice(0, tab), comp = entry.slice(tab + 1)
+      const path = raw ? raw.split('.').map(Number) : []
+      const mapped = map(path)
+      if (mapped) next.add(`${mapped.join('.')}\t${comp}`)
+    }
+    keptPositional = next
   }
   /** @param {Path} path @param {string | null} keepComponent */
   function markKeptPositional(path, keepComponent) {
@@ -474,22 +490,31 @@ export function createEditor(options) {
   /** Move one sibling to another sibling's position. @param {Path} from @param {Path} to */
   function reorder(from, to) {
     if (disabled()) return
+    if (typed.problem && draft) { note = t('ids.problem.draft'); return }
     const next = reorderSiblings(tree, from, to)
-    if (next !== tree) apply(next, to, t('ids.do.reorder'), { reorder: { from, to } })
+    if (next !== tree && apply(next, to, t('ids.do.reorder'), { reorder: { from, to } })) {
+      remapKeptPositional(path => remapSiblingPath(path, from, to))
+    }
   }
   /** Exchange the part at `from` with the part at `to`. @param {Path} from @param {Path} to */
   function swap(from, to) {
     if (disabled()) return
+    if (typed.problem && draft) { note = t('ids.problem.draft'); return }
     const next = swapParts(tree, from, to)
-    if (next !== tree) apply(next, to, t('ids.do.exchange', { from: text(partAt(tree, from)) || t('ids.empty'), to: text(partAt(tree, to)) || t('ids.empty') }), { swap: { from, to } })
+    if (next !== tree && apply(next, to, t('ids.do.exchange', { from: text(partAt(tree, from)) || t('ids.empty'), to: text(partAt(tree, to)) || t('ids.empty') }), { swap: { from, to } })) {
+      remapKeptPositional(path => remapSwapPath(path, from, to))
+    }
   }
   /** Replace an ancestor node at `to` with its descendant at `from`. @param {Path} from @param {Path} to */
   function promote(from, to) {
-    if (disabled()) return
+    if (disabled() || !promotable(from, to)) return
+    if (typed.problem && draft) { note = t('ids.problem.draft'); return }
     const part = partAt(tree, from), ancestor = partAt(tree, to)
     if (part === null || part === undefined || !isNode(ancestor)) return
     const next = normalizeMarks(replaceAt(tree, to, withMarks(part, ancestor.marks ?? '')))
-    if (apply(next, to, t('ids.do.replace', { from: text(ancestor), part: text(part) }), { destructive: true })) markKeptPositional(to, null)
+    if (apply(next, to, t('ids.do.replace', { from: text(ancestor), part: text(part) }), { destructive: true })) {
+      remapKeptPositional(path => remapPromotePath(path, from, to))
+    }
   }
   /** Empty the part at `path`. @param {Path | null} path */
   function empty(path) {
