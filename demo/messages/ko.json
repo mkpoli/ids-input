@@ -1196,5 +1196,7 @@
   "idsDb.s9.secC": "C. 제로샷 문자 인식, 정렬 및 이미지에서 IDS로의 직접 변환",
   "app.assimilation.title": "해서화 대조",
   "app.rendition.matched": "서체 맞춤",
-  "app.rendition.native": "원래 자형"
+  "app.rendition.native": "원래 자형",
+  "normalization.assimilation": "교차 문자 해서화",
+  "normalization.scope.assimilation": "검색 · 해서화 대조"
 }

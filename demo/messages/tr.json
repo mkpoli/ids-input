@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Sıfır Örnekli Karakter Tanıma, Hizalama ve Doğrudan Görüntüden IDS'ye Dönüştürme",
   "app.assimilation.title": "Yazılar arası biçimler",
   "app.rendition.matched": "Uyumlu stil",
-  "app.rendition.native": "Özgün yazı"
+  "app.rendition.native": "Özgün yazı",
+  "normalization.assimilation": "Yazılar arası benzeştirme",
+  "normalization.scope.assimilation": "Arama · Karşılaştırma"
 }

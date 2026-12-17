@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Pengenalan Karakter Tanpa Contoh Pelatihan, Penyelarasan & Konversi Langsung Gambar ke IDS",
   "app.assimilation.title": "Bentuk lintas aksara",
   "app.rendition.matched": "Gaya selaras",
-  "app.rendition.native": "Aksara asli"
+  "app.rendition.native": "Aksara asli",
+  "normalization.assimilation": "Asimilasi lintas aksara",
+  "normalization.scope.assimilation": "Pencarian · Perbandingan"
 }

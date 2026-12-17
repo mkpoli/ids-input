@@ -8,6 +8,7 @@
   import { LOCALES, appMessages } from './lib/locales.js'
   import { load, save } from './lib/storage.js'
   import { ALIASES, COMPONENT_ALIASES, equivalences, parse, structureSkeleton } from '../src/core/index.js'
+  import { assimilationFamilies } from '@han-compose/composer/assimilation-forms'
   import { STROKE_CHAINS } from '@han-compose/composer/tree'
   import identity from '../src/core/component-identity.json'
   import formsText from '../data/component-forms.tsv?raw'
@@ -43,6 +44,13 @@
 
   const shapes = equivalences()
   /** @type {Rule[]} */
+  const assimilation = assimilationFamilies.map(family => {
+    const han = family.forms.filter(form => form.traits.script === 'han').map(form => form.text)
+    const other = family.forms.filter(form => form.traits.script !== 'han').map(form => form.text)
+    const note = family.forms.map(form => `${form.text} (${form.traits.script}, ${form.tier})`).join(' · ')
+    return { from: other.length ? other : [family.reference], to: han.length ? han : family.subjects.filter(s => s !== family.reference), note }
+  })
+  /** @type {Rule[]} */
   const kana = shapes.kana.map(row => ({ from: row.shapes, to: row.components }))
   /** @type {Rule[]} */
   const hangul = shapes.hangul.map(row => ({ from: row.shapes, to: row.components }))
@@ -59,7 +67,7 @@
   // A rewrite replaces what is typed; a match keeps it as written and treats it as the same.
   const GROUPS = /** @type {const} */ ([
     ['rewrite', [['chains', chains], ['operators', aliasRules(ALIASES)], ['componentAliases', aliasRules(COMPONENT_ALIASES)]]],
-    ['match', [['structure', structures], ['kana', kana], ['hangul', hangul], ['forms', forms], ['families', families]]],
+    ['match', [['structure', structures], ['assimilation', assimilation], ['kana', kana], ['hangul', hangul], ['forms', forms], ['families', families]]],
   ])
   let query = $state(params.get('q') ?? '')
   const needle = $derived(query.trim().toLowerCase())
@@ -108,6 +116,9 @@
               <input class="ui-input" bind:value={tried} lang="ja" autocomplete="off" spellcheck="false" placeholder={t('normalization.try')} />
               <output lang="ja">{skeleton(tried) || '—'}</output>
             </label>
+          {/if}
+          {#if id === 'assimilation'}
+            <p class="cite"><a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a> · <a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2576" target="_blank" rel="noreferrer">glyph-atlas#2576</a></p>
           {/if}
           {#if id === 'kana'}
             <p class="cite"><a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a></p>

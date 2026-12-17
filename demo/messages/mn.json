@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Жишээгүй тэмдэгт танилт, зэрэгцүүлэлт ба зургаас шууд IDS үүсгэх",
   "app.assimilation.title": "Бичиг хоорондын хэлбэр",
   "app.rendition.matched": "Тохируулсан хэв",
-  "app.rendition.native": "Эх бичиг"
+  "app.rendition.native": "Эх бичиг",
+  "normalization.assimilation": "Бичиг хоорондын ижилсэл",
+  "normalization.scope.assimilation": "Хайлт · Харьцуулалт"
 }

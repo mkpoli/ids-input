@@ -1196,5 +1196,7 @@
   "idsDb.s9.secC": "C. ゼロショット文字認識、アライメント、画像からの直接IDS変換",
   "app.assimilation.title": "楷化対照",
   "app.rendition.matched": "書体合わせ",
-  "app.rendition.native": "元の字形"
+  "app.rendition.native": "元の字形",
+  "normalization.assimilation": "跨文字楷化",
+  "normalization.scope.assimilation": "検索・楷化対照"
 }

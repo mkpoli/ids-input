@@ -44,7 +44,9 @@ The integration fixture deliberately assigns unequal outline lengths to `吋` an
 
 ## Appendix: IDS input rules
 
-The workshop’s Normalization page lists input rewrites under **Rewritten**.
+The workshop’s Normalization page lists input rewrites under **Rewritten** and non-destructive equivalences under **Matched**.
 The IDS sequence field and search expand the component shorthand `ㄍ` to
 `巜`. The appendix draws this row from the
 [component shorthand table](../src/core/aliases.js) used by the input code.
+
+Under **Matched**, **Cross-script assimilation** lists the live cross-script component families (`assimilationFamilies` from `@han-compose/composer/assimilation-forms`), covering Latin, Katakana, Hangul, and Bopomofo `kStrange` / historical-source counterparts of Han components (such as `T / ㄒ ≈ 丅 / 丁`, `カ ≈ 力`, and `ㄎ ≈ 丂`). The written IDS stays unchanged; search and the editor’s cross-script comparison strip use these families without rewriting the sequence.

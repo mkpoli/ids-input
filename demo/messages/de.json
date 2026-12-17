@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Zero-Shot-Zeichenerkennung, Abgleich und direkte Bild-zu-IDS-Umwandlung",
   "app.assimilation.title": "Schriftübergreifende Formen",
   "app.rendition.matched": "Angepasst",
-  "app.rendition.native": "Originalschrift"
+  "app.rendition.native": "Originalschrift",
+  "normalization.assimilation": "Schriftübergreifende Angleichung",
+  "normalization.scope.assimilation": "Suche · Vergleich"
 }
