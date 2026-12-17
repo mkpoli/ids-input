@@ -430,7 +430,7 @@
                     <filter id="{uid}-{name}-emoji-cut" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={EMOJI_CUT_MATRIX} /></filter>
                   {/if}
                   <mask id="{uid}-{name}">
-                    <rect width="1000" height="1000" fill="#fff" />
+                    <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
                     {#if drawn.cut}<path d={drawn.cut} fill="#000" />{/if}
                     {#each drawn.emoji ?? [] as item}
                       {#if item.cut}
