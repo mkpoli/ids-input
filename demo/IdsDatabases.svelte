@@ -898,7 +898,7 @@
   .subnote { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; color: var(--ui-color-ink-muted); }
 
   code { font-family: var(--ui-font-mono); font-size: 0.88em; }
-  .ids-inline { font-family: var(--ids-font), var(--ui-font-mono); }
+  .page :global(.ids-inline) { font-family: var(--ids-font), var(--ui-font-mono); }
   .ids-seq {
     display: inline-block;
     padding: 1px 6px;
