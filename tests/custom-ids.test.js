@@ -123,6 +123,11 @@ describe('a form written as a character less its other parts', () => {
   it('draws a subtraction as the form it names', () => {
     expect(custom.drawable('㇯鸟一')).toBe(custom.get('{53}').draw)
     expect(custom.drawableLeaves('⿰木㇯馬灬')).toEqual({ text: `⿰木${custom.get('{51}').draw}`, leaves: [0, 1] })
+    // Where the form is known only as ？ or as another subtraction, what was typed is drawn.
+    expect(custom.drawable('㇯𦮙艹')).toBe('㇯𦮙艹')
+    expect(custom.drawable('⿹㇯乌一灬')).toBe('⿹㇯乌一灬')
+    expect(custom.drawable(`&${id('&U-i004+7678;')};`)).toBe('㇯𦮙艹')
+    expect(custom.drawable('&U-i004+7678;')).toBe('㇯𦮙艹')
     expect(custom.drawable('㇯軍車')).toBe('㇯軍車')
   })
 })
