@@ -41,7 +41,8 @@
 </div>
 
 <style>
-  .drawing{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--ui-color-surface-sunken);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);color:var(--ui-color-ink);overflow:hidden}
-  .drawing :global(svg){display:block;width:100%;height:100%}
+  /* Woodblock ink runs a little past the em, so the em is set inside the cell and may spill over. */
+  .drawing{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:1;padding:3%;background:var(--ui-color-surface-sunken);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);color:var(--ui-color-ink);overflow:hidden}
+  .drawing :global(svg){display:block;width:100%;height:100%;overflow:visible}
   .drawing :global(text){fill:var(--ui-color-ink-muted);font-family:system-ui,sans-serif}
 </style>
