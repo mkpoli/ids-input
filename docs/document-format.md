@@ -185,7 +185,8 @@ For example, `⿻㇯木口口` overlays the result of `㇯木口` with the final
 The subtraction inside the first child cannot erase ink in the final child.
 Implementations may use scoped masks or boolean geometry, but must preserve this
 nesting. Internal set operations do not introduce local canvas clips; only the
-fully composed root is clipped to the document canvas.
+fully composed root is clipped to the document canvas. That clip stands 40 units
+outside the canvas on every side, as bold strokes run a little past the em.
 
 ## Transform operations
 

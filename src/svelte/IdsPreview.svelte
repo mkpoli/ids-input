@@ -430,7 +430,7 @@
                     <filter id="{uid}-{name}-emoji-cut" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={EMOJI_CUT_MATRIX} /></filter>
                   {/if}
                   <mask id="{uid}-{name}">
-                    <rect width="1000" height="1000" fill="#fff" />
+                    <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
                     {#if drawn.cut}<path d={drawn.cut} fill="#000" />{/if}
                     {#each drawn.emoji ?? [] as item}
                       {#if item.cut}
@@ -537,6 +537,8 @@
   .layer{position:absolute;inset:0}
   .ids-preview-large .layer{inset:5%}
   .layer :is(svg,.final){display:block;width:100%;height:100%}
+  /* Bold and Woodblock ink runs a little past the em; the inset around the layer has room for it. */
+  .layer svg{overflow:visible}
   .final{background:currentColor;-webkit-mask:var(--drawing) center/100% 100% no-repeat;mask:var(--drawing) center/100% 100% no-repeat}
   @media (forced-colors: active){.final{forced-color-adjust:none;background:CanvasText}.ink{fill:CanvasText}}
   .ink{fill:currentColor}

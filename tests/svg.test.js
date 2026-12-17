@@ -66,7 +66,7 @@ describe('compositing SVG', () => {
     const svg = scopesSvg(renderScopes(fromSequence('㇯木口'), source([square()])))
     expect(svg).toContain('<mask id="ids-m1"')
     expect(svg).toContain('<g mask="url(#ids-m1)"')
-    expect(svg).toContain('<rect width="1000" height="1000" fill="#ffffff"/><path')
+    expect(svg).toContain('width="1080" height="1080" fill="#ffffff"/><path')
     expect(svg).toContain('fill="#000000"')
   })
   it('treats an empty ㇯ operand as empty', () => {
@@ -96,6 +96,13 @@ describe('compositing SVG', () => {
     expect(svg).toContain('clipPath id="ids-clip"')
     expect(svg).toContain('clip-path="url(#ids-clip)"')
     expect(svg).toContain('viewBox="-50 -50 1100 1100"')
+  })
+  it('leaves ink room to run a little past the canvas, cut or whole', () => {
+    const room = 'x="-40" y="-40" width="1080" height="1080"'
+    expect(scopesSvg(renderScopes(fromSequence('木'), source([square()])))).toContain(`<rect ${room}/></clipPath>`)
+    const cut = scopesSvg(renderScopes(fromSequence('㇯㇯木口口'), source([square()])))
+    expect(cut).not.toContain('width="1000" height="1000"/>')
+    expect(cut).toContain(`maskContentUnits="userSpaceOnUse" ${room}`)
   })
   it('draws optional empty-slot boxes with a dashed outline', () => {
     const svg = scopesSvg(renderScopes(fromSequence('⬚'), source([square()])), { slots: [[100, 100, 300, 500]] })
