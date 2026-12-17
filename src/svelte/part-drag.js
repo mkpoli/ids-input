@@ -4,10 +4,13 @@ export const PART_DRAG = 'application/x-ids-part'
 /** @param {number[]} from @param {number[]} to */
 export const siblings = (from, to) => from.length > 0 && from.length === to.length && from.at(-1) !== to.at(-1) && from.slice(0, -1).every((n, i) => n === to[i])
 /** Whether `path` names the part at `of` or one below it. @param {number[]} path @param {number[]} of */
-const within = (path, of) => path.length >= of.length && of.every((n, i) => path[i] === n)
+export const within = (path, of) => path.length >= of.length && of.every((n, i) => path[i] === n)
 /** Whether two parts may exchange places: both sit below the root and neither holds the other.
  * @param {number[]} from @param {number[]} to */
 export const swappable = (from, to) => from.length > 0 && to.length > 0 && !within(from, to) && !within(to, from)
+/** Whether `from` sits strictly inside `to`, so dropping `from` on `to` replaces `to` with `from`.
+ * @param {number[]} from @param {number[]} to */
+export const promotable = (from, to) => from.length > to.length && to.every((n, i) => from[i] === n)
 /** A neighboring sibling, or null at the edge. @param {import('../core/ids.js').Part} tree @param {number[]} path @param {number} step */
 export function neighbor(tree, path, step) {
   if (!path.length) return null
