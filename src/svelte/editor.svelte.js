@@ -465,6 +465,14 @@ export function createEditor(options) {
     const next = swapParts(tree, from, to)
     if (next !== tree) apply(next, to, t('ids.do.exchange', { from: text(partAt(tree, from)) || t('ids.empty'), to: text(partAt(tree, to)) || t('ids.empty') }), { swap: { from, to } })
   }
+  /** Replace an ancestor node at `to` with its descendant at `from`. @param {Path} from @param {Path} to */
+  function promote(from, to) {
+    if (disabled()) return
+    const part = partAt(tree, from), ancestor = partAt(tree, to)
+    if (part === null || part === undefined || !isNode(ancestor)) return
+    const next = normalizeMarks(replaceAt(tree, to, withMarks(part, ancestor.marks ?? '')))
+    if (apply(next, to, t('ids.do.replace', { from: text(ancestor), part: text(part) }), { destructive: true })) markKeptPositional(to, null)
+  }
   /** Empty the part at `path`. @param {Path | null} path */
   function empty(path) {
     if (disabled() || !path) return
@@ -671,7 +679,7 @@ export function createEditor(options) {
     get locale() { return options().locale ?? 'en' },
     get t() { return t },
     lookup, name, text, pathKey,
-    reset, operator, put, merge, vary, take, reorder, swap, empty, remove, open, choose, edit, settle, enter, undo, redo, keydown, focusChosen, snapshot, restore,
+    reset, operator, put, merge, vary, take, reorder, swap, promote, empty, remove, open, choose, edit, settle, enter, undo, redo, keydown, focusChosen, snapshot, restore,
     resolveChain,
     resolveInput, cancelResolution,
     /** Jump `n` steps back (negative) or forward through the history. @param {number} n */
