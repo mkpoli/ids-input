@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "ปรับสไตล์",
   "app.rendition.native": "อักษรดั้งเดิม",
   "normalization.assimilation": "การเทียบข้ามระบบอักษร",
-  "normalization.scope.assimilation": "ค้นหา · เปรียบเทียบ"
+  "normalization.scope.assimilation": "ค้นหา · เปรียบเทียบ",
+  "normalization.script.kana": "คานะ",
+  "normalization.script.bopomofo": "จู้อิน",
+  "normalization.script.hangul": "ฮันกึล",
+  "normalization.script.latin": "ละติน",
+  "normalization.cite.kanaNote": "ヱ จาก"
 }

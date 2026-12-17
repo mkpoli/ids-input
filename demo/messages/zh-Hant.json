@@ -1201,5 +1201,10 @@
   "app.rendition.matched": "風格匹配",
   "app.rendition.native": "原生字形",
   "normalization.assimilation": "跨文字楷化",
-  "normalization.scope.assimilation": "搜尋·楷化對照"
+  "normalization.scope.assimilation": "搜尋·楷化對照",
+  "normalization.script.kana": "假名",
+  "normalization.script.bopomofo": "注音符號",
+  "normalization.script.hangul": "諺文",
+  "normalization.script.latin": "拉丁字母",
+  "normalization.cite.kanaNote": "ヱ參照"
 }

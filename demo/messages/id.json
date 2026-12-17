@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Gaya selaras",
   "app.rendition.native": "Aksara asli",
   "normalization.assimilation": "Asimilasi lintas aksara",
-  "normalization.scope.assimilation": "Pencarian · Perbandingan"
+  "normalization.scope.assimilation": "Pencarian · Perbandingan",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Bopomofo",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Latin",
+  "normalization.cite.kanaNote": "ヱ dari"
 }

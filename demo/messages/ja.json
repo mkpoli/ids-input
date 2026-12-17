@@ -1201,5 +1201,10 @@
   "app.rendition.matched": "書体合わせ",
   "app.rendition.native": "元の字形",
   "normalization.assimilation": "跨文字楷化",
-  "normalization.scope.assimilation": "検索・楷化対照"
+  "normalization.scope.assimilation": "検索・楷化対照",
+  "normalization.script.kana": "仮名",
+  "normalization.script.bopomofo": "注音符号",
+  "normalization.script.hangul": "ハングル",
+  "normalization.script.latin": "ラテン文字",
+  "normalization.cite.kanaNote": "ヱは"
 }

@@ -24,7 +24,7 @@
   const messages = $derived(LOCALES.find(([code]) => code === locale)?.[2])
   const t = $derived(translator({ ...appMessages('en'), ...messages, ...appMessages(locale) }, locale))
 
-  /** A rule: what is written, and what it is read as. @typedef {{ from: string[], to: string[], note?: string }} Rule */
+  /** A rule: what is written, and what it is read as. @typedef {{ from: string[], to: string[], note?: string, script?: string }} Rule */
   /** @param {string} hex */
   const char = hex => String.fromCodePoint(parseInt(hex, 16))
 
@@ -43,12 +43,14 @@
   let tried = $state('⿱⿱艹日⿰月月')
 
   const shapes = equivalences()
+  const ASSIMILATION_GROUPS = /** @type {const} */ (['kana', 'bopomofo', 'hangul', 'latin'])
   /** @type {Rule[]} */
   const assimilation = assimilationFamilies.map(family => {
     const han = family.forms.filter(form => form.traits.script === 'han').map(form => form.text)
     const other = family.forms.filter(form => form.traits.script !== 'han').map(form => form.text)
+    const script = family.forms.find(form => form.traits.script !== 'han')?.traits.script ?? 'other'
     const note = family.forms.map(form => `${form.text} (${form.traits.script}, ${form.tier})`).join(' · ')
-    return { from: other.length ? other : [family.reference], to: han.length ? han : family.subjects.filter(s => s !== family.reference), note }
+    return { from: other.length ? other : [family.reference], to: han.length ? han : family.subjects.filter(s => s !== family.reference), note, script }
   })
   /** @type {Rule[]} */
   const kana = shapes.kana.map(row => ({ from: row.shapes, to: row.components }))
@@ -117,11 +119,8 @@
               <output lang="ja">{skeleton(tried) || '—'}</output>
             </label>
           {/if}
-          {#if id === 'assimilation'}
-            <p class="cite"><a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a> · <a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2576" target="_blank" rel="noreferrer">glyph-atlas#2576</a></p>
-          {/if}
           {#if id === 'kana'}
-            <p class="cite"><a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a></p>
+            <p class="cite"><a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · {t('normalization.cite.kanaNote')} <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a></p>
           {/if}
           {#if id === 'chains'}
             <p class="cite"><a href="https://nightfurysl2001.github.io/bai-ids/" target="_blank" rel="noreferrer">（白式）IDS 延展语法导论 §5.3</a></p>
@@ -134,6 +133,35 @@
           {/if}
           {#if shown.length === 0}
             <p class="empty">{t('normalization.empty')}</p>
+          {:else if id === 'assimilation'}
+            {#each ASSIMILATION_GROUPS as group (group)}
+              {@const groupRules = shown.filter(rule => rule.script === group)}
+              {#if groupRules.length > 0}
+                <div class="subgroup">
+                  <h4 class="subhead">{t(`normalization.script.${group}`)} <span class="n">{groupRules.length}</span></h4>
+                  <p class="cite">
+                    {#if group === 'kana'}
+                      <a href="https://ashide.otodo.net/setumei/ziboziso.html" target="_blank" rel="noreferrer">葦手入力</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2616" target="_blank" rel="noreferrer">glyph-atlas#2616</a> · {t('normalization.cite.kanaNote')} <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a>
+                    {:else if group === 'bopomofo'}
+                      <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2674" target="_blank" rel="noreferrer">glyph-atlas#2674</a>
+                    {:else if group === 'hangul'}
+                      <a href="https://github.com/mkpoli/glyph-atlas/issues/2664" target="_blank" rel="noreferrer">glyph-atlas#2664</a>
+                    {:else}
+                      <a href="https://github.com/mkpoli/glyph-atlas/issues/2576" target="_blank" rel="noreferrer">glyph-atlas#2576</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2602" target="_blank" rel="noreferrer">glyph-atlas#2602</a>
+                    {/if}
+                  </p>
+                  <div class="grid">
+                    {#each groupRules as rule (rule.from.join(' ') + rule.to.join(' '))}
+                      <div class="rule" lang="ja" title={rule.note}>
+                        <span class="from">{rule.from.join(' ')}</span>
+                        <span class="arrow" aria-hidden="true">≈</span>
+                        <span class="to">{rule.to.join(' ')}</span>
+                      </div>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
+            {/each}
           {:else}
             <div class="grid" class:wide={id === 'structure'}>
               {#each shown as rule (rule.from.join(' ') + rule.to.join(' '))}
@@ -171,6 +199,9 @@
   h2{display:flex;align-items:baseline;gap:8px;font-size:16px;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--ui-color-border)}
   .sign{color:var(--ui-color-ink-muted);font-weight:400}
   h3{display:flex;align-items:baseline;gap:8px;font-size:14px;margin:0 0 10px}
+  .subgroup{margin:0 0 18px}
+  .subgroup:last-child{margin-bottom:0}
+  .subhead{display:flex;align-items:baseline;gap:6px;font-size:12.5px;font-weight:600;color:var(--ui-color-ink-soft);margin:0 0 4px}
   .scope{padding:0 6px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-xs);font-size:10px;font-weight:500;line-height:1.7;color:var(--ui-color-ink-muted)}
   .cite{font-size:11.5px;color:var(--ui-color-ink-muted);margin:0 0 8px}
   .cite a{color:var(--ui-color-accent);text-decoration:none}

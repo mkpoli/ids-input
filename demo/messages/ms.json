@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Gaya selaras",
   "app.rendition.native": "Tulisan asal",
   "normalization.assimilation": "Asimilasi rentas tulisan",
-  "normalization.scope.assimilation": "Carian · Perbandingan"
+  "normalization.scope.assimilation": "Carian · Perbandingan",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Bopomofo",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Latin",
+  "normalization.cite.kanaNote": "ヱ daripada"
 }

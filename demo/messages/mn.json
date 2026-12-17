@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Тохируулсан хэв",
   "app.rendition.native": "Эх бичиг",
   "normalization.assimilation": "Бичиг хоорондын ижилсэл",
-  "normalization.scope.assimilation": "Хайлт · Харьцуулалт"
+  "normalization.scope.assimilation": "Хайлт · Харьцуулалт",
+  "normalization.script.kana": "Кана",
+  "normalization.script.bopomofo": "Бопомофо",
+  "normalization.script.hangul": "Хангул",
+  "normalization.script.latin": "Латин",
+  "normalization.cite.kanaNote": "ヱ эх:"
 }

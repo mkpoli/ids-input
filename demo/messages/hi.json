@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "अनुरूप शैली",
   "app.rendition.native": "मूल लिपि",
   "normalization.assimilation": "अंतर-लिपि समरूपण",
-  "normalization.scope.assimilation": "खोज · तुलना"
+  "normalization.scope.assimilation": "खोज · तुलना",
+  "normalization.script.kana": "काना",
+  "normalization.script.bopomofo": "बोपोमोफो",
+  "normalization.script.hangul": "हंगुल",
+  "normalization.script.latin": "लैटिन",
+  "normalization.cite.kanaNote": "ヱ स्रोत:"
 }
