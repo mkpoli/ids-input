@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-17",
   "faces": [
     {
       "key": "sans",
@@ -50,14 +50,14 @@
       "name": "Woodblock",
       "font": "Nôm Na Tống",
       "fallback": "None (native only)",
-      "version": "771909314e60-woodblock-compose-layout-v4-woodblock-f7",
-      "commit": "771909314e60",
+      "version": "bc98276861c0-woodblock-compose-layout-v4-woodblock-f7",
+      "commit": "bc98276861c0",
       "format": 7,
-      "chars": 25297,
-      "records": 54391,
-      "hostKeys": 17503,
-      "hostCuts": 45140,
-      "cutsPerChar": 1.78,
+      "chars": 99707,
+      "records": 128801,
+      "hostKeys": 17523,
+      "hostCuts": 45287,
+      "cutsPerChar": 0.45,
       "variants": 565,
       "kins": 29,
       "rooms": 29,
@@ -65,64 +65,73 @@
         24,
         21
       ],
-      "gzipMB": 48.8
+      "gzipMB": 72
     },
     {
       "key": "fangsong",
       "name": "Fangsong",
-      "font": "Zhuque Fangsong + Jigmo",
-      "fallback": "Jigmo",
-      "version": "9f797e2322d2-fangsong-compose-layout-v4-fangsong-f7",
-      "commit": "9f797e2322d2",
+      "font": "Zhuque Fangsong + Jujak Batang + Jigmo",
+      "fallback": "Jujak Batang + Jigmo",
+      "version": "bc98276861c0-fangsong-compose-layout-v4-fangsong-f7",
+      "commit": "bc98276861c0",
       "format": 7,
-      "chars": 95389,
-      "records": 205625,
-      "hostKeys": 8102,
-      "hostCuts": 16360,
+      "chars": 99707,
+      "records": 217349,
+      "hostKeys": 9328,
+      "hostCuts": 16530,
       "cutsPerChar": 0.17,
-      "variants": 0,
-      "kins": 0,
-      "rooms": 0,
-      "facingLeast": null,
-      "gzipMB": 223.3
+      "variants": 5,
+      "kins": 19,
+      "rooms": 19,
+      "facingLeast": [
+        16,
+        16
+      ],
+      "gzipMB": 269.4
     },
     {
       "key": "regular",
       "name": "Regular",
       "font": "TW-Kai + Ext-B/G",
       "fallback": "Ext-B/G",
-      "version": "c14ee5e08798-regular-compose-layout-v4-regular-f7",
-      "commit": "c14ee5e08798",
+      "version": "bc98276861c0-regular-compose-layout-v4-regular-f7",
+      "commit": "bc98276861c0",
       "format": 7,
-      "chars": 75804,
-      "records": 164436,
-      "hostKeys": 15934,
-      "hostCuts": 52351,
-      "cutsPerChar": 0.69,
+      "chars": 99707,
+      "records": 191051,
+      "hostKeys": 15997,
+      "hostCuts": 53190,
+      "cutsPerChar": 0.53,
       "variants": 0,
       "kins": 30,
-      "rooms": 0,
-      "facingLeast": null,
-      "gzipMB": 244.5
+      "rooms": 32,
+      "facingLeast": [
+        24,
+        20
+      ],
+      "gzipMB": 298.4
     },
     {
       "key": "pen-writing",
       "name": "Pen",
       "font": "Kureedo Full + GenZui Sans",
       "fallback": "GenZui Sans",
-      "version": "ce3eaafda8f9-kaisho-compose-layout-v4-kaisho-f7",
-      "commit": "ce3eaafda8f9",
+      "version": "bc98276861c0-pen-writing-compose-layout-v4-pen-writing-f7",
+      "commit": "bc98276861c0",
       "format": 7,
-      "chars": 30472,
-      "records": 76673,
-      "hostKeys": 15835,
-      "hostCuts": 60157,
-      "cutsPerChar": 1.97,
+      "chars": 99707,
+      "records": 147158,
+      "hostKeys": 17319,
+      "hostCuts": 60490,
+      "cutsPerChar": 0.61,
       "variants": 0,
-      "kins": 0,
-      "rooms": 0,
-      "facingLeast": null,
-      "gzipMB": 100.6
+      "kins": 30,
+      "rooms": 37,
+      "facingLeast": [
+        25,
+        24
+      ],
+      "gzipMB": 147.9
     }
   ],
   "cutTables": [
@@ -177,6 +186,19 @@
         "pen-writing": 2
       },
       "covered": 5
+    },
+    {
+      "file": "enclosure-seats.json",
+      "name": "enclosure-seats",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 2,
+        "fangsong": 2,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
     },
     {
       "file": "fei-forms.json",
@@ -440,11 +462,11 @@
     }
   ],
   "cutTotals": {
-    "sans": 21,
-    "serif": 19,
-    "woodblock": 22,
-    "fangsong": 22,
-    "regular": 23,
-    "pen-writing": 19
+    "sans": 22,
+    "serif": 20,
+    "woodblock": 23,
+    "fangsong": 23,
+    "regular": 24,
+    "pen-writing": 20
   }
 }
