@@ -3,7 +3,7 @@
   import { tint } from './tokens.js'
   import { watchFallback } from './fallback-font.js'
   import IdsInlineEdit from './IdsInlineEdit.svelte'
-  import { PART_DRAG, siblings, swappable, neighbor } from './part-drag.js'
+  import { PART_DRAG, siblings, swappable, promotable, within, neighbor } from './part-drag.js'
   // The tree of `editor`'s description as boxes laid out as the operators place their parts: a row, a
   // column, the second part inside a single host, or one over the other. Compound enclosure hosts
   // get separate panels so their descendants stay visible. A click chooses a part; a double click or
@@ -161,13 +161,18 @@
   }
   function endDrag() { dragging = null; overPath = null; overSwap = false }
 
+  /** Whether dropping `from` on its ancestor `to` can replace `to` with `from`. @param {Path} from @param {Path} to */
+  const canPromote = (from, to) => promotable(from, to) && partAt(editor.tree, from) !== null
+
   /** @param {DragEvent} event @param {Path} path */
   function dragover(event, path) {
     if (editor.disabled || !event.dataTransfer) return
     if (event.dataTransfer.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const swap = !siblings(dragging.path, path)
-      if (swap && !swappable(dragging.path, path)) return
+      if (within(path, dragging.path)) { event.stopPropagation(); overPath = null; overSwap = false; return }
+      const move = siblings(dragging.path, path)
+      const swap = !move && (swappable(dragging.path, path) || canPromote(dragging.path, path))
+      if (!move && !swap) return
       event.preventDefault(); event.stopPropagation()
       event.dataTransfer.dropEffect = 'move'
       overPath = key(path); overSwap = swap
@@ -183,11 +188,14 @@
     overPath = null; overSwap = false
     if (event.dataTransfer?.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const from = dragging.path, move = siblings(from, path), swap = !move && swappable(from, path)
+      if (within(path, dragging.path)) { event.stopPropagation(); dragging = null; return }
+      const from = dragging.path, move = siblings(from, path), swap = !move && swappable(from, path), promote = !move && !swap && canPromote(from, path)
       dragging = null
-      if (!move && !swap) return
+      if (!move && !swap && !promote) return
       event.preventDefault(); event.stopPropagation()
-      if (move) editor.reorder(from, path); else editor.swap(from, path)
+      if (move) editor.reorder(from, path)
+      else if (swap) editor.swap(from, path)
+      else editor.promote(from, path)
       return
     }
     const raw = event.dataTransfer?.getData('text/plain') ?? ''
@@ -219,6 +227,7 @@
     if (!held || held.tree !== editor.tree) return
     if (siblings(held.path, to)) editor.reorder(held.path, to)
     else if (swappable(held.path, to)) editor.swap(held.path, to)
+    else if (canPromote(held.path, to)) editor.promote(held.path, to)
   }
 
   // A finger drag: touch fires no dragstart, so the same move and switch are tracked by pointer.
@@ -263,7 +272,7 @@
     const written = under instanceof HTMLElement ? under.getAttribute('data-hover-path') : null
     if (written == null) { overPath = null; overSwap = false; return }
     const path = written === '' ? [] : written.split('.').map(Number)
-    const move = siblings(from, path), swap = !move && swappable(from, path)
+    const move = siblings(from, path), swap = !move && (swappable(from, path) || canPromote(from, path))
     if (!move && !swap) { overPath = null; overSwap = false; return }
     overPath = key(path); overSwap = swap
   }
@@ -279,6 +288,7 @@
       const to = landed === '' ? [] : landed.split('.').map(Number)
       if (siblings(from, to)) editor.reorder(from, to)
       else if (swappable(from, to)) editor.swap(from, to)
+      else if (canPromote(from, to)) editor.promote(from, to)
     }
     setTimeout(() => { swallowed = false }, 400)
   }
