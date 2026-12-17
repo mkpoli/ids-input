@@ -1208,6 +1208,7 @@
   "normalization.script.kana": "Кана",
   "normalization.script.bopomofo": "Бопомофо",
   "normalization.script.hangul": "Хангул",
+  "normalization.script.suzhou": "Сүжоу тоо",
   "normalization.script.latin": "Латин",
   "normalization.cite.kanaNote": "ヱ эх:"
 }

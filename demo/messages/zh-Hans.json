@@ -1205,6 +1205,7 @@
   "normalization.script.kana": "假名",
   "normalization.script.bopomofo": "注音符号",
   "normalization.script.hangul": "谚文",
+  "normalization.script.suzhou": "苏州码子",
   "normalization.script.latin": "拉丁字母",
   "normalization.cite.kanaNote": "ヱ参照"
 }

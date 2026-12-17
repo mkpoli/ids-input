@@ -1205,6 +1205,7 @@
   "normalization.script.kana": "가나",
   "normalization.script.bopomofo": "주음부호",
   "normalization.script.hangul": "한글",
+  "normalization.script.suzhou": "쑤저우 숫자",
   "normalization.script.latin": "라틴 문자",
   "normalization.cite.kanaNote": "ヱ 출처:"
 }

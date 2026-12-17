@@ -1208,6 +1208,7 @@
   "normalization.script.kana": "คานะ",
   "normalization.script.bopomofo": "จู้อิน",
   "normalization.script.hangul": "ฮันกึล",
+  "normalization.script.suzhou": "ตัวเลขซูโจว",
   "normalization.script.latin": "ละติน",
   "normalization.cite.kanaNote": "ヱ จาก"
 }

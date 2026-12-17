@@ -1205,6 +1205,7 @@
   "normalization.script.kana": "仮名",
   "normalization.script.bopomofo": "注音符号",
   "normalization.script.hangul": "ハングル",
+  "normalization.script.suzhou": "蘇州号碼",
   "normalization.script.latin": "ラテン文字",
   "normalization.cite.kanaNote": "ヱは"
 }
