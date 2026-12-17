@@ -152,7 +152,9 @@ export function parseQuery(text, { literal = false } = {}) {
     const matching = shape.replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     // Loose marks annotate a description; they are not parts of the shape to find.
     const source = isSequence(matching) ? splitDescription(matching).base : matching
-    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1]))
+    // A voicing mark after the last kana is among the loose marks, and still keeps that kana literal.
+    const after = matching.startsWith(source) ? matching.slice(source.length) : ''
+    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1] ?? after))
     if (isSequence(shape)) {
       const cursor = { at: 0 }
       /** @returns {Pattern} */
