@@ -3,7 +3,7 @@
 import { drawingSvg } from '../../src/core/index.js'
 import { scopesSvg } from '../../src/document/index.js'
 import { load, save } from './storage.js'
-import { DEFAULT_CODE_POINT, DEFAULT_FONT_NAME, buildTtf, contoursFromSvg, formatCodePoint, parseCodePoint } from './ttf.js'
+import { DEFAULT_CODE_POINT, DEFAULT_FONT_NAME, buildTtf, contoursFromSvg, formatCodePoint, parseCodePoint, ttfUnsupportedReason } from './ttf.js'
 
 /** @typedef {{ format: 'svg' | 'png' | 'ttf', size: number, background: 'none' | 'white' | 'black' | 'custom', custom: string, ink: 'auto' | 'custom', inkColour: string, padding: number, placeholders: boolean, codePoint: string, fontName: string }} ExportSettings */
 
@@ -85,7 +85,11 @@ export const scopedPngOf = (scopes, s, slots = [], emoji = [], cut = '', cutLeaf
 export function ttfOf(drawing, s) {
   const codePoint = parseCodePoint(s.codePoint) ?? DEFAULT_CODE_POINT
   const svg = drawingSvg(drawing, { background: null, ink: '#000000', padding: 0, size: 1000, placeholders: false })
-  return new Blob([buildTtf({ contours: contoursFromSvg(svg), codePoint, familyName: s.fontName })], { type: 'font/ttf' })
+  const unsupported = ttfUnsupportedReason(svg)
+  if (unsupported) throw new Error(`TTF export does not support ${unsupported} outlines`)
+  const contours = contoursFromSvg(svg)
+  if (!contours.length) throw new Error('TTF export has no outline contours')
+  return new Blob([buildTtf({ contours, codePoint, familyName: s.fontName })], { type: 'font/ttf' })
 }
 
 /**
@@ -101,5 +105,9 @@ export function ttfOf(drawing, s) {
 export function scopedTtfOf(scopes, s, slots = [], emoji = [], cut = '', cutLeaf = null) {
   const codePoint = parseCodePoint(s.codePoint) ?? DEFAULT_CODE_POINT
   const svg = scopesSvg(scopes, { background: null, ink: '#000000', padding: 0, size: 1000, slots: [], emoji, cut, cutLeaf })
-  return new Blob([buildTtf({ contours: contoursFromSvg(svg), codePoint, familyName: s.fontName })], { type: 'font/ttf' })
+  const unsupported = ttfUnsupportedReason(svg)
+  if (unsupported) throw new Error(`TTF export does not support ${unsupported} outlines`)
+  const contours = contoursFromSvg(svg)
+  if (!contours.length) throw new Error('TTF export has no outline contours')
+  return new Blob([buildTtf({ contours, codePoint, familyName: s.fontName })], { type: 'font/ttf' })
 }

@@ -20,7 +20,8 @@
   $effect(() => { const settings = $state.snapshot(s); if (touched) keepSettings(settings) })
   const ready = $derived(Boolean(scopes ?? drawing))
   const parsedCp = $derived(parseCodePoint(s.codePoint))
-  const canExport = $derived(ready && (!incomplete || partial) && (s.format !== 'ttf' || parsedCp !== null))
+  const canExport = $derived(ready && (!incomplete || partial))
+  const canSaveSelected = $derived(canExport && (s.format !== 'ttf' || parsedCp !== null))
   const thumb = $derived(scopes ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(scopedSvgOf(scopes, s, 96, slots, emoji ?? [], cut ?? '', cutLeaf))}` : drawing ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgOf(drawing, s, 96))}` : '')
   const uid = $props.id()
 
@@ -33,9 +34,10 @@
 
   /** @param {'svg' | 'png' | 'ttf'} [format] */
   export async function save(format) {
-    if (!canExport) return
+    const requested = format ?? s.format
+    if (!canExport || (requested === 'ttf' && parsedCp === null)) return
     // The click's drawing, name and settings: the export runs on after the page has moved on.
-    const drawn = drawing, drawnScopes = scopes, drawnEmoji = emoji, drawnCut = cut, drawnCutLeaf = cutLeaf, name = sequence, settings = { ...$state.snapshot(s), format: format ?? s.format }
+    const drawn = drawing, drawnScopes = scopes, drawnEmoji = emoji, drawnCut = cut, drawnCutLeaf = cutLeaf, name = sequence, settings = { ...$state.snapshot(s), format: requested }
     try {
       if (settings.format === 'svg') download(new Blob([embedSvgDocument(drawnScopes ? scopedSvgOf(drawnScopes, settings, settings.size, slots, drawnEmoji ?? [], drawnCut ?? '', drawnCutLeaf) : svgOf(/** @type {NonNullable<typeof drawn>} */ (drawn), settings), document)], { type: 'image/svg+xml' }), fileName(name, 'svg'))
       else if (settings.format === 'ttf') download(drawnScopes ? scopedTtfOf(drawnScopes, settings, slots, drawnEmoji ?? [], drawnCut ?? '', drawnCutLeaf) : ttfOf(/** @type {NonNullable<typeof drawn>} */ (drawn), settings), fileName(name, 'ttf'))
@@ -128,8 +130,8 @@
   {/if}
   <div class="actions">
     <span class="thumb" class:none={!backgroundOf(s)} aria-hidden="true">{#if thumb}<img src={thumb} alt="" />{/if}</span>
-    <button type="button" class="ui-button" data-size="lg" data-variant="primary" disabled={!canExport}
-      title={canExport ? undefined : ready ? t('app.export.incomplete') : t('app.export.nothing')} onclick={() => save()}><Icon name="download" size={16} />{t('app.export.save', { format: s.format.toUpperCase() })}</button>
+    <button type="button" class="ui-button" data-size="lg" data-variant="primary" disabled={!canSaveSelected}
+      title={canSaveSelected ? undefined : ready ? t('app.export.incomplete') : t('app.export.nothing')} onclick={() => save()}><Icon name="download" size={16} />{t('app.export.save', { format: s.format.toUpperCase() })}</button>
     {#if s.format !== 'ttf'}<button type="button" class="ui-button" data-size="lg" disabled={!canExport} onclick={copy}><Icon name="copy" size={16} />{t('app.export.copy', { format: s.format.toUpperCase() })}</button>{/if}
   </div>
 </section>

@@ -270,7 +270,21 @@ export function contoursFromPath(d, { scale = 1, dx = 0, dy = 0, ascent = 880 } 
 }
 
 /**
+ * Check whether an SVG contains constructs that cannot be faithfully represented as a plain
+ * monochrome TrueType outline (`<mask>`, `<clipPath>`, or `<text>` such as emoji).
+ * @param {string} svg
+ * @returns {'mask' | 'clip' | 'text' | null}
+ */
+export function ttfUnsupportedReason(svg) {
+  if (/<mask\b/i.test(svg)) return 'mask'
+  if (/<clipPath\b/i.test(svg)) return 'clip'
+  if (/<text\b/i.test(svg)) return 'text'
+  return null
+}
+
+/**
  * Extract all filled `<path d="...">` outlines from an exported SVG string into TrueType contours.
+ * Strips `<defs>`, `<mask>`, and `<clipPath>` blocks so mask/clip geometry is never treated as ink.
  * Scales from the SVG `viewBox` into a 1000-unit em square (`ascent = 880`, `descent = -120`).
  * @param {string} svg
  * @param {{ upem?: number, ascent?: number }} [opts]
@@ -289,13 +303,18 @@ export function contoursFromSvg(svg, { upem = 1000, ascent = 880 } = {}) {
       scale = upem / Math.max(nums[2], nums[3])
     }
   }
+  const stripped = svg
+    .replace(/<defs\b[\s\S]*?<\/defs>/gi, '')
+    .replace(/<mask\b[\s\S]*?<\/mask>/gi, '')
+    .replace(/<clipPath\b[\s\S]*?<\/clipPath>/gi, '')
   /** @type {TtfContour[]} */
   const contours = []
   const pathRe = /<path\b([^>]*)\/?>/g
   let match
-  while ((match = pathRe.exec(svg)) !== null) {
+  while ((match = pathRe.exec(stripped)) !== null) {
     const attrs = match[1]
     if (/\bfill="none"/i.test(attrs)) continue
+    if (/\b(?:fill-)?opacity="0(?:\.0+)?"/i.test(attrs)) continue
     const dMatch = /\bd="([^"]+)"/.exec(attrs)
     if (!dMatch) continue
     contours.push(...contoursFromPath(dMatch[1], { scale, dx, dy, ascent }))
@@ -375,6 +394,9 @@ function encodeGlyph(contours) {
   }
   const nContours = contours.length
   const nPoints = flat.length
+  if (nContours > 32767 || nPoints > 65535) {
+    throw new RangeError(`Glyph exceeds TrueType simple-glyph limits (${nContours} contours, ${nPoints} points)`)
+  }
   const rawLen = 10 + nContours * 2 + 2 + nPoints + nPoints * 2 + nPoints * 2
   const w = new Writer(rawLen)
   w.i16(nContours)
@@ -417,9 +439,9 @@ function buildCmap(codePoint) {
   // startCode
   if (inBmp) f4.u16(codePoint)
   f4.u16(0xffff)
-  // idDelta
-  if (inBmp) f4.i16((1 - codePoint) & 0xffff)
-  f4.i16(1)
+  // idDelta (unsigned 16-bit modulo 65536 arithmetic per OpenType spec)
+  if (inBmp) f4.u16((1 - codePoint) & 0xffff)
+  f4.u16(1)
   // idRangeOffset
   if (inBmp) f4.u16(0)
   f4.u16(0)
@@ -469,18 +491,40 @@ function macRoman(s) {
   return out
 }
 
-/** @param {string} familyName */
-function buildName(familyName) {
+/** @param {string} s */
+function fnv1aHex(s) {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
+}
+
+/**
+ * @param {string} familyName
+ * @param {number} codePoint
+ * @param {string} [copyright]
+ * @param {string} [license]
+ */
+function buildName(familyName, codePoint, copyright, license) {
   const family = (familyName || DEFAULT_FONT_NAME).trim() || DEFAULT_FONT_NAME
-  const psName = family.replace(/[^A-Za-z0-9-]/g, '').slice(0, 48) || 'IDSWorkshop'
+  const asciiStem = family.replace(/[^A-Za-z0-9-]/g, '').slice(0, 32) || 'IDSWorkshop'
+  const tag = `${codePoint.toString(16).toUpperCase()}-${fnv1aHex(`${family}\0${codePoint}`)}`
+  const psName = `${asciiStem}-${tag}`
+  const copyText = copyright || 'Composed with IDS Workshop (https://ids.mkpo.li). Derived from bundled open-source CJK fonts.'
+  const licText = license || 'Source font licences apply (including SIL OFL 1.1 and CC BY-SA 3.0 for KanjiVG-assisted cuts). See https://ids.mkpo.li/sources.'
   /** @type {[number, string][]} */
   const entries = [
+    [0, copyText],
     [1, family],
     [2, 'Regular'],
     [3, `${psName}-1.0`],
     [4, `${family} Regular`],
     [5, 'Version 1.0'],
     [6, `${psName}-Regular`],
+    [13, licText],
+    [14, 'https://ids.mkpo.li/sources'],
   ]
   /** @type {{ platform: number, encoding: number, lang: number, id: number, data: Uint8Array }[]} */
   const records = []
@@ -514,13 +558,15 @@ function buildName(familyName) {
 /**
  * Build a minimal, spec-compliant TrueType (`.ttf`) font binary containing `.notdef` (gid 0)
  * and one composed glyph (gid 1) mapped to `codePoint`.
- * @param {{ contours: TtfContour[], codePoint?: number, familyName?: string, upem?: number, ascent?: number, descent?: number }} options
+ * @param {{ contours: TtfContour[], codePoint?: number, familyName?: string, copyright?: string, license?: string, upem?: number, ascent?: number, descent?: number }} options
  * @returns {Uint8Array}
  */
 export function buildTtf({
   contours,
   codePoint = DEFAULT_CODE_POINT,
   familyName = DEFAULT_FONT_NAME,
+  copyright,
+  license,
   upem = 1000,
   ascent = 880,
   descent = -120,
@@ -605,7 +651,10 @@ export function buildTtf({
   maxp.u16(2) // numGlyphs
   maxp.u16(Math.max(notdef.nPoints, glyph.nPoints))
   maxp.u16(Math.max(notdef.nContours, glyph.nContours))
-  for (let i = 0; i < 11; i++) maxp.u16(0)
+  maxp.u16(0) // maxCompositePoints
+  maxp.u16(0) // maxCompositeContours
+  maxp.u16(1) // maxZones (1 for unhinted TrueType)
+  for (let i = 0; i < 8; i++) maxp.u16(0)
 
   // OS/2 (96 bytes, v4)
   const os2 = new Writer(96)
@@ -643,7 +692,7 @@ export function buildTtf({
   for (let i = 0; i < 7; i++) post.u32(0)
 
   const cmap = buildCmap(codePoint)
-  const name = buildName(familyName)
+  const name = buildName(familyName, codePoint, copyright, license)
 
   /** @type {[string, Uint8Array][]} */
   const tables = [
