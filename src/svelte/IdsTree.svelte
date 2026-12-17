@@ -146,10 +146,11 @@
 
   // Dropping a part on a box: beside a sibling it moves there, on any other part the two switch places.
   // Both stay plain values, so a dragover that lands on the same box costs no render.
+  /** @typedef {'reorder' | 'swap' | 'promote' | 'copy'} DropKind */
   let overPath = $state(/** @type {string | null} */ (null))
-  let overSwap = $state(false)
+  let overAction = $state(/** @type {DropKind | null} */ (null))
   /** @param {Path} path */
-  const overKind = path => overPath !== key(path) ? null : overSwap ? 'swap' : 'move'
+  const overKind = path => overPath === key(path) ? overAction : null
   /** @type {{ path: Path, tree: Part } | null} */ let dragging = $state.raw(null)
   /** @param {DragEvent} event @param {Path} path */
   function startDrag(event, path) {
@@ -159,7 +160,7 @@
     event.dataTransfer.setData(PART_DRAG, '1')
     event.stopPropagation()
   }
-  function endDrag() { dragging = null; overPath = null; overSwap = false }
+  function endDrag() { dragging = null; overPath = null; overAction = null }
 
   /** @param {Path} from @param {Path} to @param {'reorder' | 'swap' | 'promote'} action */
   function performDrop(from, to, action) {
@@ -173,22 +174,22 @@
     if (editor.disabled || !event.dataTransfer) return
     if (event.dataTransfer.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      if (within(path, dragging.path)) { event.stopPropagation(); overPath = null; overSwap = false; return }
+      if (within(path, dragging.path)) { event.stopPropagation(); overPath = null; overAction = null; return }
       const action = dropAction(editor.tree, dragging.path, path)
       if (!action) return
       event.preventDefault(); event.stopPropagation()
       event.dataTransfer.dropEffect = 'move'
-      overPath = key(path); overSwap = action !== 'reorder'
+      overPath = key(path); overAction = action
       return
     }
     if (!event.dataTransfer.types.includes('text/plain')) return
     event.preventDefault(); event.stopPropagation()
     event.dataTransfer.dropEffect = 'copy'
-    overPath = key(path); overSwap = false
+    overPath = key(path); overAction = 'copy'
   }
   /** @param {DragEvent} event @param {Path} path */
   function drop(event, path) {
-    overPath = null; overSwap = false
+    overPath = null; overAction = null
     if (event.dataTransfer?.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
       if (within(path, dragging.path)) { event.stopPropagation(); dragging = null; return }
@@ -272,11 +273,11 @@
     if (!from) return
     const under = document.elementFromPoint(x, y)?.closest('[data-hover-path]')
     const written = under instanceof HTMLElement ? under.getAttribute('data-hover-path') : null
-    if (written == null) { overPath = null; overSwap = false; return }
+    if (written == null) { overPath = null; overAction = null; return }
     const path = written === '' ? [] : written.split('.').map(Number)
     const action = dropAction(editor.tree, from, path)
-    if (!action) { overPath = null; overSwap = false; return }
-    overPath = key(path); overSwap = action !== 'reorder'
+    if (!action) { overPath = null; overAction = null; return }
+    overPath = key(path); overAction = action
   }
 
   /** @param {PointerEvent} event */
@@ -285,7 +286,7 @@
     const from = touch.path, moved = touch.moved, landed = overPath, sameTree = dragging?.tree === editor.tree
     touch = null
     if (!moved) return
-    dragging = null; overPath = null; overSwap = false; ghost = null
+    dragging = null; overPath = null; overAction = null; ghost = null
     if (sameTree && landed != null) {
       const to = landed === '' ? [] : landed.split('.').map(Number)
       const action = dropAction(editor.tree, from, to)
@@ -297,7 +298,7 @@
   function touchCancel() {
     if (!touch) return
     touch = null
-    dragging = null; overPath = null; overSwap = false; ghost = null
+    dragging = null; overPath = null; overAction = null; ghost = null
     setTimeout(() => { swallowed = false }, 400)
   }
 
@@ -404,7 +405,7 @@
       {@const open = menu?.forms === true && samePath(menu.path, path)}
       <button type="button" class="ids-forms-toggle" class:varied={varied(part) || isNode(part)} disabled={editor.disabled} aria-haspopup="menu" aria-expanded={open}
         aria-label={t('ids.variants.label', { part: rateFormsOfPart(part)[0]?.host ?? variationBase(part) ?? formSpelling(part) })} title={t('ids.variants.label', { part: rateFormsOfPart(part)[0]?.host ?? variationBase(part) ?? formSpelling(part) })}
-        data-hover-path={key(path)} ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}
+        data-hover-path={key(path)} ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}
         onkeydown={event => { if (event.key === 'Backspace' || event.key === 'Delete') event.stopPropagation() }}
         onpointerdown={event => { if (open) event.stopPropagation() }} onclick={event => { if (open) closeMenu(); else openForms(path, event.currentTarget) }}>
         <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -420,13 +421,13 @@
     <div class="ids-node {nodeLayout(part)}" style:--tint={tint(path, true)} draggable={!editor.disabled && path.length > 0 && !(editing && samePath(editing.path, path))}
       ondragstart={event => startDrag(event, path)} ondragend={endDrag}
       title={path.length ? `${editor.name(part.op)} · ${t('ids.dragSibling')}` : undefined}
-      class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} class:over={overKind(path) === 'move'} class:swap={overKind(path) === 'swap'} data-op={part.op} data-hover-path={key(path)} class:disabled={editor.disabled} onclick={event => frameClick(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>
+      class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} data-drop={overKind(path) ?? undefined} data-op={part.op} data-hover-path={key(path)} class:disabled={editor.disabled} onclick={event => frameClick(event, path)}
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>
       <div class="ids-head">
         <button type="button" class="ids-op" draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} data-path={key(path)} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} aria-pressed={selected} aria-keyshortcuts="Space" disabled={editor.disabled}
           aria-label={t('ids.node', { name: editor.name(part.op), sequence: write(part) })} title={`${part.op} ${editor.name(part.op)}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
           onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-          ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}><OperatorIcon op={part.op} size={16} /></button>
+          ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}><OperatorIcon op={part.op} size={16} /></button>
         {#if editing && samePath(editing.path, path)}
           {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} onclose={() => editing = null} />{/key}
         {:else}
@@ -448,17 +449,17 @@
     {#if editing && samePath(editing.path, path)}
       {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} variant="leaf" onclose={() => editing = null} />{/key}
     {:else}
-    <button type="button" class="ids-part" data-character={part ?? undefined} data-vs={vs?.tag} draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} style:--tint={tint(path)} class:empty={part === null} class:vs={Boolean(vs)} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} class:over={overKind(path) === 'move'} class:swap={overKind(path) === 'swap'} aria-pressed={selected} aria-keyshortcuts="Space"
+    <button type="button" class="ids-part" data-character={part ?? undefined} data-vs={vs?.tag} draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} style:--tint={tint(path)} class:empty={part === null} class:vs={Boolean(vs)} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} data-drop={overKind(path) ?? undefined} aria-pressed={selected} aria-keyshortcuts="Space"
       data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
       aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
     {@render formsToggle(part, path)}
     {/if}
   {/if}
 {/snippet}
 
-<div class="ids-tree" role="group" aria-label={t('ids.structure')} bind:this={rootEl}
+<div class="ids-tree" class:dragging={dragging !== null} role="group" aria-label={t('ids.structure')} bind:this={rootEl}
   onpointermove={event => {
     if (touch) { touchMove(event); return }
     const target = /** @type {HTMLElement} */ (event.target).closest('[data-hover-path]')
@@ -546,21 +547,25 @@
      one pixel, shrinking together with the available width and height. */
   .ids-node{position:relative;display:flex;flex-direction:column;height:100%;min-width:0;min-height:0;box-sizing:border-box;font-size:min(1px,1cqw,.6cqh);padding:24em 6em 6em;border:1.5em dashed var(--_line-strong);border-radius:10em;cursor:pointer;
     transition:border-color .12s,background-color .12s}
-  .ids-node.carried,.ids-part.carried{outline:2px dashed var(--_accent);outline-offset:2px}
+  .ids-node.carried,.ids-part.carried{outline:2px dashed var(--_accent);outline-offset:2px;box-shadow:0 4px 14px color-mix(in oklab,var(--_accent) 22%,transparent);transform:translateY(-1px)}
   .ids-node[draggable="true"]{cursor:grab}
   .ids-node[draggable="true"]:active{cursor:grabbing}
   .ids-node.disabled{cursor:default}
   /* A finger on a draggable box drags it rather than scrolling the tree; the root frame and gaps still scroll. */
   .ids-tree [data-hover-path]:not([data-hover-path=""]){touch-action:none}
   .ids-touch-ghost{position:fixed;z-index:60;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;
-    padding:4px 10px;border:1px solid var(--_accent);border-radius:10px;background:var(--_surface);color:var(--_ink);
-    font-family:var(--_font);font-size:20px;line-height:1.3;box-shadow:0 8px 20px rgb(0 0 0 / .2);transform:translate(-50%,-50%)}
+    padding:4px 12px;border:1.5px solid var(--_accent);border-radius:10px;background:color-mix(in oklab,var(--_surface) 92%,transparent);backdrop-filter:blur(8px);color:var(--_ink);
+    font-family:var(--_font);font-size:20px;line-height:1.3;box-shadow:0 10px 24px rgb(0 0 0 / .22);transform:translate(-50%,-50%)}
   :is(.ids-op,.ids-part)[draggable="true"]{cursor:grab}
   :is(.ids-op,.ids-part)[draggable="true"]:active{cursor:grabbing}
+  .ids-node,.ids-part{transition:transform .14s ease,opacity .14s ease,border-color .14s ease,background-color .14s ease,box-shadow .14s ease}
   .ids-node.chosen{border-style:solid;border-color:var(--_accent);background:var(--_accent-light)}
-  .ids-node.over{border-style:solid;border-color:var(--_accent)}
-  .ids-node.swap{border-style:solid;border-color:var(--_accent);background:var(--_accent-light)}
-  .ids-node.dragged,.ids-op.dragged,.ids-part.dragged{opacity:.45}
+  .ids-node[data-drop="reorder"]{border-style:solid;border-color:var(--_accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 24%,transparent)}
+  .ids-node[data-drop="swap"]{border-style:solid;border-color:var(--_accent);background:var(--_accent-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 28%,transparent)}
+  .ids-node[data-drop="copy"]{border-style:dashed;border-color:var(--_accent);background:color-mix(in oklab,var(--_accent-light) 65%,var(--_surface))}
+  .ids-node[data-drop="promote"]{--_promote:light-dark(#0f766e,#5eead4);--_promote-light:light-dark(#e6f7f5,#153634);border-style:solid;border-color:var(--_promote);background:var(--_promote-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_promote) 30%,transparent)}
+  .ids-node[data-drop="promote"] .ids-part.empty{opacity:.25}
+  .ids-node.dragged,.ids-op.dragged,.ids-part.dragged{opacity:.35;border-style:dashed !important;transform:scale(.96)}
   .ids-head{position:absolute;top:3em;left:4em;right:4em;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
   .ids-head button{pointer-events:auto;flex-shrink:0}
   .ids-subsequence{pointer-events:auto;flex:1;min-width:0;margin:0 .545em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11em/1.4 var(--_font);color:var(--_muted)}
@@ -617,8 +622,17 @@
   .ids-tree-root > .ids-part{font-size:min(140px,max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)))}
   .ids-tree-root > .ids-part.empty{font-size:min(48px,max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)))}
   .ids-part.chosen{border:min(2px,2cqw,2cqh) solid var(--_accent);background:var(--_accent-light)}
-  .ids-part.over{border:min(2px,2cqw,2cqh) solid var(--_accent);border-style:solid}
-  .ids-part.swap{border:min(2px,2cqw,2cqh) solid var(--_accent);border-style:solid;background:var(--_accent-light)}
+  .ids-part[data-drop="reorder"]{border:min(2px,2cqw,2cqh) solid var(--_accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 24%,transparent)}
+  .ids-part[data-drop="swap"]{border:min(2px,2cqw,2cqh) solid var(--_accent);background:var(--_accent-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 28%,transparent)}
+  .ids-part[data-drop="copy"]{border:min(2px,2cqw,2cqh) dashed var(--_accent);background:color-mix(in oklab,var(--_accent-light) 65%,var(--_surface))}
+  :is(.ids-node,.ids-part)[data-drop]::after{position:absolute;top:4px;right:4px;z-index:4;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;
+    background:var(--_accent);color:var(--_surface);font:600 11px/1 var(--ids-ui-font,system-ui,sans-serif);pointer-events:none;box-shadow:0 1px 4px rgb(0 0 0 / .22)}
+  :is(.ids-node,.ids-part)[data-drop="reorder"]::after{content:"↔"}
+  .column > .ids-parts > .ids-cell > :is(.ids-node,.ids-part)[data-drop="reorder"]::after,
+  .stack > .ids-parts > .ids-cell > :is(.ids-node,.ids-part)[data-drop="reorder"]::after{content:"↕"}
+  :is(.ids-node,.ids-part)[data-drop="swap"]::after{content:"⇄"}
+  .ids-node[data-drop="promote"]::after{content:"↑";background:var(--_promote)}
+  :is(.ids-node,.ids-part)[data-drop="copy"]::after{content:"+"}
 
   .ids-form{display:inline-flex;align-items:center}
   /* The variation sequences of a component, opened from its corner. */
@@ -641,7 +655,8 @@
   @container (max-height:12px) or (max-width:12px){
     .ids-node{border-width:0;padding:0}
     .ids-head{inset:0;overflow:hidden;clip-path:inset(50%)}
-    .ids-part,.ids-part.chosen,.ids-part.over,.ids-part.swap{border-width:0;padding:0}
+    .ids-part,.ids-part.chosen,.ids-part[data-drop]{border-width:0;padding:0}
+    :is(.ids-node,.ids-part)[data-drop]::after{display:none}
   }
 
   .ids-menu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
@@ -662,6 +677,6 @@
   .ids-menu-item kbd,.ids-menu-seq{font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--_muted)}
   .ids-menu-seq{font-family:var(--_font);font-size:14px}
   .ids-node:where(.tinted),.ids-part:where(.tinted){background:color-mix(in oklab,var(--tint) 10%,var(--_surface));color:color-mix(in oklab,var(--_ink) 80%,var(--tint))}
-  .ids-node.hovered,.ids-part.hovered{box-shadow:inset 0 0 0 2px var(--_accent)}
+  .ids-tree:not(.dragging) :is(.ids-node.hovered,.ids-part.hovered){box-shadow:inset 0 0 0 2px var(--_accent)}
   .ids-node.hovered.tinted,.ids-part.hovered.tinted,.enclosure > .ids-parts > .ids-cell[data-index="1"] > .ids-part.hovered.tinted{background:color-mix(in oklab,var(--tint) 28%,var(--_surface))}
 </style>
