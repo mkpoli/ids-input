@@ -2238,8 +2238,8 @@
   .large-rcc:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .component-counts{display:inline-flex;align-items:center;gap:4px;color:var(--ui-color-ink-muted);font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
   .component-counts .strokes-sep{opacity:.55}
-  .preview :global(.ids-preview-meta){align-self:stretch;justify-content:flex-start}
-  /* The row keeps its place while the layout is adjusted, so the buttons under it stay where they were. */
+  .preview :global(.ids-preview-meta){order:-1;align-self:stretch;justify-content:flex-start}
+  /* The row keeps its place while the layout is adjusted, so the drawing under it stays where it was. */
   .preview :global(.ids-preview[data-adjusting] .ids-preview-meta){display:flex;visibility:hidden}
   .preview :global(.ids-preview-large){border-radius:var(--ui-radius-xl);background:var(--ui-color-surface-sunken)}
   .adjust{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:8px}
