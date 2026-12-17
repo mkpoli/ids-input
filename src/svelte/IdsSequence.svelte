@@ -12,6 +12,7 @@
   import { bundledIvsForm } from '../core/forms.js'
   import { variationOf, variationSelector } from '../core/variation.js'
   import IdsAlternatives, { hasAlternatives } from './IdsAlternatives.svelte'
+  import { createUnifiable } from './unifiable.svelte.js'
   /** @type {HTMLDivElement | null} */ let textRun = $state(null)
   /** @type {{left:number, right:number, inkLeft:number}[]} */ let bounds = $state([])
   // The width of the slots drawn after the text, so the field can scroll far enough to show them.
@@ -69,8 +70,8 @@
   let metrics = $state('')
   // The sequence field of `editor`: the description as text, read as it is typed, ASCII operator
   // names (LR, ud) becoming operators. Enter calls `onenter`; a problem marks the field invalid.
-  /** @type {{ editor: import('./editor.svelte.js').Editor, label?: boolean, placeholder?: string, onenter?: () => void }} */
-  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', onenter } = $props()
+  /** @type {{ editor: import('./editor.svelte.js').Editor, label?: boolean, placeholder?: string, variations?: boolean, variationsHref?: ((entry: string) => string) | null, onenter?: () => void }} */
+  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', variations = false, variationsHref = null, onenter } = $props()
   const spans = $derived(tokens(editor.draft))
   const hasVariation = $derived(spans.some(token => variationSelector(token.text) !== null))
   const vsHeight = $derived(hasVariation ? 14 : 0)
@@ -164,7 +165,8 @@
   // The description chosen by selecting its text, and the one whose panel the reader closed.
   let selection = $state(''), dismissed = $state('')
   /** @type {HTMLDivElement | null} */ let panel = $state(null)
-  const panelOpen = $derived(Boolean(selection) && selection !== dismissed && editor.chosenInField && isNode(editor.picked) && hasAlternatives(editor))
+  const unifiable = createUnifiable(() => editor, () => variations)
+  const panelOpen = $derived(Boolean(selection) && selection !== dismissed && editor.chosenInField && isNode(editor.picked) && hasAlternatives(editor, unifiable.entries.length))
   let panelTop = $state(0), panelLeft = $state(0)
   $effect(() => { if (editor.chosenInField) editor.alternatives.load() })
   function placePanel() {
@@ -334,7 +336,7 @@
       <span class="ids-selection-title">{t('ids.swaps.label', { part: editor.sequenceAt(editor.chosen ?? []) })}</span>
       <button type="button" class="ids-selection-close" aria-label={t('ids.swaps.close')} title={t('ids.swaps.close')} onclick={dismiss}>×</button>
     </div>
-    <IdsAlternatives {editor} onchoose={() => field?.focus()} onspent={() => panel?.querySelector('button')?.focus()} />
+    <IdsAlternatives {editor} {variations} {variationsHref} onchoose={() => field?.focus()} onspent={() => panel?.querySelector('button')?.focus()} />
   </div>
 {/if}
 

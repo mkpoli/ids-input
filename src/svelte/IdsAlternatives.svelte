@@ -17,12 +17,30 @@
     return isNode(parent) && ['⿱', '⿳'].includes(parent.op) ? '⺿' : null
   }
 
+  /** Variation families for the chosen part, plus any non-occurrence families of characters it merges to.
+   * @param {import('./editor.svelte.js').Editor} editor */
+  function familiesFor(editor) {
+    const place = editor.chosen ? placeAt(editor.tree, editor.chosen) : null
+    const direct = variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies, { place })
+    if (!isNode(editor.picked) || !editor.merges.length) return direct
+    const seen = new Set(direct.map(family => family.id))
+    const merged = [...direct]
+    for (const char of editor.merges) {
+      for (const family of variationFamiliesOfPart(char, editor.adapter.variationFamilies, { place })) {
+        if (family.occurrence || seen.has(family.id)) continue
+        seen.add(family.id)
+        merged.push(family)
+      }
+    }
+    return merged
+  }
+
   /** What can stand in place of the editor's chosen part, in groups by how it was found.
    * @param {import('./editor.svelte.js').Editor} editor */
   export function alternativeGroups(editor) {
     const picked = editor.picked, found = editor.alternatives.found
     const part = typeof picked === 'string' ? picked : ''
-    const swaps = part ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
+    const swaps = part || isNode(picked) ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
     const extra = found.filter(({ text }) => !splits.includes(text) && !merges.includes(text) && !swaps.some(swap => swap.char === text))
     return {
       swaps, splits, merges,
@@ -37,8 +55,7 @@
    * @param {import('./editor.svelte.js').Editor} editor @param {number} [unifiable] how many UCV entries offer a form */
   export function hasAlternatives(editor, unifiable = 0) {
     const groups = alternativeGroups(editor), search = editor.alternatives
-    const place = editor.chosen ? placeAt(editor.tree, editor.chosen) : null
-    return variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies, { place }).length > 0 || Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
+    return familiesFor(editor).length > 0 || Boolean(grassForm(editor)) || unifiable > 0 || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
       || search.truncated || search.failed
   }
 </script>
@@ -60,10 +77,10 @@
   const groups = $derived(alternativeGroups(editor))
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
-  const place = $derived(editor.chosen ? placeAt(editor.tree, editor.chosen) : null)
-  const families = $derived(variationFamiliesOfPart(picked, editor.adapter.variationFamilies, { place }))
+  const families = $derived(familiesFor(editor))
   const grass = $derived(grassForm(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
+  const subject = $derived(part || written)
   const unifiable = createUnifiable(() => editor, () => variations)
   $effect(() => { search.load() })
 
@@ -100,13 +117,13 @@
       <span class="ids-option-label" id={`${uid}-replace`}>{t('ids.alternatives.replace')}</span>
       <div class="ids-option-items">
         {#each groups.swaps as item (item.char)}
-          <button type="button" class="ids-swap" disabled={editor.disabled} title={item.count ? `${part} → ${item.char} · ${item.count}` : `${part} → ${item.char}`}
+          <button type="button" class="ids-swap" disabled={editor.disabled} title={item.count ? `${subject} → ${item.char} · ${item.count}` : `${subject} → ${item.char}`}
             draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', item.char)} onclick={() => choose(() => editor.take(item.char))}>{item.char}</button>
         {/each}
       </div>
     </div>
   {/if}
-  {#if part && unifiable.entries.length}
+  {#if unifiable.entries.length}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-unified`}>
       <span class="ids-option-label" id={`${uid}-unified`}>{t('ids.alternatives.unifiable')}</span>
       {#each unifiable.entries as entry (entry.id)}
@@ -118,7 +135,7 @@
             {#if form.write}
               {@const text = form.write}
               <!-- A component with an identifier is put as written: `take` would read its letters as typed operators. -->
-              <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${part} → ${text}`} aria-label={`${part} → ${text}`}
+              <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${subject} → ${text}`} aria-label={`${subject} → ${text}`}
                 draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', text)} onclick={() => choose(() => form.text ? editor.take(text) : editor.put(text, editor.chosen))}>
                 {#if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
               </button>

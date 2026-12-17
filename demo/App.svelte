@@ -1803,7 +1803,7 @@
             {/if}
           </div>
           <div class="seq-line">
-            <IdsSequence {editor} label={false} />
+            <IdsSequence {editor} label={false} variations variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`} />
             <button type="button" class="ui-button seq-copy" disabled={!editor.whole} title={t('app.copySequence')} aria-label={t('app.copySequence')} onclick={() => copy(editor.whole)}><Icon name="copy" /></button>
           </div>
           {#if activeSealReconstructed}
