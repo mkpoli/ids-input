@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Uyumlu stil",
   "app.rendition.native": "Özgün yazı",
   "normalization.assimilation": "Yazılar arası benzeştirme",
-  "normalization.scope.assimilation": "Arama · Karşılaştırma"
+  "normalization.scope.assimilation": "Arama · Karşılaştırma",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Bopomofo",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Latin",
+  "normalization.cite.kanaNote": "ヱ kaynağı:"
 }

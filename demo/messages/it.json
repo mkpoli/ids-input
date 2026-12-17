@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Stile armonizzato",
   "app.rendition.native": "Scrittura nativa",
   "normalization.assimilation": "Assimilazione tra scritture",
-  "normalization.scope.assimilation": "Ricerca · Confronto"
+  "normalization.scope.assimilation": "Ricerca · Confronto",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Bopomofo",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Latino",
+  "normalization.cite.kanaNote": "ヱ da"
 }

@@ -1201,5 +1201,10 @@
   "app.rendition.matched": "서체 맞춤",
   "app.rendition.native": "원래 자형",
   "normalization.assimilation": "교차 문자 해서화",
-  "normalization.scope.assimilation": "검색 · 해서화 대조"
+  "normalization.scope.assimilation": "검색 · 해서화 대조",
+  "normalization.script.kana": "가나",
+  "normalization.script.bopomofo": "주음부호",
+  "normalization.script.hangul": "한글",
+  "normalization.script.latin": "라틴 문자",
+  "normalization.cite.kanaNote": "ヱ 출처:"
 }

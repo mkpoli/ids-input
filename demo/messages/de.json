@@ -1204,5 +1204,10 @@
   "app.rendition.matched": "Angepasst",
   "app.rendition.native": "Originalschrift",
   "normalization.assimilation": "Schriftübergreifende Angleichung",
-  "normalization.scope.assimilation": "Suche · Vergleich"
+  "normalization.scope.assimilation": "Suche · Vergleich",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Bopomofo",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Lateinisch",
+  "normalization.cite.kanaNote": "ヱ nach"
 }

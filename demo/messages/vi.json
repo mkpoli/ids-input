@@ -1201,5 +1201,10 @@
   "app.rendition.matched": "Đồng bộ nét",
   "app.rendition.native": "Dạng gốc",
   "normalization.assimilation": "Khải hóa liên chữ viết",
-  "normalization.scope.assimilation": "Tìm kiếm · Đối chiếu"
+  "normalization.scope.assimilation": "Tìm kiếm · Đối chiếu",
+  "normalization.script.kana": "Kana",
+  "normalization.script.bopomofo": "Chú âm",
+  "normalization.script.hangul": "Hangul",
+  "normalization.script.latin": "Latin",
+  "normalization.cite.kanaNote": "ヱ theo"
 }

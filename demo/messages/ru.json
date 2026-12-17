@@ -1214,5 +1214,10 @@
   "app.rendition.matched": "Под стиль",
   "app.rendition.native": "Исходный вид",
   "normalization.assimilation": "Межписьменная ассимиляция",
-  "normalization.scope.assimilation": "Поиск · Сравнение"
+  "normalization.scope.assimilation": "Поиск · Сравнение",
+  "normalization.script.kana": "Кана",
+  "normalization.script.bopomofo": "Бопомофо",
+  "normalization.script.hangul": "Хангыль",
+  "normalization.script.latin": "Латиница",
+  "normalization.cite.kanaNote": "ヱ по"
 }
