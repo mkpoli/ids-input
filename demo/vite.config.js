@@ -328,8 +328,9 @@ export default defineConfig({
   plugins: [loadRetry(), lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
   resolve: { alias: { 'onnxruntime-web/wasm': ORT_ALIAS } },
   // The drawing engine starts its Worker from `new URL('./worker.js', import.meta.url)`, which Vite
-  // resolves from source; pre-bundled, that URL points nowhere.
-  optimizeDeps: { exclude: ['@han-compose/composer'] },
+  // resolves from source; pre-bundled, that URL points nowhere. Its polygon clipper is CommonJS, which
+  // a browser cannot import until Vite has bundled it.
+  optimizeDeps: { exclude: ['@han-compose/composer'], include: ['@han-compose/composer > clipper-lib'] },
   build: { outDir: '../dist', emptyOutDir: true, target: 'es2022',
     // A fallback shard is fetched when a character needs it; inlined, the small ones would ride in
     // the first scripts as base64, which hardly compresses.
