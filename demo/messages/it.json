@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Riconoscimento dei caratteri senza esempi, allineamento e conversione diretta da immagine a IDS",
   "app.assimilation.title": "Forme tra scritture",
   "app.rendition.matched": "Stile armonizzato",
-  "app.rendition.native": "Scrittura nativa"
+  "app.rendition.native": "Scrittura nativa",
+  "normalization.assimilation": "Assimilazione tra scritture",
+  "normalization.scope.assimilation": "Ricerca · Confronto"
 }

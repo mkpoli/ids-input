@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. 零樣本字符識別、對齊同圖像直接轉IDS",
   "app.assimilation.title": "楷化對照",
   "app.rendition.matched": "風格匹配",
-  "app.rendition.native": "原生字形"
+  "app.rendition.native": "原生字形",
+  "normalization.assimilation": "跨文字楷化",
+  "normalization.scope.assimilation": "搜尋·楷化對照"
 }

@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Zero-Shot Character Recognition, Alignment & Direct Image-to-IDS",
   "app.assimilation.title": "Cross-script forms",
   "app.rendition.matched": "Matched style",
-  "app.rendition.native": "Native script"
+  "app.rendition.native": "Native script",
+  "normalization.assimilation": "Cross-script assimilation",
+  "normalization.scope.assimilation": "Search · Comparison"
 }

@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. ज़ीरो-शॉट वर्ण पहचान, संरेखण और सीधे चित्र से IDS",
   "app.assimilation.title": "अंतर-लिपि रूप",
   "app.rendition.matched": "अनुरूप शैली",
-  "app.rendition.native": "मूल लिपि"
+  "app.rendition.native": "मूल लिपि",
+  "normalization.assimilation": "अंतर-लिपि समरूपण",
+  "normalization.scope.assimilation": "खोज · तुलना"
 }

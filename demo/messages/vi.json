@@ -1196,5 +1196,7 @@
   "idsDb.s9.secC": "C. Nhận dạng chữ không cần mẫu, đối sánh và chuyển trực tiếp ảnh thành IDS",
   "app.assimilation.title": "Đối chiếu khải hóa",
   "app.rendition.matched": "Đồng bộ nét",
-  "app.rendition.native": "Dạng gốc"
+  "app.rendition.native": "Dạng gốc",
+  "normalization.assimilation": "Khải hóa liên chữ viết",
+  "normalization.scope.assimilation": "Tìm kiếm · Đối chiếu"
 }

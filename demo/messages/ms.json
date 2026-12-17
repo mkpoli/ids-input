@@ -1199,5 +1199,7 @@
   "idsDb.s9.secC": "C. Pengecaman Aksara Tanpa Contoh Latihan, Penjajaran & Penukaran Langsung Imej kepada IDS",
   "app.assimilation.title": "Bentuk rentas tulisan",
   "app.rendition.matched": "Gaya selaras",
-  "app.rendition.native": "Tulisan asal"
+  "app.rendition.native": "Tulisan asal",
+  "normalization.assimilation": "Asimilasi rentas tulisan",
+  "normalization.scope.assimilation": "Carian · Perbandingan"
 }

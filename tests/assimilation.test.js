@@ -6,7 +6,7 @@ describe('cross-script assimilation families', () => {
   test('variationFamiliesOfPart exposes assimilation choices for non-Han components only', () => {
     const tFamilies = variationFamiliesOfPart('T')
     const tFamily = tFamilies.find(f => f.id === 'assimilation/T')
-    expect(tFamily?.forms.map(f => f.text)).toEqual(['T', '丅', '丁'])
+    expect(tFamily?.forms.map(f => f.text)).toEqual(['T', '丅', '丁', 'ㄒ'])
     expect(chooseVariation('T', tFamily, '丅')).toBe('丅')
     expect(chooseVariation('丅', tFamily, 'T')).toBe('T')
 
@@ -63,7 +63,8 @@ describe('cross-script assimilation families', () => {
   })
 
   test('assimilationVariants lists cross-script comparison sequences for non-Han/mixed IDS only', () => {
-    expect(assimilationVariants('⿵門T').map(v => v.sequence)).toEqual(['⿵門T', '⿵門丅', '⿵門丁'])
+    expect(assimilationVariants('⿵門T').map(v => v.sequence)).toEqual(['⿵門T', '⿵門丅', '⿵門丁', '⿵門ㄒ'])
+    expect(assimilationVariants('⿰木ㄎ').map(v => v.sequence)).toEqual(['⿰木ㄎ', '⿰木丂'])
     expect(assimilationVariants('⿵門T')[0].current).toBe(true)
     expect(assimilationVariants('⿰彳ヱ').map(v => v.sequence)).toEqual(['⿰彳ヱ', '⿰彳卫'])
     expect(assimilationVariants('⿹3丶').map(v => v.sequence)).toEqual(['⿹3丶', '⿹了丶'])
