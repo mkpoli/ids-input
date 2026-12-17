@@ -35,9 +35,10 @@ describe('contoursFromSvg and ttfUnsupportedReason', () => {
     expect(contours[0].some(p => !p.on)).toBe(true)
   })
 
-  test('detects text (emoji) and clipPath as unsupported for monochrome TTF', () => {
+  test('detects text (emoji) and shape clipPath as unsupported, while allowing canvas rect clipPath', () => {
     expect(ttfUnsupportedReason('<svg><text>😀</text></svg>')).toBe('text')
-    expect(ttfUnsupportedReason('<svg><clipPath id="c"/></svg>')).toBe('clip')
+    expect(ttfUnsupportedReason('<svg><clipPath id="c"><path d="M0 0L10 0L10 10Z"/></clipPath></svg>')).toBe('clip')
+    expect(ttfUnsupportedReason('<svg><defs><clipPath id="c" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="1000" height="1000"/></clipPath></defs><path d="M0 0 L10 0 L10 10 Z"/></svg>')).toBeNull()
     expect(ttfUnsupportedReason('<svg><path d="M0 0 L10 0 L10 10 Z"/></svg>')).toBeNull()
   })
 

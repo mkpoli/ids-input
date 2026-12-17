@@ -277,7 +277,9 @@ export function contoursFromPath(d, { scale = 1, dx = 0, dy = 0, ascent = 880 } 
  */
 export function ttfUnsupportedReason(svg) {
   if (/<mask\b/i.test(svg)) return 'mask'
-  if (/<clipPath\b/i.test(svg)) return 'clip'
+  for (const m of svg.matchAll(/<clipPath\b[^>]*>([\s\S]*?)<\/clipPath>/gi)) {
+    if (/<path\b/i.test(m[1])) return 'clip'
+  }
   if (/<text\b/i.test(svg)) return 'text'
   return null
 }
