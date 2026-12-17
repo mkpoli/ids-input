@@ -31,10 +31,14 @@ const HANGUL = [
   ['ㅅᄉᆺ', '人'], ['ㅆᄊᆻ', '从'], ['스', '亼'], ['ㅁᄆᆷ', '口'], ['ㅇᄋᆼ', '〇'],
   ['ㅣᅵ', '丨'], ['ㅡᅳ', '一'], ['ㄱᄀᆨ', '𠃍'], ['ㄴᄂᆫ', '𠃊'], ['ㄷᄃᆮ', '匚'],
 ]
+/** Latin and digit visual lookalikes (Unicode confusables for 〇). */
+const LATIN = [
+  ['Oo0', '〇'],
+]
 /** @type {Readonly<Record<string, string[]>>} */
 const SHAPES = {
   ...Object.fromEntries(Object.entries(KANA).map(([kana, components]) => [kana, [...components]])),
-  ...Object.fromEntries(HANGUL.flatMap(([shapes, component]) => [...shapes].map(shape => [shape, [component]]))),
+  ...Object.fromEntries([...HANGUL, ...LATIN].flatMap(([shapes, component]) => [...shapes].map(shape => [shape, [component]]))),
 }
 /** Query runs accept named targets such as 〇 without changing the renderer's component grammar. */
 export const SHAPE_COMPONENTS = new Set(Object.values(SHAPES).flat())

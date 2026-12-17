@@ -1196,5 +1196,6 @@
   "idsDb.s9.heading": "9. Revisión bibliográfica y normas citadas",
   "idsDb.s9.secA": "A. Normas Unicode / ISO y propuestas UTC/IRG",
   "idsDb.s9.secB": "B. Ontologías de caracteres, resolución de caracteres ausentes y filología digital",
-  "idsDb.s9.secC": "C. Reconocimiento de caracteres sin ejemplos, alineación y conversión directa de imagen a IDS"
+  "idsDb.s9.secC": "C. Reconocimiento de caracteres sin ejemplos, alineación y conversión directa de imagen a IDS",
+  "app.assimilation.title": "Formas entre escrituras"
 }
