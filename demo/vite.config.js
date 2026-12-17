@@ -4,6 +4,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { loadRetryScript } from './lib/load-retry.js'
 import { entryProblem, parseEntries, withEntry, withoutEntry } from '../src/core/stroke-entry.js'
 
 // The recognizer's WebAssembly runtime is read from the package at serve and build time, so no
@@ -18,6 +19,21 @@ const ORT_ALIAS = fileURLToPath(new URL('../node_modules/onnxruntime-web/dist/or
 // `@font-face` rules out of the stylesheet and writes a list of the published shards the app reads,
 // so the page asks for only the ranges it shows. The dev server serves the files as they are.
 const CSS_FACE = /@font-face\{[^}]*IDS Fallback[^}]*\}/g
+
+/** Every built page recovers from an entry module that fails to load (`lib/load-retry.js`). The
+ *  script follows the charset, which a browser looks for in the first 1,024 bytes. */
+function loadRetry() {
+  return {
+    name: 'load-retry',
+    apply: 'build',
+    /** @param {string} html @param {{ path: string }} page */
+    transformIndexHtml(html, { path }) {
+      const charset = '<meta charset="utf-8">'
+      if (!html.includes(charset)) throw new Error(`${path} names no charset`)
+      return html.replace(charset, () => `${charset}\n  <script>${loadRetryScript()}</script>`)
+    },
+  }
+}
 
 function lazyFallbackFont() {
   return {
@@ -309,7 +325,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(VERSION),
     __BUILD_COMMIT__: JSON.stringify(process.env.GITHUB_SHA || process.env.VITE_BUILD_COMMIT || 'dev'),
   },
-  plugins: [lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
+  plugins: [loadRetry(), lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
   resolve: { alias: { 'onnxruntime-web/wasm': ORT_ALIAS } },
   // The drawing engine starts its Worker from `new URL('./worker.js', import.meta.url)`, which Vite
   // resolves from source; pre-bundled, that URL points nowhere.
