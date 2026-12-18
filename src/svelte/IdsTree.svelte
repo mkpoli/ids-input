@@ -96,6 +96,12 @@
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
   const unnamed = (/** @type {string} */ text) => /[{&#㇯]/.test(text)
   let drawable = $state.raw(/** @type {Map<string, boolean>} */ (new Map()))
+  // The answers belong to the adapter that gave them: another adapter is asked again.
+  let drawer = $state.raw(/** @type {unknown} */ (null))
+  $effect(() => {
+    const adapter = editor.adapter
+    if (untrack(() => drawer) !== adapter) { drawer = adapter; drawable = new Map() }
+  })
   $effect(() => {
     // A part's own frame forms decide whether its button shows, so they are asked about before any menu opens.
     const tree = editor.tree
@@ -103,10 +109,15 @@
     const listed = menu ? occurrenceForms(menuPart, menu.path).map(form => form.write) : []
     const texts = [...new Set([...framed, ...listed])].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
     if (!texts.length) return
-    const ask = editor.adapter.drawable
+    const adapter = editor.adapter
+    const ask = adapter.drawable
     Promise.all(texts.map(text => ask ? ask(text).then(swap => !swap.approximate?.length && !customsOf(parse(swap.text, { open: true }).tree ?? null).length, () => null) : false))
-      // A failed answer is not kept, so the form is asked about again when the menu next opens.
-      .then(found => { drawable = new Map([...drawable, ...texts.flatMap((text, i) => found[i] === null ? [] : [/** @type {[string, boolean]} */ ([text, found[i]])])]) })
+      // A failed answer is not kept, so the form is asked about again when the menu next opens; an
+      // answer that comes after the adapter changed is dropped.
+      .then(found => {
+        if (adapter !== editor.adapter) return
+        drawable = new Map([...drawable, ...texts.flatMap((text, i) => found[i] === null ? [] : [/** @type {[string, boolean]} */ ([text, found[i]])])])
+      })
   })
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
   const familiesOf = (part, path) => variationFamiliesOfPart(part, editor.adapter.variationFamilies, { place: path ? placeAt(editor.tree, path) : null })
