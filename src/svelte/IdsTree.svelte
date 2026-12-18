@@ -16,7 +16,7 @@
   // variation sequences the preview draws and, with `variations`, the forms of the IRG component
   // variation entries it belongs to: another character or a description, or, where the adapter
   // draws them (`formed`), a form no code point names, written with its variant identifier (壬q0012).
-  import { OPERATOR_GROUPS, customsOf, isCustom, isJurchen, isNode, isSpace, leaves, parse, partAt, samePath, write } from '../core/ids.js'
+  import { OPERATOR_GROUPS, customsOf, isCustom, isJurchen, isNode, isSpace, parse, partAt, paths, samePath, write } from '../core/ids.js'
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
@@ -68,24 +68,28 @@
    * @param {Part | undefined} part @param {Path} path */
   function formsOf(part, path) {
     const existing = componentForms(isNode(part) ? rateFormsOfPart(part)[0]?.host : part, { sequences, ucv, variants: Boolean(editor.adapter.formed) && path.length > 0 })
-    if (!ucv || typeof part !== 'string') return existing
-    const forms = existing.filter(form => !form.unifiable)
+    if (!ucv) return existing
+    const forms = typeof part === 'string' ? existing.filter(form => !form.unifiable) : [...existing]
     const seen = new Set(forms.map(form => form.write))
-    for (const form of occurrenceForms(part, path)) {
+    for (const form of typeof part === 'string' ? occurrenceForms(part, path) : framedForms(path)) {
       if (seen.has(form.write) || (unnamed(form.write) && drawable.get(form.write) !== true)) continue
       seen.add(form.write)
       forms.push(form)
     }
     return forms
   }
-  /** The forms of the UCV entries met inside the component's decompositions, and those the
-   * component takes where it stands in the frame of an entry's forms (the 里 of ⿱⿰里犬灬).
+  /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
+   * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
+  function framedForms(path) {
+    if (!ucv || editor.tree == null) return []
+    return partChoices(editor.tree, path)
+      .map(choice => ({ write: choice.to, glyph: '', entry: choice.entry, unifiable: true, kind: /** @type {const} */ ('sibling') }))
+  }
+  /** The forms of the UCV entries met inside the component's decompositions, and its frame forms.
    * @param {Part | undefined} part @param {Path} path */
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
-    const framed = editor.tree == null ? [] : partChoices(editor.tree, path)
-      .map(choice => ({ write: choice.to, glyph: '', entry: choice.entry, unifiable: true, kind: /** @type {const} */ ('sibling') }))
-    return [...framed, ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
+    return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
   }
   // A form with a component no code point names is offered once the face is known to draw that
@@ -95,7 +99,7 @@
   $effect(() => {
     // A part's own frame forms decide whether its button shows, so they are asked about before any menu opens.
     const tree = editor.tree
-    const framed = tree == null ? [] : leaves(tree).flatMap(leaf => partChoices(tree, leaf.path).map(choice => choice.to))
+    const framed = !ucv || tree == null ? [] : paths(tree).flatMap(path => partChoices(tree, path).map(choice => choice.to))
     const listed = menu ? occurrenceForms(menuPart, menu.path).map(form => form.write) : []
     const texts = [...new Set([...framed, ...listed])].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
     if (!texts.length) return
@@ -440,7 +444,7 @@
         {:else}
           <span class="ids-subsequence" lang="ja" title={write(part)}>{write(part)}</span>
         {/if}
-        {#if familiesOf(part, path).length}{@render formsToggle(part, path)}{/if}
+        {#if familiesOf(part, path).length || framedForms(path).length}{@render formsToggle(part, path)}{/if}
         <button type="button" class="ids-unwrap" tabindex="-1" disabled={editor.disabled} aria-label={t('ids.unwrapNode', { what })} title={t('ids.unwrapHint')}
           onclick={() => editor.remove(path)}>×</button>
       </div>
