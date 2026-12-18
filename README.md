@@ -1500,6 +1500,20 @@ and writes, how it composes, which controls it has, coverage, deployment, measur
 licences, with sources for every claim. Cells say "—" where no public source documents a value.
 The About dialog and the comparison page link it.
 
+### Typesetting
+
+`/typeset.html` sets a passage in one of the six faces. A description written in the text
+(`會⿰禾⿱尤旨山`) is one character: the composer draws it in the face, and the browser builds a
+TrueType font for the passage with that drawing at a Private Use Area code point (U+E000 on) and the
+other characters' outlines from the face's own font (TW-Kai, Nôm Na Tống, Zhuque Fangsong, Kureedo
+and GenZui Sans, read with fontkit in a Worker). Sans and Serif draw their ideographs, kana and Hangul
+from the export as well. The page lays the passage out horizontally or vertically in that font and
+saves it as PNG or SVG outlines, as the font, or as the text in the font's code points. The Typst view
+compiles a document in the same font with [typst.ts](https://github.com/Myriad-Dreamin/typst.ts)
+and saves a PDF, an SVG or the `.typ` source; its compiler's WebAssembly (28 MB) is read from
+jsDelivr at the pinned version, as the site serves no file over 25 MiB. The downloaded font carries
+its face font's copyright and licence records.
+
 ## Inspired by
 
 The editor's operator palette, split, swap and unwrap follow 字統网 (zi.tools) and 字海网 (yedict);

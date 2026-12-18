@@ -6,7 +6,7 @@ import worker from '../worker/index.js'
 import { LOCALE_CODES, LOCALIZED_PATHS, alternates, localeUrl, localizedHtml, pageMeta } from '../worker/locale.js'
 
 const ORIGIN = 'https://ids.mkpo.li'
-const PAGES = ['/compare', '/font-compare', '/font-inventory', '/font-mixer', '/engines', '/ids-databases', '/sources', '/open-data', '/unencoded', '/component-atlas', '/ucv', '/normalization', '/baishi', '/baishi-cheatsheet', '/baishi-railroad', '/components', '/history']
+const PAGES = ['/compare', '/font-compare', '/font-inventory', '/font-mixer', '/typeset', '/engines', '/ids-databases', '/sources', '/open-data', '/unencoded', '/component-atlas', '/ucv', '/normalization', '/baishi', '/baishi-cheatsheet', '/baishi-railroad', '/components', '/history']
 const locs = [...sitemapXml().matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1])
 
 describe('the sitemap', () => {
