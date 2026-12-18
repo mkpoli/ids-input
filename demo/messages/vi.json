@@ -1205,6 +1205,7 @@
   "normalization.script.kana": "Kana",
   "normalization.script.bopomofo": "Chú âm",
   "normalization.script.hangul": "Hangul",
+  "normalization.script.suzhou": "Chữ số Tô Châu",
   "normalization.script.latin": "Latin",
   "normalization.cite.kanaNote": "ヱ theo"
 }

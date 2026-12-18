@@ -1208,6 +1208,7 @@
   "normalization.script.kana": "假名",
   "normalization.script.bopomofo": "注音符號",
   "normalization.script.hangul": "諺文",
+  "normalization.script.suzhou": "花碼",
   "normalization.script.latin": "拉丁字母",
   "normalization.cite.kanaNote": "ヱ參照"
 }

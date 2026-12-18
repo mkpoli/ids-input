@@ -88,11 +88,8 @@ export function variationFamiliesOfPart(part, lookup, context) {
   }
   // Surface cross-script assimilation choices in the picker only for non-Han components so
   // ordinary Han radicals (亻, 丨, 卜, 丿) do not clutter pure-Han editing with kana/Latin options.
-  const script = characterScript(text)
-  if (script && script !== 'han') {
-    for (const assimilation of assimilationFamiliesFor(text)) {
-      if (!available.some(group => group.id === assimilation.id)) available.push(assimilation)
-    }
+  for (const assimilation of assimilationFamiliesFor(text)) {
+    if (assimilatedScript(text) !== 'han' && !available.some(group => group.id === assimilation.id)) available.push(assimilation)
   }
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {
@@ -127,6 +124,11 @@ export function chooseVariation(part, family, form) {
   return text ? readFormSpelling(part, text) : null
 }
 
+/** The script an assimilation family files `text` under. Unicode's Script property counts the Suzhou
+ * numerals (〡, 〸) as Han; the families tell them apart.
+ * @param {string} text */
+const assimilatedScript = text => assimilationFamiliesFor(text)[0]?.forms.find(form => form.text === text)?.traits.script ?? characterScript(text)
+
 /**
  * Cross-script assimilated comparison sequences for `sequence` (e.g. `⿵門T` → `⿵門T`, `⿵門丅`, `⿵門丁`;
  * `⿰彳ヱ` → `⿰彳ヱ`, `⿰彳卫`; `⿰ト云` → `⿰ト云`, `⿰卜云`, `⿰丨云`), with the current sequence first.
@@ -144,7 +146,7 @@ export function assimilationVariants(sequence, max = 6) {
   const currentScript = partScript(current)
   // Gate the comparison strip to non-Han / mixed-script sequences so ordinary pure-Han characters
   // (e.g. 他, 中) do not show cross-script suggestions.
-  if (currentScript === 'han') return []
+  if (currentScript === 'han' && !leaves(tree).some(leaf => leaf.char && assimilatedScript(leaf.char) === 'suzhou')) return []
   const sites = leaves(tree)
     .filter(leaf => leaf.char && assimilationEquivalents(leaf.char).length > 0)
     .map(leaf => ({ path: leaf.path, char: /** @type {string} */ (leaf.char), mates: assimilationEquivalents(/** @type {string} */ (leaf.char)) }))

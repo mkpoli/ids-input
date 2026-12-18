@@ -25,6 +25,14 @@ describe('cross-script assimilation families', () => {
     expect(variationFamiliesOfPart('丅').find(f => f.id.startsWith('assimilation/'))).toBeUndefined()
   })
 
+  test('Suzhou numerals offer their Han component, which stays quiet itself', () => {
+    const family = variationFamiliesOfPart('〸').find(f => f.id === 'assimilation/十')
+    expect(family?.forms.map(f => f.text)).toEqual(['十', '〸'])
+    expect(variationFamiliesOfPart('十').find(f => f.id.startsWith('assimilation/'))).toBeUndefined()
+    expect(assimilationVariants('⿰木〸').map(v => v.sequence)).toEqual(['⿰木〸', '⿰木十'])
+    expect(assimilationVariants('⿰木十')).toEqual([])
+  })
+
   test('search expands assimilation equivalents while ranking literal matches ahead', () => {
     const table = new Map([
       ['A', ['⿵門T']],

@@ -43,7 +43,7 @@
   let tried = $state('⿱⿱艹日⿰月月')
 
   const shapes = equivalences()
-  const ASSIMILATION_GROUPS = /** @type {const} */ (['kana', 'bopomofo', 'hangul', 'latin'])
+  const ASSIMILATION_GROUPS = /** @type {const} */ (['kana', 'bopomofo', 'hangul', 'latin', 'suzhou'])
   /** @type {Rule[]} */
   const assimilation = assimilationFamilies.map(family => {
     const han = family.forms.filter(form => form.traits.script === 'han').map(form => form.text)
@@ -146,6 +146,8 @@
                       <a href="https://www.unicode.org/reports/tr38/#kStrange" target="_blank" rel="noreferrer">Unihan kStrange</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2674" target="_blank" rel="noreferrer">glyph-atlas#2674</a>
                     {:else if group === 'hangul'}
                       <a href="https://github.com/mkpoli/glyph-atlas/issues/2664" target="_blank" rel="noreferrer">glyph-atlas#2664</a>
+                    {:else if group === 'suzhou'}
+                      <a href="https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt" target="_blank" rel="noreferrer">UnicodeData</a> · <a href="https://github.com/mkpoli/han-compose/issues/779" target="_blank" rel="noreferrer">han-compose#779</a>
                     {:else}
                       <a href="https://github.com/mkpoli/glyph-atlas/issues/2576" target="_blank" rel="noreferrer">glyph-atlas#2576</a> · <a href="https://github.com/mkpoli/glyph-atlas/issues/2602" target="_blank" rel="noreferrer">glyph-atlas#2602</a>
                     {/if}
