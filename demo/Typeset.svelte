@@ -14,7 +14,7 @@
   import { load, save } from './lib/storage.js'
   import { FACES } from './lib/typeset/faces.js'
   import { FAMILY, createPassageFonts } from './lib/typeset/font.js'
-  import { assignPua, encoded, pieces, typstMarkup } from './lib/typeset/text.js'
+  import { encoded, pieces, typstMarkup } from './lib/typeset/text.js'
   import { download, pngOf, sheetSvg } from './lib/typeset/export.js'
 
   const params = new URLSearchParams(location.search)
@@ -64,6 +64,9 @@ ${typstMarkup(text)}
 `)
   $effect(() => { if (!typstEdited) typstSource = generated })
 
+  /** The text the font is for in the current view. */
+  const source = $derived(view === 'page' ? text : typstSource)
+
   // The passage's font, built again when the passage, the face or the direction changes.
   const fonts = createPassageFonts()
   /** @type {import('./lib/typeset/font.js').PassageFont | null} */
@@ -75,11 +78,15 @@ ${typstMarkup(text)}
   let serial = 0
   /** @type {FontFace | null} */
   let shown = null
-  /** @param {import('./lib/typeset/font.js').PassageFont} next */
+  let showing = 0
+  /** Shows a font once the browser has loaded it, unless a later one is already showing. @param {import('./lib/typeset/font.js').PassageFont} next */
   async function show(next) {
-    const name = `${FAMILY} ${++serial}`
+    const mine = ++serial
+    const name = `${FAMILY} ${mine}`
     const face = new FontFace(name, next.bytes)
     await face.load()
+    if (mine < showing) return
+    showing = mine
     document.fonts.add(face)
     if (shown) document.fonts.delete(shown)
     shown = face
@@ -91,10 +98,9 @@ ${typstMarkup(text)}
   let running = null
   let timer = 0
   $effect(() => {
-    const source = view === 'page' ? text : typstSource
-    const request = { face, vertical }
+    const request = { passage: source, face, vertical }
     clearTimeout(timer)
-    timer = window.setTimeout(() => untrack(() => rebuild(source, request)), 250)
+    timer = window.setTimeout(() => untrack(() => rebuild(request.passage, { face: request.face, vertical: request.vertical })), 250)
   })
   /** @param {string} source @param {{ face: import('./lib/typeset/faces.js').Face, vertical: boolean }} request */
   async function rebuild(source, request) {
@@ -103,7 +109,7 @@ ${typstMarkup(text)}
     building = true
     problem = ''
     try {
-      const next = await fonts.build(source, { ...request, signal: controller.signal, progress: partial => { if (!controller.signal.aborted) show(partial) } })
+      const next = await fonts.build(source, { ...request, signal: controller.signal, progress: partial => { if (!controller.signal.aborted) show(partial).catch(() => {}) } })
       if (controller.signal.aborted) return
       await show(next)
     } catch (error) {
@@ -134,6 +140,9 @@ ${typstMarkup(text)}
     } finally { typstLoading = false }
   }
 
+  /** Whether the font is the one for the current text, face and direction, every glyph drawn. */
+  const current = $derived(Boolean(font && !building && font.source === source && font.face === face && font.vertical === vertical))
+
   const status = $derived.by(() => {
     if (problem) return problem
     if (!font || building && font.pending) return font?.pending ? t('typeset.drawing', { count: font.pending }) : t('typeset.loading')
@@ -148,7 +157,7 @@ ${typstMarkup(text)}
   let saving = $state(false)
   const stem = 'ids-typeset'
   async function saveFile() {
-    if (!font) return
+    if (!font || !current) return
     saving = true
     try {
       const format = view === 'page' ? pageFormat : typstFormat
@@ -180,10 +189,10 @@ ${typstMarkup(text)}
 
   onMount(() => () => { running?.abort(); clearTimeout(timer); if (shown) document.fonts.delete(shown) })
   // Opening the Typst view sets the document in the current font, or waits for the next one.
-  $effect(() => { if (view === 'typst' && font && !building) untrack(() => typeset(/** @type {any} */ (font))) })
+  $effect(() => { if (view === 'typst' && current) untrack(() => typeset(/** @type {any} */ (font))) })
 
-  /** The passage as the page shows it before its font is ready: descriptions as written. */
-  const shownText = $derived(font && !building ? font.text : font ? encoded(pieces(text), assignPua(pieces(text), font.pua)) : text)
+  /** The passage in the font's code points: what the font does not draw yet stays as written. */
+  const shownText = $derived(font ? encoded(pieces(text), font.pua, codePoint => /** @type {any} */ (font).glyphs.has(codePoint)) : text)
 </script>
 
 <svelte:head>
@@ -206,7 +215,7 @@ ${typstMarkup(text)}
 
       {#if view === 'page'}
         <div class="desk">
-          <div class="sheet" bind:this={sheet} data-ready={font && !building ? '' : undefined} lang="zh" data-face={face} data-vertical={vertical ? '' : undefined}
+          <div class="sheet" bind:this={sheet} data-ready={current ? '' : undefined} lang="zh" data-face={face} data-vertical={vertical ? '' : undefined}
             style:--family={family ? `'${family}'` : 'none'} style:--size={`${size}px`} style:--leading={leading}
             style:--tracking={`${tracking}em`} style:--measure={measure} style:--ink={ink}
             style:--paper={transparent ? 'transparent' : paper}>{shownText}</div>
@@ -274,7 +283,7 @@ ${typstMarkup(text)}
           <Segmented label={t('app.export.format')} bind:value={typstFormat} options={typstFormats} />
         {/if}
         <button type="button" class="ui-button" data-variant="primary" aria-busy={saving ? 'true' : undefined}
-          disabled={!font || building || saving || view === 'typst' && typstFormat === 'svg' && !typstSvg} onclick={saveFile}>
+          disabled={!current || saving || view === 'typst' && typstFormat === 'svg' && !typstSvg} onclick={saveFile}>
           <Icon name="download" size={14} /><span>{t('app.export.save', { format: formatLabel })}</span>
         </button>
       </fieldset>

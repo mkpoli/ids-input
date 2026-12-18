@@ -30,6 +30,19 @@ describe('assignPua', () => {
     expect(encoded(list, pua)).toBe('\uE000\uE001，\uE002\uE001')
   })
 
+  test('gives a character with marks or a selector its own code point, apart from its bare letter', () => {
+    const list = pieces('Cafe\u0301 the 葛\u{E0100}葛')
+    const pua = assignPua(list)
+    expect([...pua]).toEqual([['e\u0301', 0xe000], ['葛\u{E0100}', 0xe001]])
+    expect(encoded(list, pua)).toBe('Caf\uE000 the \uE001葛')
+  })
+
+  test('writes a piece the font does not draw as written', () => {
+    const list = pieces('會⿰禾⿱尤旨山⿱艹⿵門柬')
+    const pua = assignPua(list)
+    expect(encoded(list, pua, codePoint => codePoint === 0xe000)).toBe('會\uE000山⿱艹⿵門柬')
+  })
+
   test('keeps the code points given before while their descriptions stay', () => {
     const first = assignPua(pieces('⿰亻⿱七木⿱艹⿵門柬'))
     const second = assignPua(pieces('⿱艹⿵門柬'), first)
@@ -40,6 +53,11 @@ describe('assignPua', () => {
 describe('typstMarkup', () => {
   test('escapes markup and keeps each line a line', () => {
     expect(typstMarkup('#a *b*\n_c_ $d$\n\nnext')).toBe('\\#a \\*b\\* \\\n\\_c\\_ \\$d\\$\n\nnext')
+  })
+
+  test('keeps a numbered line and dots as text', () => {
+    expect(typstMarkup('1. 第一章...')).toBe('1\\. 第一章\\.\\.\\.')
+    expect(typstMarkup('3.5 dots. done')).toBe('3.5 dots. done')
   })
 })
 
@@ -71,6 +89,13 @@ describe('buildFont', () => {
     }
     expect(font.glyphForCodePoint(0x20).path.commands).toHaveLength(0)
     expect(font.glyphForCodePoint(0xe001).bbox.maxY).toBe(800)
+  })
+
+  test('maps U+FFFF in format 12 only, and the BMP past format 4\'s length', () => {
+    const glyphs = [{ codePoint: 0xffff, contours: square }, ...Array.from({ length: 9000 }, (_, i) => ({ codePoint: 0x4e00 + i * 2, contours: [] }))]
+    const font = /** @type {any} */ (fontkit.create(Buffer.from(buildFont({ glyphs: glyphs.sort((x, y) => x.codePoint - y.codePoint) }))))
+    expect(font.glyphForCodePoint(0xffff).id).not.toBe(0)
+    expect(font.glyphForCodePoint(0x4e00 + 8999 * 2).id).not.toBe(0)
   })
 
   test('refuses a code point mapped twice', () => {

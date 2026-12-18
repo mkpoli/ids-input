@@ -36,29 +36,32 @@ export function pieces(text) {
   return out
 }
 
-/** The Private Use Area the passage's descriptions are written in. */
+/** The Private Use Area the passage's own characters are written in. */
 export const PUA_START = 0xe000
 export const PUA_END = 0xf8ff
 
+/** Whether the piece needs a code point of its own: a description, or a character with marks or a selector. @param {Piece} piece */
+export const ownCode = piece => piece.description || [...piece.text].length > 1
+
 /**
- * A code point in the Private Use Area for each description, in the order they first appear,
- * skipping the ones the passage itself uses.
+ * A code point in the Private Use Area for each description and each character with marks or a
+ * selector, in the order they first appear, skipping the ones the passage itself uses.
  * @param {Piece[]} list
- * @param {Map<string, number>} [kept] code points given before, kept while their descriptions stay
+ * @param {Map<string, number>} [kept] code points given before, kept while their pieces stay
  * @returns {Map<string, number>}
  */
 export function assignPua(list, kept = new Map()) {
   const used = new Set()
-  for (const piece of list) if (!piece.description) used.add(/** @type {number} */ (piece.text.codePointAt(0)))
+  for (const piece of list) if (!ownCode(piece)) used.add(/** @type {number} */ (piece.text.codePointAt(0)))
   /** @type {Map<string, number>} */
   const map = new Map()
-  const descriptions = [...new Set(list.filter(piece => piece.description).map(piece => piece.text))]
-  for (const text of descriptions) {
+  const owners = [...new Set(list.filter(ownCode).map(piece => piece.text))]
+  for (const text of owners) {
     const before = kept.get(text)
     if (before !== undefined && !used.has(before)) { map.set(text, before); used.add(before) }
   }
   let next = PUA_START
-  for (const text of descriptions) {
+  for (const text of owners) {
     if (map.has(text)) continue
     while (next <= PUA_END && used.has(next)) next++
     if (next > PUA_END) throw new RangeError('More descriptions than the Private Use Area holds')
@@ -68,8 +71,15 @@ export function assignPua(list, kept = new Map()) {
   return map
 }
 
-/** The passage with each description written as its code point. @param {Piece[]} list @param {Map<string, number>} pua */
-export const encoded = (list, pua) => list.map(piece => piece.description ? String.fromCodePoint(/** @type {number} */ (pua.get(piece.text))) : piece.text).join('')
+/**
+ * The passage with each piece the font draws at a code point of its own written as that code point;
+ * a piece it does not draw stays as written.
+ * @param {Piece[]} list @param {Map<string, number>} pua @param {(codePoint: number) => boolean} [has]
+ */
+export const encoded = (list, pua, has = () => true) => list.map(piece => {
+  const codePoint = pua.get(piece.text)
+  return codePoint !== undefined && has(codePoint) ? String.fromCodePoint(codePoint) : piece.text
+}).join('')
 
 /** Characters Typst markup reads as syntax. */
 const TYPST_SYNTAX = /[\\#*_`$<>@=\-+/~[\]'"]/g
@@ -77,5 +87,8 @@ const TYPST_SYNTAX = /[\\#*_`$<>@=\-+/~[\]'"]/g
 /** Plain text as Typst markup: each line a line, blank lines between paragraphs. @param {string} text */
 export const typstMarkup = text => text
   .replace(TYPST_SYNTAX, char => `\\${char}`)
+  // A numbered line (`1. `) starts a list, and `...` is the ellipsis shorthand.
+  .replace(/^(\s*\d+)\.(?=\s|$)/gm, '$1\\.')
+  .replace(/\.{2,}/g, dots => dots.replace(/\./g, '\\.'))
   .replace(/\r\n?/g, '\n')
   .replace(/([^\n])\n(?=[^\n])/g, '$1 \\\n')

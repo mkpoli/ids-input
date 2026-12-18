@@ -42,23 +42,33 @@ function open(url) {
 }
 
 /**
- * The glyph a font draws for `text`, its vertical form when `vertical`, or null when it draws none.
+ * The outline a font draws for `text`, one character with any marks or selector, laid out with the
+ * font's own substitutions and mark positions: its vertical form when `vertical`, or null when the
+ * font lacks any of it. `turned` says the vertical form differs from the horizontal one.
  * @param {{ font: any, scale: number, dy: number }} source @param {string} text @param {boolean} vertical
  */
 function glyphOf({ font, scale, dy }, text, vertical) {
-  const first = /** @type {number} */ (text.codePointAt(0))
-  if (!font.hasGlyphForCodePoint(first)) return null
-  const glyph = vertical ? verticalGlyph(font, text) : single(font.layout(text, []))
-  if (!glyph) return null
-  const commands = glyph.path.commands.map((/** @type {{ command: string, args: number[] }} */ { command, args }) => ({
-    command,
-    args: args.map((value, i) => i % 2 ? value + dy : value),
-  }))
-  return { contours: contoursFromCommands(commands, { scale }), advance: Math.round(glyph.advanceWidth * scale) }
+  // The marks may be missing on their own: fontkit composes them with the letter where the font has the whole.
+  if (!font.hasGlyphForCodePoint(text.codePointAt(0))) return null
+  const plain = font.layout(text, [])
+  if (!plain.glyphs.length || plain.glyphs.some((/** @type {any} */ glyph) => glyph.id === 0)) return null
+  const turned = vertical && UPRIGHT.test(text) ? verticalRun(font, text, plain) : null
+  const run = turned ?? plain
+  /** @type {{ command: string, args: number[] }[]} */
+  const commands = []
+  let x = 0
+  run.glyphs.forEach((/** @type {any} */ glyph, /** @type {number} */ i) => {
+    const at = run.positions[i]
+    for (const { command, args } of glyph.path.commands) {
+      commands.push({ command, args: args.map((/** @type {number} */ value, /** @type {number} */ j) => j % 2 ? value + dy + at.yOffset : value + x + at.xOffset) })
+    }
+    x += at.xAdvance
+  })
+  return { contours: contoursFromCommands(commands, { scale }), advance: Math.round(x * scale), turned: Boolean(turned) }
 }
 
-/** The one glyph of a run, or null. @param {any} run */
-const single = run => run.glyphs.length === 1 && run.glyphs[0].id !== 0 ? run.glyphs[0] : null
+/** Characters that stand upright in vertical lines; Latin, Greek, Cyrillic and ASCII lie on their side in a font's `vrt2`. */
+const UPRIGHT = /^[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{ASCII}]/u
 
 /** Vertical presentation forms of the punctuation a font may give no `vert` substitution for. */
 const PRESENTATION = new Map(Object.entries({
@@ -67,20 +77,21 @@ const PRESENTATION = new Map(Object.entries({
   '《': '︽', '》': '︾', '〈': '︿', '〉': '﹀', '「': '﹁', '」': '﹂', '『': '﹃', '』': '﹄', '［': '﹇', '］': '﹈',
 }))
 
+/** The ids of a run's glyphs. @param {any} run */
+const idsOf = run => run.glyphs.map((/** @type {any} */ glyph) => glyph.id).join(' ')
+
 /**
- * The glyph a font sets `text` with in vertical lines: its `vert` substitution under the scripts
- * CJK fonts register it for, or the vertical presentation form it draws.
- * @param {any} font @param {string} text
+ * The run a font sets `text` with in vertical lines: its `vert` substitution under the scripts CJK
+ * fonts register it for, or the vertical presentation form it draws; null when neither differs.
+ * @param {any} font @param {string} text @param {any} plain
  */
-function verticalGlyph(font, text) {
-  const plain = single(font.layout(text, []))
+function verticalRun(font, text, plain) {
   for (const script of ['hani', 'kana', 'DFLT']) {
-    const turned = single(font.layout(text, ['vert', 'vrt2'], script))
-    if (turned && turned.id !== plain?.id) return turned
+    const turned = font.layout(text, ['vert'], script)
+    if (turned.glyphs.every((/** @type {any} */ glyph) => glyph.id !== 0) && idsOf(turned) !== idsOf(plain)) return turned
   }
   const form = PRESENTATION.get(text)
-  const presented = form && font.hasGlyphForCodePoint(form.codePointAt(0)) ? single(font.layout(form, [])) : null
-  return presented ?? plain
+  return form && font.hasGlyphForCodePoint(form.codePointAt(0)) ? font.layout(form, []) : null
 }
 
 self.onmessage = async (/** @type {MessageEvent<{ id: number, urls: string[], texts: string[], vertical: boolean }>} */ event) => {
@@ -88,7 +99,7 @@ self.onmessage = async (/** @type {MessageEvent<{ id: number, urls: string[], te
   try {
     const sources = []
     for (const url of urls) sources.push(await open(url))
-    /** @type {Record<string, { contours: import('../ttf.js').TtfContour[], advance: number } | null>} */
+    /** @type {Record<string, { contours: import('../ttf.js').TtfContour[], advance: number, turned: boolean } | null>} */
     const glyphs = {}
     for (const text of texts) {
       glyphs[text] = null

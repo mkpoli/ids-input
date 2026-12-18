@@ -28,7 +28,7 @@ try {
 
   const font = /** @type {any} */ (fontkit.create(await save('TTF')))
   assert.equal(font.familyName, 'IDS Typeset')
-  for (const char of [...text]) assert.ok(font.glyphForCodePoint(char.codePointAt(0)).id, `the font draws ${char}`)
+  for (const char of text) assert.ok(font.glyphForCodePoint(char.codePointAt(0)).id, `the font draws ${char}`)
   assert.ok(font.glyphForCodePoint(0xe000).path.commands.length > 20, 'the first description has an outline')
   assert.match(font.getName('copyright') ?? '', /Ministry of Digital Affairs/, 'the font carries its face font’s copyright')
 
@@ -46,6 +46,29 @@ try {
   const pdf = await save('PDF')
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', 'Typst writes a PDF')
   assert.ok(pdf.includes('IDS'), 'the PDF embeds the passage font')
+
+  // A character written with combining marks is a character of its own, and the bare letter keeps
+  // its glyph; in vertical lines Latin letters stay upright.
+  /** @param {object} settings @param {string} text */
+  const fontFor = async (settings, text) => {
+    const fresh = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    await fresh.addInitScript(value => localStorage.setItem('ids-input:typeset', value), JSON.stringify({ ...settings, text, view: 'page', pageFormat: 'ttf' }))
+    await fresh.goto(`${base}/typeset.html?lang=en`, { waitUntil: 'domcontentloaded' })
+    await fresh.locator('.sheet[data-ready]').waitFor({ timeout: 300000 })
+    const wait = fresh.waitForEvent('download', { timeout: 300000 })
+    await fresh.getByRole('button', { name: 'Save TTF' }).click()
+    const bytes = readFileSync(/** @type {string} */ (await (await wait).path()))
+    await fresh.close()
+    return /** @type {any} */ (fontkit.create(bytes))
+  }
+  const vietnamese = await fontFor({ face: 'woodblock', direction: 'horizontal' }, 'Tie\u0302\u0301ng Vie\u0323\u0302t e')
+  const bare = vietnamese.glyphForCodePoint(0x65)
+  const marked = vietnamese.glyphForCodePoint(0xe000)
+  assert.ok(marked.id && bare.id && marked.id !== bare.id, 'ế has a glyph of its own')
+  assert.ok(marked.bbox.maxY > bare.bbox.maxY + 100, 'ế carries its marks above the letter and e does not')
+  const upright = await fontFor({ face: 'pen-writing', direction: 'vertical' }, 'ABC，')
+  const letter = upright.glyphForCodePoint(0x41)
+  assert.ok(letter.bbox.maxY - letter.bbox.minY > letter.bbox.maxX - letter.bbox.minX, 'A stands upright in vertical lines')
   console.log('typeset: downloads checked')
 } finally {
   await browser.close()

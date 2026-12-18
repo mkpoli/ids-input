@@ -1,7 +1,7 @@
 // Typst in the page: the compiler and renderer from typst.ts, with the passage's font as the only
 // font. The compiler's WebAssembly (28 MB) is larger than a file the site may serve, so it is read
 // from jsDelivr at the version the package pins; the renderer's is served with the page.
-import { createTypstCompiler, createTypstFontBuilder, createTypstRenderer } from '@myriaddreamin/typst.ts'
+import { createTypstCompiler, createTypstFontBuilder, createTypstRenderer, initOptions } from '@myriaddreamin/typst.ts'
 import rendererWasm from '@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url'
 import { version } from '@myriaddreamin/typst-ts-web-compiler/package.json'
 
@@ -14,7 +14,7 @@ const load = () => loading ??= (async () => {
   const compiler = createTypstCompiler()
   const renderer = createTypstRenderer()
   await Promise.all([
-    compiler.init({ beforeBuild: [], getModule: () => COMPILER_WASM }),
+    compiler.init({ beforeBuild: [initOptions.disableDefaultFontAssets()], getModule: () => COMPILER_WASM }),
     renderer.init({ beforeBuild: [], getModule: () => rendererWasm }),
   ])
   return { compiler, renderer }
@@ -25,16 +25,26 @@ export const warmTypst = () => { load().catch(() => {}) }
 
 let fontsOf = /** @type {Uint8Array | null} */ (null)
 
+/** The compile running now: a compile swaps the compiler's fonts, so they run one at a time. */
+let queue = /** @type {Promise<unknown>} */ (Promise.resolve())
+
 /**
- * Compiles `source` set in `font`: an SVG of its pages, or its diagnostics.
+ * Compiles `source` set in `font`: an SVG of its pages, or a PDF, with its diagnostics.
  * @param {string} source @param {Uint8Array} font @param {'svg' | 'pdf'} format
  * @returns {Promise<{ svg?: string, pdf?: Uint8Array, errors: string[] }>}
  */
-export async function compileTypst(source, font, format) {
+export function compileTypst(source, font, format) {
+  const next = queue.then(() => compile(source, font, format))
+  queue = next.catch(() => {})
+  return next
+}
+
+/** @param {string} source @param {Uint8Array} font @param {'svg' | 'pdf'} format @returns {Promise<{ svg?: string, pdf?: Uint8Array, errors: string[] }>} */
+async function compile(source, font, format) {
   const { compiler, renderer } = await load()
   if (fontsOf !== font) {
     const builder = createTypstFontBuilder()
-    await builder.init({ beforeBuild: [], getModule: () => COMPILER_WASM })
+    await builder.init({ beforeBuild: [initOptions.disableDefaultFontAssets()], getModule: () => COMPILER_WASM })
     await builder.addFontData(font)
     await builder.build(async resolver => compiler.setFonts(resolver))
     fontsOf = font
@@ -46,14 +56,3 @@ export async function compileTypst(source, font, format) {
   if (format === 'pdf') return { pdf: result.result, errors }
   return { svg: await renderer.renderSvg({ format: 'vector', artifactContent: result.result }), errors }
 }
-
-/**
- * The Typst document a passage starts as.
- * @param {{ family: string, size: number, leading: number, tracking: number, width: number, markup: string }} options
- */
-export const typstDocument = ({ family, size, leading, tracking, width, markup }) => `#set page(width: ${width}mm, height: auto, margin: 12mm)
-#set text(font: "${family}", size: ${size}pt, tracking: ${tracking}em)
-#set par(leading: ${leading}em, justify: true)
-
-${markup}
-`

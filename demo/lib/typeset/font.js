@@ -10,8 +10,8 @@ import { DRAWN, FACE_FONTS, noticeOf } from './faces.js'
 import { assignPua, encoded, pieces } from './text.js'
 
 /** @typedef {import('./faces.js').Face} Face */
-/** @typedef {{ contours: import('../ttf.js').TtfContour[], advance: number }} Glyph */
-/** @typedef {{ bytes: Uint8Array, text: string, pua: Map<string, number>, glyphs: Map<number, import('../ttf.js').FontGlyph>, missing: string[], failed: Map<string, string>, pending: number }} PassageFont */
+/** @typedef {{ contours: import('../ttf.js').TtfContour[], advance: number, turned?: boolean }} Glyph */
+/** @typedef {{ source: string, face: Face, vertical: boolean, bytes: Uint8Array, text: string, pua: Map<string, number>, glyphs: Map<number, import('../ttf.js').FontGlyph>, missing: string[], failed: Map<string, string>, pending: number }} PassageFont */
 
 export const FAMILY = 'IDS Typeset'
 
@@ -49,6 +49,14 @@ function fontGlyphs(urls, texts, vertical) {
       if (error) entry?.reject(new Error(error))
       else entry?.resolve(glyphs)
     }
+    // A worker that cannot start or that fails answers no one: every request waiting on it fails.
+    worker.onerror = event => {
+      event.preventDefault()
+      for (const entry of waiting.values()) entry.reject(new Error(event.message || 'The font worker stopped'))
+      waiting.clear()
+      worker?.terminate()
+      worker = null
+    }
   }
   const id = ++asked
   return new Promise((resolve, reject) => {
@@ -81,13 +89,14 @@ export function createPassageFonts() {
     const { fonts, drawn: drawsFirst } = FACE_FONTS[face]
     // Line breaks and tabs are the layout's; spaces are glyphs of the font.
     const chars = [...new Set(list.filter(piece => !piece.description && !/^[\n\r\t]$/.test(piece.text)).map(piece => piece.text))]
-    const descriptions = [...pua.keys()]
+    const descriptions = list.filter(piece => piece.description).map(piece => piece.text)
     const fontKey = (/** @type {string} */ char) => `${face}\0${vertical ? 'v' : 'h'}\0${char}`
     const drawKey = (/** @type {string} */ char) => `${face}\0${char}`
     // Ideographs a drawn face takes from the export, and everything from the fonts otherwise.
-    const fromExport = (/** @type {string} */ char) => drawsFirst && DRAWN.test(char)
+    const fromExport = (/** @type {string} */ char) => drawsFirst && DRAWN.test(char) && !fromFonts.get(fontKey(char))?.turned
 
-    const asking = chars.filter(char => !fromExport(char) && !fromFonts.has(fontKey(char)))
+    // In vertical lines a drawn face still takes the fonts' vertical forms of kana and punctuation.
+    const asking = chars.filter(char => (vertical || !fromExport(char)) && !fromFonts.has(fontKey(char)))
     if (asking.length) {
       const glyphs = await fontGlyphs(fonts, asking, vertical)
       for (const char of asking) fromFonts.set(fontKey(char), glyphs[char] ?? null)
@@ -108,34 +117,49 @@ export function createPassageFonts() {
       /** @type {Map<string, string>} */
       const failed = new Map()
       let pending = 0
+      // A character with marks or a selector is written at a code point of its own, as a description is.
+      const codeOf = (/** @type {string} */ char) => pua.get(char) ?? /** @type {number} */ (char.codePointAt(0))
       for (const char of chars) {
         const own = fromExport(char) ? null : fromFonts.get(fontKey(char))
-        const made = own ?? (DRAWN.test(char) ? drawn.get(drawKey(char)) : undefined)
-        if (made && typeof made === 'object') glyphs.push({ codePoint: /** @type {number} */ (char.codePointAt(0)), ...made })
+        const made = own ?? (DRAWN.test(char) ? drawn.get(drawKey(char)) ?? thrown.get(char) : undefined)
+        if (made && typeof made === 'object') glyphs.push({ codePoint: codeOf(char), contours: made.contours, advance: made.advance })
         else if (made === undefined && DRAWN.test(char)) pending++
         else missing.push(char)
       }
       for (const [description, codePoint] of pua) {
-        const made = drawn.get(drawKey(description))
-        if (made && typeof made === 'object') glyphs.push({ codePoint, ...made })
+        if (!descriptions.includes(description)) continue
+        const made = drawn.get(drawKey(description)) ?? thrown.get(description)
+        if (made && typeof made === 'object') glyphs.push({ codePoint, contours: made.contours, advance: made.advance })
         else if (made === undefined) pending++
         else failed.set(description, made)
       }
-      // A character with a selector or a mark keeps the base character's glyph; the font has one per code point.
-      const seen = new Set()
-      const unique = glyphs.filter(glyph => !seen.has(glyph.codePoint) && seen.add(glyph.codePoint))
-      return { bytes: buildFont({ glyphs: unique, familyName: FAMILY, ...noticeOf(face) }), text: encoded(list, pua), pua, glyphs: new Map(unique.map(glyph => [glyph.codePoint, glyph])), missing, failed, pending }
+      const byCode = new Map(glyphs.map(glyph => [glyph.codePoint, glyph]))
+      return {
+        source: text, face, vertical,
+        bytes: buildFont({ glyphs, familyName: FAMILY, ...noticeOf(face) }),
+        // What the font does not draw yet stays as written, for the page's fallback fonts.
+        text: encoded(list, pua, codePoint => byCode.has(codePoint)),
+        pua, glyphs: byCode, missing, failed, pending,
+      }
     }
 
+    /** Why a drawing failed in this build: the composer or the network may answer the next one. @type {Map<string, string>} */
+    const thrown = new Map()
     let last = 0
-    for (const item of toDraw) {
+    for (const item of new Set(toDraw)) {
       if (drawn.has(drawKey(item))) continue
+      // The composer answers one request at a time and a newer one ends the one before, so a build
+      // that has been replaced must send none.
+      signal?.throwIfAborted()
       if (progress && performance.now() - last > 250) { progress(assemble()); last = performance.now() }
-      try {
-        drawn.set(drawKey(item), drawnGlyph(await previewOf(face)(item, { signal })))
-      } catch (error) {
-        signal?.throwIfAborted()
-        drawn.set(drawKey(item), /** @type {Error} */ (error).message)
+      for (let attempt = 0; attempt < 2 && !drawn.has(drawKey(item)); attempt++) {
+        try {
+          drawn.set(drawKey(item), drawnGlyph(await previewOf(face)(item, { signal })))
+          thrown.delete(item)
+        } catch (error) {
+          signal?.throwIfAborted()
+          thrown.set(item, /** @type {Error} */ (error).message)
+        }
       }
     }
     return assemble()
