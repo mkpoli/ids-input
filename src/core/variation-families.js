@@ -7,6 +7,7 @@ import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/c
 import { isNode, leaves, parse, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
 import { characterScript, partScript } from './scripts.js'
+import { crossedFamily, isCrossed } from './crossed.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
@@ -91,6 +92,7 @@ export function variationFamiliesOfPart(part, lookup, context) {
   for (const assimilation of assimilationFamiliesFor(text)) {
     if (assimilatedScript(text) !== 'han' && !available.some(group => group.id === assimilation.id)) available.push(assimilation)
   }
+  if (isCrossed(text) && !available.some(group => group.id === crossedFamily.id)) available.push(crossedFamily)
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {
     if (!site.path.length && groups.some(group => group.id === yaoFamily.id)) {

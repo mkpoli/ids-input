@@ -20,7 +20,7 @@
   const original = $derived(family.subjects.length === 1 ? family.subjects[0] : knownHost && family.subjects.includes(knownHost) ? knownHost : null)
   const host = $derived(original ?? family.subjects[0] ?? current)
   const reference = $derived(/^(UCV|NUCV|IVD)\/[a-z0-9.-]+$/i.test(family.id) ? family.id.replace('/', ' ') : '')
-  const heading = $derived(reference || t('ids.variants.label', { part: host }) + (family.occurrence && family.occurrence.count > 1 ? ' · ' + (family.occurrence.index + 1) + '/' + family.occurrence.count : ''))
+  const heading = $derived(reference || t('ids.variants.label', { part: family.label ?? host }) + (family.occurrence && family.occurrence.count > 1 ? ' · ' + (family.occurrence.index + 1) + '/' + family.occurrence.count : ''))
   /** Spell out invisible selectors, including those inside a compound IDS. @param {string} text */
   const spelling = text => [...text].map(char => isSelector(char) ? ' ' + codePoints(char) + ' ' : char).join('').trim()
   /** @param {string | null} id */
