@@ -56,20 +56,30 @@ total="$(wc -l <"$work/all")"
 
 # `versions.json` lists what the bucket holds, newest first. The Worker serves it at /versions, and
 # another site reads it to choose an export instead of hard-coding one.
-# `rclone cat` of a file the bucket does not hold exits 0 and prints nothing, and `jq` with no input
-# document answers nothing either: the list starts as an empty one.
-current="$(rclone cat "r2:$bucket/versions.json" 2>/dev/null || true)"
+# A file the bucket does not hold reads as nothing (`rclone cat` prints nothing, or exits 3 or 4 where
+# the backend reports it missing); any other failure stops the publish, which would otherwise rewrite
+# the list as this version alone or take a delta for a full version.
+bucket_text() {
+  rclone cat "r2:$bucket/$1" 2>/dev/null || {
+    local status=$?
+    [ "$status" = 3 ] || [ "$status" = 4 ] || { echo "reading r2:$bucket/$1 failed ($status)" >&2; exit 1; }
+  }
+}
+current="$(bucket_text versions.json)"
 [ -n "$current" ] || current='[]'
 
 # The base: the newest other version of the same face and layout (the version less its commit), or the
 # full version it was itself published over, so a delta is never more than one step from its files.
+# A version is never its own base, and a `.delta.json` that cannot be read stops the publish.
 base=''
 if [ -z "$full" ]; then
   family="${version#*-}"
   while read -r candidate; do
     [ "$candidate" != "$version" ] && [ "${candidate#*-}" = "$family" ] || continue
-    delta="$(rclone cat "r2:$bucket/$candidate/.delta.json" 2>/dev/null || true)"
-    base="$([ -n "$delta" ] && jq -er '.base' <<<"$delta" || echo "$candidate")"
+    delta="$(bucket_text "$candidate/.delta.json")"
+    if [ -n "$delta" ]; then resolved="$(jq -er '.base | strings' <<<"$delta")"; else resolved="$candidate"; fi
+    [ "$resolved" != "$version" ] || continue
+    base="$resolved"
     break
   done < <(jq -r '.[]' <<<"$current")
 fi
@@ -100,19 +110,22 @@ if [ "$dry_run" = --dry-run ]; then
 fi
 
 if [ -n "$base" ]; then
-  # `.delta.json` goes first: the Worker reads it once per version, so it must be there before the
-  # version can be asked for.
-  jq -n --arg base "$base" --rawfile removed "$work/removed" \
-    '{ base: $base, removed: ($removed | split("\n") | map(select(. != ""))) }' \
-    | rclone rcat "r2:$bucket/$version/.delta.json"
+  # `.delta.json` goes last: until it is there, the version answers 404 for a file it does not hold
+  # yet, kept for five minutes, where with it the base's old bytes would be kept for a year.
   rclone copy "$directory" "r2:$bucket/$version" --files-from "$work/changed" \
     --checksum --transfers 64 --checkers 64 --stats-one-line --stats 30s
   rclone check "$directory" "r2:$bucket/$version" --files-from "$work/changed" --size-only >/dev/null
+  jq -n --arg base "$base" --rawfile removed "$work/removed" \
+    '{ base: $base, removed: ($removed | split("\n") | map(select(. != ""))) }' \
+    | rclone rcat "r2:$bucket/$version/.delta.json"
 else
   # Compared by size and MD5: a file published before is left alone, where a comparison by time would
   # rewrite its time with a server-side copy, one billed write each.
   rclone copy "$directory" "r2:$bucket/$version" "${exclude[@]}" \
     --checksum --transfers 64 --checkers 64 --stats-one-line --stats 30s
+  # A version published as a delta before is a full one now: its `.delta.json` goes, after the copy,
+  # so no file is missing in between.
+  rclone deletefile "r2:$bucket/$version/.delta.json" 2>/dev/null || true
   rclone check "$directory" "r2:$bucket/$version" "${exclude[@]}" --size-only >/dev/null
 fi
 

@@ -30,7 +30,8 @@ function split(path) {
 /**
  * A version published as a delta holds only the files that differ from a full version, its base, and
  * names that base in `.delta.json` with the files the base holds and it does not. Null for a full
- * version. Read once per version and isolate: a published version never changes.
+ * version. A delta found is kept per isolate, since a published version never changes; a missing one
+ * is asked again, because the publish writes `.delta.json` after the files.
  * @type {Map<string, Promise<{ base: string, removed: Set<string> } | null>>}
  */
 const deltas = new Map()
@@ -39,7 +40,7 @@ function deltaOf(env, version) {
     // Any path may name a version, so the map is bounded.
     if (deltas.size >= 256) deltas.clear()
     deltas.set(version, env.COMPOSER.get(`${version}/.delta.json`).then(async object => {
-      if (!object) return null
+      if (!object) { deltas.delete(version); return null }
       const { base, removed = [] } = JSON.parse(await object.text())
       return { base, removed: new Set(removed) }
     }).catch(error => { deltas.delete(version); throw error }))

@@ -73,6 +73,14 @@ describe('the composer export Worker', () => {
     expect(await (await call('/v1-sans-f7/manifest.json', files)).text()).toBe('{"commit":"v1"}')
   })
 
+  it('finds a delta written after the version was first asked for', async () => {
+    const files = new Map([['v1-pen-f7/p/65c.json', { body: bytes('base shard') }]])
+    // The publish writes `.delta.json` after the files: a request before it finds nothing.
+    expect((await call('/v2-pen-f7/p/65c.json', files)).status).toBe(404)
+    files.set('v2-pen-f7/.delta.json', { body: bytes('{"base":"v1-pen-f7","removed":[]}') })
+    expect(await (await call('/v2-pen-f7/p/65c.json', files)).text()).toBe('base shard')
+  })
+
   it('lets any site read an export, and answers a preflight', async () => {
     const file = await call('/v1-serif-f7/manifest.json', exportFiles())
     expect(file.headers.get('access-control-allow-origin')).toBe('*')
