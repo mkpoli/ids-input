@@ -38,14 +38,16 @@ echo "publishing $version ($(jq -r '.format' "$directory/manifest.json") format,
 
 if [ "$dry_run" = --dry-run ]; then
   rclone copy "$directory" "r2:$bucket/$version" --exclude '.work/**' --exclude '.export' --exclude '.complete' \
-    --dry-run --stats-one-line 2>&1 | tail -2
+    --checksum --dry-run --stats-one-line 2>&1 | tail -2
   echo "dry run: nothing written"
   exit 0
 fi
 
+# Compared by size and MD5: a file published before is left alone, where a comparison by time would
+# rewrite its time with a server-side copy, one billed write each.
 rclone copy "$directory" "r2:$bucket/$version" \
   --exclude '.work/**' --exclude '.export' --exclude '.complete' \
-  --transfers 64 --checkers 64 --stats-one-line --stats 30s
+  --checksum --transfers 64 --checkers 64 --stats-one-line --stats 30s
 
 # `versions.json` lists what the bucket holds, newest first. The Worker serves it at /versions, and
 # another site reads it to choose an export instead of hard-coding one.
