@@ -277,7 +277,7 @@ export function parse(text, { open = false } = {}) {
 
 /** The other readings `text` may take when the first fails, in the order they are tried.
  * @param {string | null | undefined} text @returns {Reading[]} */
-const readings = text => [.../** @type {Reading[]} */ (/[{&#]/.test(text ?? '') ? ['literal'] : []),
+const readings = text => [.../** @type {Reading[]} */ (/[{&#(]/.test(text ?? '') ? ['literal'] : []),
   // Only a description takes the variant reading: 木A alone is two components, not 木 in form A.
   .../** @type {Reading[]} */ (VARIANT_AFTER.test(text ?? '') && isSequence(text) ? ['variant'] : [])]
 
