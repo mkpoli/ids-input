@@ -1,5 +1,6 @@
 // The composer exports ids-input draws from: han-compose's `export-web` output, stored one folder per
-// version in this Worker's own R2 bucket and served under `/<version>/`. A version never changes once
+// version in this Worker's own R2 bucket and served under `/<version>/`. A folder may hold only what
+// differs from an earlier full version (`.delta.json`), which serves the rest. A version never changes once
 // stored, so its files are cached for good, and a file a version lacks stays missing: that answer is
 // kept at the edge for five minutes too. Any site may read them: an export is public and read-only,
 // and a read sends no credentials.
@@ -26,6 +27,26 @@ function split(path) {
   return { key: `${version}/${file}`, version }
 }
 
+/**
+ * A version published as a delta holds only the files that differ from a full version, its base, and
+ * names that base in `.delta.json` with the files the base holds and it does not. Null for a full
+ * version. Read once per version and isolate: a published version never changes.
+ * @type {Map<string, Promise<{ base: string, removed: Set<string> } | null>>}
+ */
+const deltas = new Map()
+function deltaOf(env, version) {
+  if (!deltas.has(version)) {
+    // Any path may name a version, so the map is bounded.
+    if (deltas.size >= 256) deltas.clear()
+    deltas.set(version, env.COMPOSER.get(`${version}/.delta.json`).then(async object => {
+      if (!object) return null
+      const { base, removed = [] } = JSON.parse(await object.text())
+      return { base, removed: new Set(removed) }
+    }).catch(error => { deltas.delete(version); throw error }))
+  }
+  return deltas.get(version)
+}
+
 /** Whether a key holds gzip bytes the client unpacks: a record shard (`g/`) or a host list (`p/`). */
 const isShard = key => /^[^/]+\/[gp]\//.test(key)
 
@@ -49,6 +70,10 @@ export async function composerFile(env, path, request, ctx) {
   let object
   try {
     object = await env.COMPOSER.get(found.key)
+    // A file a delta does not hold is its base's, unless the delta removed it.
+    const delta = !object && found.version ? await deltaOf(env, found.version) : null
+    const file = found.version ? found.key.slice(found.version.length + 1) : ''
+    if (delta && !delta.removed.has(file)) object = await env.COMPOSER.get(`${delta.base}/${file}`)
   } catch (error) {
     return Response.json({ detail: 'The export store could not be read.' }, { status: 503,
       headers: { 'cache-control': 'no-store', ...SHARED } })

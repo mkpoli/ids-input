@@ -2,10 +2,11 @@ import { describe, expect, it } from 'bun:test'
 
 import worker, { composerFile } from '../composer/src/index.js'
 
-/** An R2 binding over a Map, with the three fields the Worker reads. */
+/** An R2 binding over a Map, with the fields the Worker reads. */
 const store = (files) => ({ COMPOSER: { get: async key => {
   const value = files.get(key)
-  return value === undefined ? null : { body: value.body, size: value.body.length, httpEtag: `"${key}"` }
+  return value === undefined ? null : { body: value.body, size: value.body.length, httpEtag: `"${key}"`,
+    text: async () => new TextDecoder().decode(value.body) }
 } } })
 const bytes = (text) => new TextEncoder().encode(text)
 const call = (path, files, method = 'GET') => worker.fetch(new Request(`https://composer.test${path}`, { method }), store(files))
@@ -51,6 +52,25 @@ describe('the composer export Worker', () => {
     expect((await call('/nofile', exportFiles())).status).toBe(404)
     expect((await call('/versions.json', exportFiles())).status).toBe(404)
     expect((await call('/v1-serif-f7/../../secrets.json', exportFiles())).status).toBe(404)
+  })
+
+  it('serves a delta version its own files, its base the rest, and not what it removed', async () => {
+    const files = new Map([
+      ['v1-sans-f7/manifest.json', { body: bytes('{"commit":"v1"}') }],
+      ['v1-sans-f7/p/65c.json', { body: bytes('base shard') }],
+      ['v1-sans-f7/p/gone.json', { body: bytes('dropped') }],
+      ['v2-sans-f7/.delta.json', { body: bytes('{"base":"v1-sans-f7","removed":["p/gone.json"]}') }],
+      ['v2-sans-f7/manifest.json', { body: bytes('{"commit":"v2"}') }],
+    ])
+    expect(await (await call('/v2-sans-f7/manifest.json', files)).text()).toBe('{"commit":"v2"}')
+    const inherited = await call('/v2-sans-f7/p/65c.json', files)
+    expect(inherited.status).toBe(200)
+    expect(await inherited.text()).toBe('base shard')
+    expect(inherited.headers.get('cache-control')).toContain('immutable')
+    expect((await call('/v2-sans-f7/p/gone.json', files)).status).toBe(404)
+    expect((await call('/v2-sans-f7/p/none.json', files)).status).toBe(404)
+    // The base itself is unchanged by the delta.
+    expect(await (await call('/v1-sans-f7/manifest.json', files)).text()).toBe('{"commit":"v1"}')
   })
 
   it('lets any site read an export, and answers a preflight', async () => {
