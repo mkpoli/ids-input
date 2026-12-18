@@ -946,6 +946,7 @@
   "typeset.missing": "Bu yazı tipinde yok: {glyphs}",
   "typeset.failed": "Çizilmedi: {items}",
   "typeset.typstLoading": "Typst yükleniyor…",
+  "typeset.edit": "{char} karakterini düzenle",
   "page.home.description": "İdeografik betimleme dizileri (IDS) oluşturup düzenleyin, Han karakterlerini parçalarına göre bulun, Han ve Tangut biçimlerini önizleyin ve SVG veya PNG görselleri dışa aktarın.",
   "page.sources.description": "IDS Workshop'un okuduğu veya alıntıladığı tüm kaynaklar: veriler, yazı tipleri, kodlar, başvuru eserleri ve önceki çalışmalar, örneklerinin dayandığı kayıtlarla birlikte.",
   "page.components.description": "IDS Workshop'un bir betimlemede kullanabileceği tüm parçalar: bileşenler, çizgiler, diğer yazı sistemleri ve kodlanmamış biçimler, arama özelliğiyle birlikte.",

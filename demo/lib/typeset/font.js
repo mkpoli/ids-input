@@ -24,6 +24,23 @@ const previewOf = face => {
   return preview
 }
 
+/** The request the face's composer is answering: it answers one at a time, and a newer request ends the one before. */
+let drawing = /** @type {Promise<unknown>} */ (Promise.resolve())
+
+/**
+ * The composer's drawing of `text` in `face`, after the requests before it.
+ * @param {Face} face @param {string} text @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<any>}
+ */
+export function drawIn(face, text, { signal } = {}) {
+  const next = drawing.then(() => {
+    signal?.throwIfAborted()
+    return previewOf(face)(text, { signal })
+  })
+  drawing = next.catch(() => {})
+  return next
+}
+
 /** The composer's drawing of `text` as an em-square glyph, or the reason it has none. @param {any} drawing @returns {Glyph | string} */
 function drawnGlyph(drawing) {
   if (drawing.missing?.length) return drawing.missing.join(' ')
@@ -148,13 +165,12 @@ export function createPassageFonts() {
     let last = 0
     for (const item of new Set(toDraw)) {
       if (drawn.has(drawKey(item))) continue
-      // The composer answers one request at a time and a newer one ends the one before, so a build
-      // that has been replaced must send none.
+      // A build that has been replaced sends no more requests.
       signal?.throwIfAborted()
       if (progress && performance.now() - last > 250) { progress(assemble()); last = performance.now() }
       for (let attempt = 0; attempt < 2 && !drawn.has(drawKey(item)); attempt++) {
         try {
-          drawn.set(drawKey(item), drawnGlyph(await previewOf(face)(item, { signal })))
+          drawn.set(drawKey(item), drawnGlyph(await drawIn(face, item, { signal })))
           thrown.delete(item)
         } catch (error) {
           signal?.throwIfAborted()

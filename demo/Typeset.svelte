@@ -9,12 +9,13 @@
   import RangeField from './ui/controls/RangeField.svelte'
   import ColorField from './ui/controls/ColorField.svelte'
   import Switch from './ui/controls/Switch.svelte'
+  import Dialog from './ui/Dialog.svelte'
   import { translator } from '../src/svelte/index.js'
   import { LOCALES, appMessages } from './lib/locales.js'
   import { load, save } from './lib/storage.js'
   import { FACES } from './lib/typeset/faces.js'
   import { FAMILY, createPassageFonts } from './lib/typeset/font.js'
-  import { encoded, pieces, typstMarkup } from './lib/typeset/text.js'
+  import { pieces, typstMarkup } from './lib/typeset/text.js'
   import { download, pngOf, sheetSvg } from './lib/typeset/export.js'
 
   const params = new URLSearchParams(location.search)
@@ -192,7 +193,60 @@ ${typstMarkup(text)}
   $effect(() => { if (view === 'typst' && current) untrack(() => typeset(/** @type {any} */ (font))) })
 
   /** The passage in the font's code points: what the font does not draw yet stays as written. */
-  const shownText = $derived(font ? encoded(pieces(text), font.pua, codePoint => /** @type {any} */ (font).glyphs.has(codePoint)) : text)
+  const cells = $derived.by(() => {
+    let at = 0
+    return pieces(text).map(piece => {
+      const start = at
+      at += piece.text.length
+      const codePoint = font?.pua.get(piece.text)
+      const glyph = codePoint !== undefined && font?.glyphs.has(codePoint) ? String.fromCodePoint(codePoint) : piece.text
+      return { ...piece, start, glyph, editable: !/^\s+$/u.test(piece.text) }
+    })
+  })
+
+  // Any character of the page opens the IDS input on it; Use writes the sequence in its place.
+  /** @type {{ text: string, description: boolean, start: number } | null} */
+  let editing = $state(null)
+  let editOpen = $state(false)
+  /** @type {HTMLElement | null} */
+  let editAnchor = $state(null)
+  /** @type {Promise<typeof import('./ui/TypesetEditor.svelte')> | null} */
+  let editorModule = null
+  /** The character the arrow keys are on: the one place in the page the Tab key stops. */
+  let focusAt = $state(0)
+  /** @param {number} index @param {HTMLElement} element */
+  function edit(index, element) {
+    const piece = cells[index]
+    if (!piece?.editable) return
+    editorModule ??= import('./ui/TypesetEditor.svelte')
+    focusAt = index
+    editing = { text: piece.text, description: piece.description, start: piece.start }
+    editAnchor = element
+    editOpen = true
+  }
+  /** @param {string} sequence */
+  function use(sequence) {
+    const target = editing
+    editOpen = false
+    if (!target || !sequence || text.slice(target.start, target.start + target.text.length) !== target.text) return
+    text = text.slice(0, target.start) + sequence + text.slice(target.start + target.text.length)
+  }
+  /** @param {KeyboardEvent} event @param {number} index */
+  function moveFocus(event, index) {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); edit(index, /** @type {HTMLElement} */ (event.currentTarget)); return }
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -Infinity, End: Infinity }[event.key]
+    if (!step) return
+    event.preventDefault()
+    const editable = cells.flatMap((piece, i) => piece.editable ? [i] : [])
+    const here = editable.indexOf(index)
+    const next = editable[Math.max(0, Math.min(editable.length - 1, Number.isFinite(step) ? here + step : step < 0 ? 0 : editable.length - 1))]
+    if (next === undefined) return
+    focusAt = next
+    const target = /** @type {HTMLElement | null} */ (sheet.querySelector(`[data-at="${next}"]`))
+    target?.focus()
+  }
+  const firstEditable = $derived(cells.findIndex(piece => piece.editable))
+  const tabStop = $derived(cells[focusAt]?.editable ? focusAt : firstEditable)
 </script>
 
 <svelte:head>
@@ -218,7 +272,10 @@ ${typstMarkup(text)}
           <div class="sheet" bind:this={sheet} data-ready={current ? '' : undefined} lang="zh" data-face={face} data-vertical={vertical ? '' : undefined}
             style:--family={family ? `'${family}'` : 'none'} style:--size={`${size}px`} style:--leading={leading}
             style:--tracking={`${tracking}em`} style:--measure={measure} style:--ink={ink}
-            style:--paper={transparent ? 'transparent' : paper}>{shownText}</div>
+            style:--paper={transparent ? 'transparent' : paper}
+            >{#each cells as piece, index (index)}{#if piece.editable}<span class="char" role="button" tabindex={index === tabStop ? 0 : -1} data-at={index}
+              title={t('typeset.edit', { char: piece.text })} aria-label={t('typeset.edit', { char: piece.text })}
+              onclick={event => edit(index, event.currentTarget)} onkeydown={event => moveFocus(event, index)}>{piece.glyph}</span>{:else}{piece.glyph}{/if}{/each}</div>
         </div>
       {:else}
         <div class="typst">
@@ -289,6 +346,16 @@ ${typstMarkup(text)}
       </fieldset>
     </section>
   </main>
+
+  <Dialog bind:open={editOpen} popover wide anchor={editAnchor} title={editing ? t('typeset.edit', { char: editing.text }) : ''} closeLabel={t('app.close')}>
+    {#if editing && editOpen && editorModule}
+      {#await editorModule then { default: Editor }}
+        {#key editing}
+          <Editor piece={editing} {face} {messages} {locale} onuse={use} />
+        {/key}
+      {/await}
+    {/if}
+  </Dialog>
 </div>
 
 <style>
@@ -312,6 +379,9 @@ ${typstMarkup(text)}
   .sheet[data-face='fangsong']{--face:var(--cjk-fangsong)}
   .sheet[data-face='pen-writing']{--face:var(--cjk-pen-writing)}
   .sheet[data-vertical]{writing-mode:vertical-rl;text-orientation:upright}
+  .char{border-radius:2px;cursor:pointer;outline-offset:1px}
+  .char:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+  .char:focus-visible{outline:2px solid var(--ui-color-accent)}
   .typst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--ui-space-lg);min-block-size:0}
   .source{display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--ui-space-2xs);min-block-size:0}
   .source textarea{block-size:100%;min-block-size:16rem;resize:none;font-family:var(--ui-font-mono),var(--cjk-sans);font-size:var(--ui-text-sm);line-height:1.6}

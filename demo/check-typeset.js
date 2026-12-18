@@ -69,7 +69,31 @@ try {
   const upright = await fontFor({ face: 'pen-writing', direction: 'vertical' }, 'ABC，')
   const letter = upright.glyphForCodePoint(0x41)
   assert.ok(letter.bbox.maxY - letter.bbox.minY > letter.bbox.maxX - letter.bbox.minX, 'A stands upright in vertical lines')
-  console.log('typeset: downloads checked')
+
+  // Any character of the page opens the IDS input on it: used unchanged it stays, and a new
+  // sequence takes its place in the text. The arrow keys move between characters.
+  const editing = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await editing.addInitScript(() => localStorage.setItem('ids-input:typeset', JSON.stringify({ text: '永和九年', view: 'page' })))
+  await editing.goto(`${base}/typeset.html?lang=en`, { waitUntil: 'domcontentloaded' })
+  await editing.locator('.sheet[data-ready]').waitFor({ timeout: 300000 })
+  const textField = editing.getByLabel('Text', { exact: true })
+  await editing.locator('.sheet .char[tabindex="0"]').focus()
+  await editing.keyboard.press('ArrowRight')
+  assert.equal(await editing.evaluate(() => document.activeElement?.getAttribute('title')), 'Edit 和', 'the arrow keys move to the next character')
+  await editing.keyboard.press('Enter')
+  const sequence = editing.locator('dialog[open] input').first()
+  await editing.locator('dialog[open] .drawn svg').waitFor({ timeout: 300000 })
+  assert.equal(await sequence.inputValue(), '⿰禾口', 'the editor opens on the character’s description')
+  await editing.getByRole('button', { name: /Use this form/ }).click()
+  assert.equal(await textField.inputValue(), '永和九年', 'an unchanged character stays itself')
+  await editing.locator('.sheet .char[title="Edit 和"]').click()
+  await editing.locator('dialog[open] .drawn svg').waitFor({ timeout: 300000 })
+  await sequence.fill('⿰木木')
+  await editing.getByRole('button', { name: /Use this form/ }).click()
+  assert.equal(await textField.inputValue(), '永⿰木木九年', 'the new sequence takes the character’s place')
+  await editing.locator('.sheet[data-ready] .char[title="Edit ⿰木木"]').waitFor({ timeout: 300000 })
+  await editing.close()
+  console.log('typeset: downloads and editing checked')
 } finally {
   await browser.close()
 }

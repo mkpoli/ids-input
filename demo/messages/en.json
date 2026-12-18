@@ -946,6 +946,7 @@
   "typeset.missing": "Not in this face: {glyphs}",
   "typeset.failed": "Not drawn: {items}",
   "typeset.typstLoading": "Loading Typst…",
+  "typeset.edit": "Edit {char}",
   "page.home.description": "Build and edit ideographic description sequences (IDS), find Han characters by their parts, preview Han and Tangut forms, and export SVG or PNG images.",
   "page.sources.description": "Every source the IDS Workshop reads or cites: data, fonts, code, references and prior work, with the records behind its examples.",
   "page.components.description": "Every part the IDS Workshop can put in a description: components, strokes, other scripts and unencoded forms, with search.",

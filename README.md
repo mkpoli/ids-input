@@ -1508,7 +1508,9 @@ TrueType font for the passage with that drawing at a Private Use Area code point
 other characters' outlines from the face's own font (TW-Kai, Nôm Na Tống, Zhuque Fangsong, Kureedo
 and GenZui Sans, read with fontkit in a Worker). Sans and Serif draw their ideographs, kana and Hangul
 from the export as well. The page lays the passage out horizontally or vertically in that font and
-saves it as PNG or SVG outlines, as the font, or as the text in the font's code points. The Typst view
+saves it as PNG or SVG outlines, as the font, or as the text in the font's code points. Each character
+on the page opens the IDS input on it (click, or Enter after moving with the arrow keys), with a
+drawing in the face; Use writes the sequence in its place, and an unchanged character stays as it was. The Typst view
 compiles a document in the same font with [typst.ts](https://github.com/Myriad-Dreamin/typst.ts)
 and saves a PDF, an SVG or the `.typ` source; its compiler's WebAssembly (28 MB) is read from
 jsDelivr at the pinned version, as the site serves no file over 25 MiB. The downloaded font carries

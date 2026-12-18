@@ -946,6 +946,7 @@
   "typeset.missing": "Tiada dalam jenis huruf ini: {glyphs}",
   "typeset.failed": "Tidak dilukis: {items}",
   "typeset.typstLoading": "Memuatkan Typst…",
+  "typeset.edit": "Edit {char}",
   "page.home.description": "Bina dan sunting jujukan perihalan ideografik (IDS), cari aksara Han mengikut bahagiannya, pratinjau bentuk Han dan Tangut, serta eksport imej SVG atau PNG.",
   "page.sources.description": "Setiap sumber yang dibaca atau dipetik oleh IDS Workshop: data, fon, kod, rujukan dan karya terdahulu, berserta rekod di sebalik contohnya.",
   "page.components.description": "Setiap bahagian yang boleh dimasukkan oleh IDS Workshop ke dalam perihalan: komponen, lejang, skrip lain dan bentuk tidak berkod, berserta carian.",

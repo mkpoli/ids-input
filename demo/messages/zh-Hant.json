@@ -943,6 +943,7 @@
   "typeset.missing": "此字體中沒有：{glyphs}",
   "typeset.failed": "未繪製：{items}",
   "typeset.typstLoading": "正在載入Typst…",
+  "typeset.edit": "編輯{char}",
   "page.home.description": "建立和編輯表意文字描述序列（IDS），依部件查找漢字，預覽漢字與西夏文字形，匯出SVG或PNG圖像。",
   "page.sources.description": "IDS工坊讀取或引用的全部來源：資料、字體、程式碼、參考文獻與前人工作，以及範例所依據的記錄。",
   "page.components.description": "搜尋IDS工坊可用於描述的所有部件：漢字部件、筆畫、其他文字與未編碼字形。",
