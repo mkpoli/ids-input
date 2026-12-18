@@ -73,7 +73,7 @@ try {
   // Any character of the page opens the IDS input on it: used unchanged it stays, and a new
   // sequence takes its place in the text. The arrow keys move between characters.
   const editing = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  await editing.addInitScript(() => localStorage.setItem('ids-input:typeset', JSON.stringify({ text: '永和九年', view: 'page' })))
+  await editing.addInitScript(() => localStorage.setItem('ids-input:typeset', JSON.stringify({ text: '永和九年A', view: 'page', direction: 'horizontal' })))
   await editing.goto(`${base}/typeset.html?lang=en`, { waitUntil: 'domcontentloaded' })
   await editing.locator('.sheet[data-ready]').waitFor({ timeout: 300000 })
   const textField = editing.getByLabel('Text', { exact: true })
@@ -85,13 +85,27 @@ try {
   await editing.locator('dialog[open] .drawn svg').waitFor({ timeout: 300000 })
   assert.equal(await sequence.inputValue(), '⿰禾口', 'the editor opens on the character’s description')
   await editing.getByRole('button', { name: /Use this form/ }).click()
-  assert.equal(await textField.inputValue(), '永和九年', 'an unchanged character stays itself')
+  assert.equal(await textField.inputValue(), '永和九年A', 'an unchanged character stays itself')
   await editing.locator('.sheet .char[title="Edit 和"]').click()
   await editing.locator('dialog[open] .drawn svg').waitFor({ timeout: 300000 })
   await sequence.fill('⿰木木')
+  await editing.locator('.sheet .char[title="Edit 和"]').click()
+  assert.equal(await sequence.inputValue(), '⿰木木', 'clicking the character being edited keeps the edit')
   await editing.getByRole('button', { name: /Use this form/ }).click()
-  assert.equal(await textField.inputValue(), '永⿰木木九年', 'the new sequence takes the character’s place')
+  assert.equal(await textField.inputValue(), '永⿰木木九年A', 'the new sequence takes the character’s place')
+  // A character with no description opens empty, and the first sequence written is used.
+  await editing.locator('.sheet .char[title="Edit A"]').click()
+  await sequence.waitFor({ timeout: 300000 })
+  await sequence.fill('⿱日月')
+  await editing.getByRole('button', { name: /Use this form/ }).click()
+  await editing.waitForFunction(() => /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea')).value.endsWith('⿱日月'), null, { timeout: 30000 })
   await editing.locator('.sheet[data-ready] .char[title="Edit ⿰木木"]').waitFor({ timeout: 300000 })
+  // In vertical columns Down and Left go on through the text.
+  await editing.getByRole('radio', { name: 'Vertical', exact: true }).check({ force: true })
+  await editing.locator('.sheet[data-vertical][data-ready]').waitFor({ timeout: 300000 })
+  await editing.locator('.sheet .char[title="Edit 永"]').focus()
+  await editing.keyboard.press('ArrowLeft')
+  assert.equal(await editing.evaluate(() => document.activeElement?.getAttribute('title')), 'Edit ⿰木木', 'Left goes on in vertical text')
   await editing.close()
   console.log('typeset: downloads and editing checked')
 } finally {

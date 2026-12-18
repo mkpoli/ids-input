@@ -218,6 +218,8 @@ ${typstMarkup(text)}
   function edit(index, element) {
     const piece = cells[index]
     if (!piece?.editable) return
+    // The character already being edited keeps its edit.
+    if (editOpen && editing?.start === piece.start && editing.text === piece.text) return
     editorModule ??= import('./ui/TypesetEditor.svelte')
     focusAt = index
     editing = { text: piece.text, description: piece.description, start: piece.start }
@@ -234,7 +236,10 @@ ${typstMarkup(text)}
   /** @param {KeyboardEvent} event @param {number} index */
   function moveFocus(event, index) {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); edit(index, /** @type {HTMLElement} */ (event.currentTarget)); return }
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -Infinity, End: Infinity }[event.key]
+    // Down follows the text in vertical columns, and Left goes on to the next column.
+    const step = (vertical
+      ? { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }
+      : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 })[event.key] ?? { Home: -Infinity, End: Infinity }[event.key]
     if (!step) return
     event.preventDefault()
     const editable = cells.flatMap((piece, i) => piece.editable ? [i] : [])

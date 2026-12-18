@@ -17,26 +17,32 @@
   let wanted = ''
   /** @type {AbortController | null} */
   let asking = null
-  /** @param {string} sequence */
+  /** Draws `sequence`, and shows nothing for one that is unfinished or cannot be drawn. @param {string} sequence */
   function draw(sequence) {
-    if (!sequence || /[⬚◌]/u.test(sequence) || sequence === wanted) return
+    if (sequence === wanted) return
     wanted = sequence
     asking?.abort()
+    svg = ''
+    if (!sequence || /[⬚◌]/u.test(sequence)) return
     const controller = asking = new AbortController()
     setTimeout(() => {
       if (controller.signal.aborted) return
       drawIn(face, sequence, { signal: controller.signal }).then(drawing => {
-        if (controller.signal.aborted || drawing.missing?.length) return
-        svg = drawingSvg(drawing, { background: null, ink: 'currentColor', padding: 40, size: 160, placeholders: false })
-      }, () => {})
+        if (controller.signal.aborted) return
+        if (!drawing.missing?.length) svg = drawingSvg(drawing, { background: null, ink: 'currentColor', padding: 40, size: 160, placeholders: false })
+      }, () => {
+        // A failed drawing is asked for again the next time the sequence is written.
+        if (wanted === sequence) wanted = ''
+      })
     }, 200)
   }
   $effect(() => draw(value || piece.text))
-  /** The sequence the editor opened with: used unchanged, an encoded character stays itself. */
-  let opened = ''
-  $effect(() => { if (!opened && value) opened = value })
-  /** @param {string} sequence */
-  const use = sequence => onuse(!piece.description && sequence === opened ? piece.text : sequence)
+  /** An encoded character used as one of its own descriptions stays itself. @param {string} sequence */
+  async function use(sequence) {
+    if (piece.description) return onuse(sequence)
+    const own = await adapter.structure(piece.text).catch(() => null)
+    onuse(own?.some(entry => entry.text === sequence) ? piece.text : sequence)
+  }
   $effect(() => () => asking?.abort())
 </script>
 
