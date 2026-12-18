@@ -880,8 +880,8 @@
       Promise.all([text, ...crossed].map(sequence => matchRcc(sequence, { signal }))),
       Promise.all(chars.map(char => encodedRcc(char, { signal }))),
     ]).then(([matched, own]) => {
+      if (!live) return
       const found = matched.flat()
-      if (!live || !found.length) return
       const repeated = new Set(own.flat().map(entry => entry.id))
       const byId = new Map([...known, ...found].filter(entry => !repeated.has(entry.id)).map(entry => [entry.id, entry]))
       rccMatches = [...byId.values()].sort((a, b) => a.id - b.id)

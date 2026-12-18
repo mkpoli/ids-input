@@ -27,3 +27,8 @@ test('the records filed as an encoded character are asked by its code point', as
   expect(asked).toEqual(['https://rare.glyphatlas.org/api/match?code=U%2B323BF'])
   expect(await encodedRcc('ab', { fetch, cache: new Map() })).toEqual([])
 })
+
+test('a crossed spelling keeps the notes and marks of the description typed', () => {
+  expect(crossedSequences('⿻[1:]X也')).toEqual(['⿻[1:]㐅也', '⿻[1:]乂也'])
+  expect(crossedSequences('⿰メ〮也')).toEqual(['⿰㐅〮也', '⿰乂〮也'])
+})

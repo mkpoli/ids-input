@@ -1,5 +1,6 @@
 // @ts-check
 import { parse, write } from './ids.js'
+import { marksOf, withMarks, withoutMarks } from './marks.js'
 
 // The crossed shapes. 㐅 and 乂 are different characters; X, ㄨ and メ are written for them, and a
 // description spelled with one names no other (⿰X也 is recorded apart from ⿰㐅也 and ⿰乂也). Each is
@@ -29,22 +30,25 @@ export function crossedSequences(text) {
   const parsed = parse(text, { open: true })
   if (parsed.problem || parsed.tree === null) return []
   let found = false
-  /** @param {import('./ids.js').Part} part @returns {string[]} */
+  /** Every tree the part can be, its notes and marks kept.
+   * @param {import('./ids.js').Part} part @returns {import('./ids.js').Part[]} */
   const forms = part => {
-    if (part === null) return []
+    if (part === null || part === undefined) return [part]
     if (typeof part === 'string') {
-      if (!isCrossed(part)) return [part]
+      const base = withoutMarks(part)
+      if (typeof base !== 'string' || !isCrossed(base)) return [part]
       found = true
-      return HAN
+      return HAN.map(shape => withMarks(shape, marksOf(part)))
     }
-    let out = ['']
+    /** @type {import('./ids.js').Part[][]} */
+    let rows = [[]]
     for (const child of part.parts) {
       const choices = forms(child)
-      out = out.flatMap(prefix => choices.map(choice => prefix + choice)).slice(0, LIMIT)
+      rows = rows.flatMap(row => choices.map(choice => [...row, choice])).slice(0, LIMIT)
     }
-    return out.map(inner => part.op + inner)
+    return rows.map(parts => ({ ...part, parts }))
   }
-  const spellings = forms(parsed.tree)
   const typed = write(parsed.tree)
+  const spellings = forms(parsed.tree).map(tree => write(tree))
   return found ? [...new Set(spellings)].filter(sequence => sequence !== typed) : []
 }
