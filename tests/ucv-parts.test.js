@@ -42,8 +42,12 @@ it('gives a choice where the open place holds a whole form, never inside it', ()
   expect(partChoices(tree('⿻甲⿱龷一'), [1, 0])).toEqual([])
 })
 
-it('offers the part inside a host that takes 黑 apart', () => {
+it('offers 黑 and 黒 at any depth of a host', () => {
   expect(offered('儻', ['⿰亻黨', '⿰亻⿱𫩠黑'])).toContain('⿰亻⿱𫩠黒')
+  // 墨 has an entry of its own (184a), and its 黑 is opened all the same.
+  const ink = offered('嚜', ['⿰口墨', '⿰口⿱黑土'])
+  expect(ink).toContain('⿰口⿳里八土')
+  expect(ink).toContain('⿰口⿱黒土')
   expect(offered('黙', ['⿱⿰里犬灬'])).toContain('⿱⿰&X-00067;犬灬')
   expect(offered('𭴬', ['⿱里火'])).toContain('⿱&X-00067;火')
 })
@@ -65,4 +69,15 @@ it('reads a tree opened down to its strokes as the character it describes', asyn
   // Its 東 then holds UCV 186 again, which 煉 lists.
   const host = (await describedCharacters(tree('⿰火⿻木日'), encoded))[0]
   expect(partChoices(tree('⿰火⿻木日'), [1, 1], host).map(choice => choice.entry)).toContain('186')
+})
+
+it('opens a component with entries only to the whole forms of a general entry', () => {
+  const ids = (char, splits) => occurrenceChoices(index, char, splits).map(entry => entry.id)
+  // 墨's 黑 is a form of UCV 184 (level 1); the 十 of its 土 is a form of UCV 37 (level 2), which
+  // holds only in the characters it lists.
+  expect(ids('嚜', ['⿰口墨', '⿰口⿱黑土', '⿰口⿱黑⿱十一'])).toEqual(['316', '184a', '184'])
+  // 田 where another spelling has 里 stands one level inside 黒 all the same: UCV 83 (level 2) lists neither.
+  expect(ids('嚜', ['⿰口墨', '⿰口⿱黒土', '⿰口⿱⿱里灬土', '⿰口⿱⿱田⿱土灬土'])).toEqual(['316', '184a', '184'])
+  // UCV 186 (level 2) lists 欄, so 東 and 柬 reach it through 闌.
+  expect(offered('欄', ['⿰木闌', '⿰木⿵門柬'])).toContain('⿰木⿵門東')
 })
