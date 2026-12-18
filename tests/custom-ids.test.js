@@ -130,6 +130,10 @@ describe('a form written as a character less its other parts', () => {
     expect(custom.drawable('&U-i004+7678;')).toBe('㇯𦮙艹')
     expect(custom.drawable('㇯軍車')).toBe('㇯軍車')
   })
+  it('draws a code point as its character, and leaves a code with none empty', () => {
+    expect(custom.drawable('⿰木(6728)')).toBe('⿰木木')
+    expect(custom.drawableLeaves('⿰(WS2024-01194)⿱(2FB4A)(571F)')).toEqual({ text: '⿰⬚⿱⬚土', leaves: [0, 1, 2] })
+  })
 })
 
 describe('a component with the other ways its form is written', () => {

@@ -61,7 +61,7 @@ describe('font-inventory source font derivation', () => {
     expect(byKey.sans.font).not.toContain('Jigmo')
     expect(byKey.serif.font).toBe('Noto Serif CJK JP + WenJin Mincho + Jigmo')
     expect(byKey.woodblock.font).toBe('Nôm Na Tống')
-    expect(byKey.fangsong.font).toBe('Zhuque Fangsong + Jigmo')
+    expect(byKey.fangsong.font).toBe('Zhuque Fangsong + Jujak Batang + Jigmo')
     expect(byKey.regular.font).toBe('TW-Kai + Ext-B/G')
     expect(byKey['pen-writing'].font).toBe('Kureedo Full + GenZui Sans')
   })

@@ -134,7 +134,7 @@ export function outlineEmoji(sequence) {
  * @returns {Promise<{ sequence: string, forms: boolean }[]>}
  */
 export async function waysToDraw(env, sequence) {
-  const resolved = /[{&#㇯]/.test(sequence) ? (await customComponents(env))?.drawable(sequence) ?? sequence : sequence
+  const resolved = /[{&#(㇯]/.test(sequence) ? (await customComponents(env))?.drawable(sequence) ?? sequence : sequence
   const plain = outlineEmoji(plainText(resolved))
   const formed = outlineEmoji(await drawnText(resolved, async text => formedText(text, await ucvIndex(env))))
   return formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
