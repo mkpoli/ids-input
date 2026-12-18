@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { createSearch, equivalences, parseQuery, readForms, similarStructures, substituteSequences, tokens } from '../src/core/index.js'
+import { createSearch, equivalences, lookalikeSequences, parseQuery, readForms, similarStructures, substituteSequences, tokens } from '../src/core/index.js'
 
 
 // A few descriptions, as BabelStone writes them (regions dropped).
@@ -385,6 +385,25 @@ it('writes the descriptions its visual substitutes stand for', () => {
   for (const kana of [...'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン', 'ヰ', 'ヱ']) {
     expect(substituteSequences(kana).length).toBeGreaterThan(0)
   }
+})
+
+
+it('suggests the crossed shapes for one another, written form first', () => {
+  const index = createSearch(new Map([['𲎿', ['⿰㐅也']], ['甲', ['⿰乂也']], ['乙', ['⿰X也']]]))
+  expect(index.search('⿰乂也').hits.map(hit => hit.char)).toEqual(['甲', '𲎿'])
+  expect(index.search('⿰㐅也').hits.map(hit => hit.char)).toEqual(['𲎿', '甲', '乙'])
+  expect(index.search('⿰X也').hits.map(hit => hit.char)[0]).toBe('乙')
+  expect(index.search('⿰メ也').hits.map(hit => hit.char)).toEqual(expect.arrayContaining(['甲', '𲎿']))
+  expect(lookalikeSequences('⿰X也')).toEqual(['⿰㐅也', '⿰乂也'])
+  expect(lookalikeSequences('⿰ㄨ也')).toEqual(['⿰㐅也', '⿰乂也'])
+  expect(lookalikeSequences('⿰メ也')).toEqual(['⿰㐅也', '⿰乂也'])
+  expect(lookalikeSequences('⿰㐅也')).toEqual(['⿰乂也'])
+  expect(lookalikeSequences('⿰乂也')).toEqual(['⿰㐅也'])
+  expect(lookalikeSequences('⿰木也')).toEqual([])
+  // None of them is read as the character another names.
+  expect(substituteSequences('⿰乂也')).toEqual([])
+  expect(substituteSequences('⿰X也')).toEqual([])
+  expect(substituteSequences('⿰メ也')).toEqual(['⿰乂也'])
 })
 
 
