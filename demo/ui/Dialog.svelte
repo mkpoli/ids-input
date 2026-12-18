@@ -50,7 +50,9 @@
   }
   /** @param {KeyboardEvent} event */
   function key(event) {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); open = false; return }
+    // Escape that a control inside has already used (leaving a selection, say) leaves the dialog open.
+    if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); open = false; return }
+    if (event.key === 'Escape') return
     if (event.key !== 'Tab' || !popover || mobile || !dialog) return
     const selector = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'
     const inside = /** @type {HTMLElement[]} */ ([...dialog.querySelectorAll(selector)])
