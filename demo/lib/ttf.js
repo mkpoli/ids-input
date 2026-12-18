@@ -270,6 +270,48 @@ export function contoursFromPath(d, { scale = 1, dx = 0, dy = 0, ascent = 880 } 
 }
 
 /**
+ * Turn a font's outline commands (fontkit's `glyph.path.commands`, y up) into contours scaled by
+ * `scale` and moved by `dx`.
+ * @param {{ command: string, args: number[] }[]} commands
+ * @param {{ scale?: number, dx?: number }} [opts]
+ * @returns {TtfContour[]}
+ */
+export function contoursFromCommands(commands, { scale = 1, dx = 0 } = {}) {
+  /** @type {TtfContour[]} */
+  const contours = []
+  /** @type {TtfContour} */
+  let current = []
+  let cx = 0, cy = 0
+  /** @param {number} x @param {number} y @param {boolean} on */
+  const pt = (x, y, on) => ({ x: Math.round((x + dx) * scale), y: Math.round(y * scale), on })
+  const finish = () => {
+    const first = current[0], last = current.at(-1)
+    if (first && last && current.length > 1 && first.on && last.on && first.x === last.x && first.y === last.y) current.pop()
+    if (current.length >= 3) contours.push(current)
+    current = []
+  }
+  for (const { command, args } of commands) {
+    if (command === 'moveTo') {
+      finish()
+      ;[cx, cy] = args
+      current.push(pt(cx, cy, true))
+    } else if (command === 'lineTo') {
+      ;[cx, cy] = args
+      current.push(pt(cx, cy, true))
+    } else if (command === 'quadraticCurveTo') {
+      current.push(pt(args[0], args[1], false))
+      ;[cx, cy] = [args[2], args[3]]
+      current.push(pt(cx, cy, true))
+    } else if (command === 'bezierCurveTo') {
+      for (const p of cubicToQuadPoints(cx, cy, args[0], args[1], args[2], args[3], args[4], args[5])) current.push(pt(p.x, p.y, p.on))
+      ;[cx, cy] = [args[4], args[5]]
+    } else if (command === 'closePath') finish()
+  }
+  finish()
+  return contours
+}
+
+/**
  * Check whether an SVG contains constructs that cannot be faithfully represented as a plain
  * monochrome TrueType outline (`<mask>`, `<clipPath>`, or `<text>` such as emoji).
  * @param {string} svg
@@ -416,16 +458,28 @@ function encodeGlyph(contours) {
   return { bytes: pad4(w.buf), xMin, yMin, xMax, yMax, nPoints, nContours }
 }
 
-/** @param {number} codePoint */
-function buildCmap(codePoint) {
-  // Format 4 (BMP)
-  const inBmp = codePoint <= 0xffff
-  const segCount = inBmp ? 2 : 1
+/**
+ * The `cmap` table for `mappings`, sorted by code point: format 4 for the BMP (one segment per run
+ * of consecutive code points and glyph IDs) and format 12 for every code point.
+ * @param {{ codePoint: number, glyph: number }[]} mappings
+ */
+function buildCmap(mappings) {
+  /** @type {{ start: number, end: number, glyph: number }[]} */
+  const runs = []
+  for (const { codePoint, glyph } of mappings) {
+    const last = runs.at(-1)
+    if (last && codePoint === last.end + 1 && glyph === last.glyph + (codePoint - last.start)) last.end = codePoint
+    else runs.push({ start: codePoint, end: codePoint, glyph })
+  }
+  const bmp = runs.filter(run => run.start <= 0xffff).map(run => ({ ...run, end: Math.min(run.end, 0xfffe) }))
+  // Format 4 (BMP), closed by the 0xFFFF segment the format requires.
+  const segCount = bmp.length + 1
   const segCountX2 = segCount * 2
-  const searchRange = 2 * (1 << Math.floor(Math.log2(segCount)))
   const entrySelector = Math.floor(Math.log2(segCount))
+  const searchRange = 2 * (1 << entrySelector)
   const rangeShift = segCountX2 - searchRange
   const fmt4Len = 16 + segCount * 8
+  if (fmt4Len > 0xffff) throw new RangeError(`Too many BMP code points for cmap format 4 (${bmp.length} runs)`)
   const f4 = new Writer(fmt4Len)
   f4.u16(4) // format
   f4.u16(fmt4Len)
@@ -434,30 +488,28 @@ function buildCmap(codePoint) {
   f4.u16(searchRange)
   f4.u16(entrySelector)
   f4.u16(rangeShift)
-  // endCode
-  if (inBmp) f4.u16(codePoint)
+  for (const run of bmp) f4.u16(run.end)
   f4.u16(0xffff)
   f4.u16(0) // reservedPad
-  // startCode
-  if (inBmp) f4.u16(codePoint)
+  for (const run of bmp) f4.u16(run.start)
   f4.u16(0xffff)
   // idDelta (unsigned 16-bit modulo 65536 arithmetic per OpenType spec)
-  if (inBmp) f4.u16((1 - codePoint) & 0xffff)
+  for (const run of bmp) f4.u16((run.glyph - run.start) & 0xffff)
   f4.u16(1)
-  // idRangeOffset
-  if (inBmp) f4.u16(0)
-  f4.u16(0)
+  for (let i = 0; i < segCount; i++) f4.u16(0) // idRangeOffset
 
   // Format 12 (Full Unicode 32-bit)
-  const f12 = new Writer(16 + 12)
+  const f12 = new Writer(16 + runs.length * 12)
   f12.u16(12)
   f12.u16(0)
-  f12.u32(28)
+  f12.u32(16 + runs.length * 12)
   f12.u32(0)
-  f12.u32(1) // numGroups
-  f12.u32(codePoint)
-  f12.u32(codePoint)
-  f12.u32(1) // startGlyphID = 1
+  f12.u32(runs.length) // numGroups
+  for (const run of runs) {
+    f12.u32(run.start)
+    f12.u32(run.end)
+    f12.u32(run.glyph)
+  }
 
   const headerLen = 4 + 4 * 8
   const fmt4Offset = headerLen
@@ -505,14 +557,16 @@ function fnv1aHex(s) {
 
 /**
  * @param {string} familyName
- * @param {number} codePoint
+ * @param {number[]} codePoints
  * @param {string} [copyright]
  * @param {string} [license]
  */
-function buildName(familyName, codePoint, copyright, license) {
+function buildName(familyName, codePoints, copyright, license) {
   const family = (familyName || DEFAULT_FONT_NAME).trim() || DEFAULT_FONT_NAME
   const asciiStem = family.replace(/[^A-Za-z0-9-]/g, '').slice(0, 32) || 'IDSWorkshop'
-  const tag = `${codePoint.toString(16).toUpperCase()}-${fnv1aHex(`${family}\0${codePoint}`)}`
+  // One glyph is named by its code point; a set of glyphs by how many there are.
+  const lead = codePoints.length === 1 ? codePoints[0].toString(16).toUpperCase() : `G${codePoints.length}`
+  const tag = `${lead}-${fnv1aHex(`${family}\0${codePoints.join(',')}`)}`
   const psName = `${asciiStem}-${tag}`
   const copyText = copyright || 'Composed with IDS Workshop (https://ids.mkpo.li). Derived from bundled open-source CJK fonts.'
   const licText = license || 'Source font licences apply (including SIL OFL 1.1 and CC BY-SA 3.0 for KanjiVG-assisted cuts). See https://ids.mkpo.li/sources.'
@@ -557,15 +611,26 @@ function buildName(familyName, codePoint, copyright, license) {
   return w.buf
 }
 
+/** @typedef {{ codePoint: number, contours: TtfContour[], advance?: number }} FontGlyph */
+
 /**
  * Build a minimal, spec-compliant TrueType (`.ttf`) font binary containing `.notdef` (gid 0)
  * and one composed glyph (gid 1) mapped to `codePoint`.
  * @param {{ contours: TtfContour[], codePoint?: number, familyName?: string, copyright?: string, license?: string, upem?: number, ascent?: number, descent?: number }} options
  * @returns {Uint8Array}
  */
-export function buildTtf({
-  contours,
-  codePoint = DEFAULT_CODE_POINT,
+export function buildTtf({ contours, codePoint = DEFAULT_CODE_POINT, ...options }) {
+  return buildFont({ ...options, glyphs: [{ codePoint, contours }] })
+}
+
+/**
+ * Build a TrueType (`.ttf`) font binary of `.notdef` (gid 0) and `glyphs`, each mapped to its code
+ * point with its advance (the em when not given).
+ * @param {{ glyphs: FontGlyph[], familyName?: string, copyright?: string, license?: string, upem?: number, ascent?: number, descent?: number }} options
+ * @returns {Uint8Array}
+ */
+export function buildFont({
+  glyphs,
   familyName = DEFAULT_FONT_NAME,
   copyright,
   license,
@@ -573,7 +638,12 @@ export function buildTtf({
   ascent = 880,
   descent = -120,
 }) {
-  if (!isValidCodePoint(codePoint)) throw new RangeError(`Invalid code point: ${codePoint}`)
+  const sorted = [...glyphs].sort((a, b) => a.codePoint - b.codePoint)
+  for (const [i, glyph] of sorted.entries()) {
+    if (!isValidCodePoint(glyph.codePoint)) throw new RangeError(`Invalid code point: ${glyph.codePoint}`)
+    if (i && sorted[i - 1].codePoint === glyph.codePoint) throw new RangeError(`Code point mapped twice: ${formatCodePoint(glyph.codePoint)}`)
+  }
+  if (sorted.length + 1 > 0xffff) throw new RangeError(`Too many glyphs (${sorted.length})`)
 
   // Glyph 0 (.notdef): clean hollow box
   const notdef = encodeGlyph([
@@ -590,22 +660,25 @@ export function buildTtf({
       { x: 180, y: 700, on: true },
     ],
   ])
-  const glyph = encodeGlyph(contours)
+  const encoded = [notdef, ...sorted.map(glyph => encodeGlyph(glyph.contours))]
+  const advances = [upem, ...sorted.map(glyph => Math.max(0, Math.round(glyph.advance ?? upem)))]
+  const inked = encoded.filter(glyph => glyph.nContours)
 
-  const xMin = Math.min(notdef.xMin, glyph.xMin)
-  const yMin = Math.min(notdef.yMin, glyph.yMin)
-  const xMax = Math.max(notdef.xMax, glyph.xMax)
-  const yMax = Math.max(notdef.yMax, glyph.yMax)
+  const xMin = Math.min(...inked.map(glyph => glyph.xMin))
+  const yMin = Math.min(...inked.map(glyph => glyph.yMin))
+  const xMax = Math.max(...inked.map(glyph => glyph.xMax))
+  const yMax = Math.max(...inked.map(glyph => glyph.yMax))
 
   // glyf + loca (format 1: uint32 offsets)
-  const glyf = new Uint8Array(notdef.bytes.length + glyph.bytes.length)
-  glyf.set(notdef.bytes, 0)
-  glyf.set(glyph.bytes, notdef.bytes.length)
-
-  const loca = new Writer(12)
-  loca.u32(0)
-  loca.u32(notdef.bytes.length)
-  loca.u32(glyf.length)
+  const glyf = new Uint8Array(encoded.reduce((sum, glyph) => sum + glyph.bytes.length, 0))
+  const loca = new Writer((encoded.length + 1) * 4)
+  let at = 0
+  for (const glyph of encoded) {
+    loca.u32(at)
+    glyf.set(glyph.bytes, at)
+    at += glyph.bytes.length
+  }
+  loca.u32(at)
 
   // head (54 bytes)
   const head = new Writer(54)
@@ -633,26 +706,25 @@ export function buildTtf({
   hhea.i16(ascent)
   hhea.i16(descent)
   hhea.i16(0) // lineGap
-  hhea.u16(upem) // advanceWidthMax
-  hhea.i16(Math.min(notdef.xMin, glyph.xMin))
-  hhea.i16(Math.min(upem - notdef.xMax, upem - glyph.xMax))
+  hhea.u16(Math.max(...advances)) // advanceWidthMax
+  hhea.i16(Math.min(...inked.map(glyph => glyph.xMin))) // minLeftSideBearing
+  hhea.i16(Math.min(...encoded.map((glyph, i) => glyph.nContours ? advances[i] - glyph.xMax : advances[i]))) // minRightSideBearing
   hhea.i16(xMax)
   hhea.i16(1); hhea.i16(0); hhea.i16(0) // caret
   hhea.i16(0); hhea.i16(0); hhea.i16(0); hhea.i16(0) // reserved
   hhea.i16(0) // metricDataFormat
-  hhea.u16(2) // numberOfHMetrics
+  hhea.u16(encoded.length) // numberOfHMetrics
 
-  // hmtx (8 bytes)
-  const hmtx = new Writer(8)
-  hmtx.u16(upem); hmtx.i16(notdef.xMin)
-  hmtx.u16(upem); hmtx.i16(glyph.xMin)
+  // hmtx
+  const hmtx = new Writer(encoded.length * 4)
+  for (const [i, glyph] of encoded.entries()) { hmtx.u16(advances[i]); hmtx.i16(glyph.xMin) }
 
   // maxp (32 bytes, v1.0)
   const maxp = new Writer(32)
   maxp.u32(0x00010000)
-  maxp.u16(2) // numGlyphs
-  maxp.u16(Math.max(notdef.nPoints, glyph.nPoints))
-  maxp.u16(Math.max(notdef.nContours, glyph.nContours))
+  maxp.u16(encoded.length) // numGlyphs
+  maxp.u16(Math.max(...encoded.map(glyph => glyph.nPoints)))
+  maxp.u16(Math.max(...encoded.map(glyph => glyph.nContours)))
   maxp.u16(0) // maxCompositePoints
   maxp.u16(0) // maxCompositeContours
   maxp.u16(1) // maxZones (1 for unhinted TrueType)
@@ -661,7 +733,7 @@ export function buildTtf({
   // OS/2 (96 bytes, v4)
   const os2 = new Writer(96)
   os2.u16(4) // version
-  os2.i16(upem) // xAvgCharWidth
+  os2.i16(Math.round(advances.reduce((sum, advance) => sum + advance, 0) / advances.length)) // xAvgCharWidth
   os2.u16(400) // usWeightClass
   os2.u16(5) // usWidthClass
   os2.u16(0) // fsType (installable)
@@ -673,9 +745,8 @@ export function buildTtf({
   os2.u32(0); os2.u32(0); os2.u32(0); os2.u32(0) // ulUnicodeRange1..4
   os2.ascii('IDSW') // achVendID
   os2.u16(0x00c0) // fsSelection: REGULAR | USE_TYPO_METRICS
-  const bmpCp = Math.min(codePoint, 0xffff)
-  os2.u16(bmpCp) // usFirstCharIndex
-  os2.u16(bmpCp) // usLastCharIndex
+  os2.u16(Math.min(sorted[0]?.codePoint ?? 0xffff, 0xffff)) // usFirstCharIndex
+  os2.u16(Math.min(sorted.at(-1)?.codePoint ?? 0xffff, 0xffff)) // usLastCharIndex
   os2.i16(ascent) // sTypoAscender
   os2.i16(descent) // sTypoDescender
   os2.i16(0) // sTypoLineGap
@@ -693,8 +764,8 @@ export function buildTtf({
   post.u32(0x00030000)
   for (let i = 0; i < 7; i++) post.u32(0)
 
-  const cmap = buildCmap(codePoint)
-  const name = buildName(familyName, codePoint, copyright, license)
+  const cmap = buildCmap(sorted.map((glyph, i) => ({ codePoint: glyph.codePoint, glyph: i + 1 })))
+  const name = buildName(familyName, sorted.map(glyph => glyph.codePoint), copyright, license)
 
   /** @type {[string, Uint8Array][]} */
   const tables = [
