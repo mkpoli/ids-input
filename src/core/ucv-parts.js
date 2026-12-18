@@ -103,3 +103,22 @@ export function treePartChoices(tree, host = null) {
   const all = (part, path) => [path, ...(isNode(part) ? part.parts.flatMap((child, i) => all(child, [...path, i])) : [])]
   return all(tree, []).flatMap(path => path.length ? partChoices(tree, path, host) : [])
 }
+
+/**
+ * The characters a tree describes, reading each of its components spelt out as the character that
+ * spelling describes: ⿰火⿻木⿴囗丷 is ⿰火柬, which is 煉. A level 2 entry holds only in the characters
+ * it lists, so a tree opened down to its strokes still needs its character.
+ * @param {Part} tree @param {(sequence: string) => Promise<string[]>} encoded @returns {Promise<string[]>}
+ */
+export async function describedCharacters(tree, encoded) {
+  if (tree === null) return []
+  const ask = (/** @type {string} */ text) => encoded(text).catch(() => /** @type {string[]} */ ([]))
+  const found = await ask(write(tree))
+  if (found.length || !isNode(tree)) return found
+  const parts = await Promise.all(tree.parts.map(async part => {
+    if (!isNode(part)) return part
+    const chars = await describedCharacters(part, encoded)
+    return chars.length === 1 ? chars[0] : part
+  }))
+  return parts.some((part, i) => part !== tree.parts[i]) ? ask(write({ ...tree, parts })) : []
+}

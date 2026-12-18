@@ -213,6 +213,8 @@ in &X-00067; and 里 above 灬, so the 里 of 黙 ⿱⿰里犬灬 is offered as 
 descriptions) lists each such part with its frame, and `partChoices(tree, path, host)` in the core
 finds them. An entry of level 2 holds only in the characters it lists, so its parts are offered only
 for such a `host` (UCV #186 東/柬 in 煉); `IdsTree` takes it as `char`.
+`describedCharacters(tree, adapter.encoded)` finds the host of a tree opened down to its strokes:
+⿰火⿻木日 is ⿰火東, which is 煉.
 
 An embedded editor can supply its own catalogue through `adapter.variationFamilies(text)`.
 The lookup receives the exact spelling of the selected character, custom component or IDS subtree and returns its families, including when reopened from a saved form.

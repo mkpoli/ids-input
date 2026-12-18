@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test'
 import data from '../data/ucv.json'
 import { createUcvIndex } from '../src/core/ucv.js'
 import { occurrenceChoices } from '../src/core/ucv-choice.js'
-import { partChoices, treePartChoices } from '../src/core/ucv-parts.js'
+import { describedCharacters, partChoices, treePartChoices } from '../src/core/ucv-parts.js'
 import { parse, write } from '../src/core/ids.js'
 
 const index = createUcvIndex(/** @type {import('../src/core/ucv.js').UcvData} */ (data))
@@ -53,4 +53,16 @@ it('offers a frame choice a later description brings to a place an earlier one r
   const ids = splits => occurrenceChoices(index, '黙', splits).map(group => group.id)
   expect(ids(['⿱⿰里犬大', '⿱⿰里犬灬'])).toContain('184')
   expect(ids(['⿱⿰里犬灬'])).toContain('184')
+})
+
+it('reads a tree opened down to its strokes as the character it describes', async () => {
+  const table = new Map([['⿰火柬', ['煉']], ['⿰火東', ['煉']], ['⿻木⿴囗丷', ['柬']], ['⿻木日', ['東']]])
+  const encoded = async (/** @type {string} */ text) => table.get(text) ?? []
+  expect(await describedCharacters(tree('⿰火⿻木⿴囗丷'), encoded)).toEqual(['煉'])
+  expect(await describedCharacters(tree('⿰火⿻木日'), encoded)).toEqual(['煉'])
+  expect(await describedCharacters(tree('⿰木⿻木日'), encoded)).toEqual([])
+  expect(await describedCharacters(null, encoded)).toEqual([])
+  // Its 東 then holds UCV 186 again, which 煉 lists.
+  const host = (await describedCharacters(tree('⿰火⿻木日'), encoded))[0]
+  expect(partChoices(tree('⿰火⿻木日'), [1, 1], host).map(choice => choice.entry)).toContain('186')
 })
