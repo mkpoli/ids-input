@@ -458,6 +458,9 @@ function encodeGlyph(contours) {
   return { bytes: pad4(w.buf), xMin, yMin, xMax, yMax, nPoints, nContours }
 }
 
+/** The most runs a format 4 subtable holds beside its closing segment, its length a 16-bit number. */
+const FORMAT_4_RUNS = Math.floor((0xffff - 16) / 8) - 1
+
 /**
  * The `cmap` table for `mappings`, sorted by code point: format 4 for the BMP (one segment per run
  * of consecutive code points and glyph IDs) and format 12 for every code point.
@@ -471,15 +474,15 @@ function buildCmap(mappings) {
     if (last && codePoint === last.end + 1 && glyph === last.glyph + (codePoint - last.start)) last.end = codePoint
     else runs.push({ start: codePoint, end: codePoint, glyph })
   }
-  const bmp = runs.filter(run => run.start <= 0xffff).map(run => ({ ...run, end: Math.min(run.end, 0xfffe) }))
-  // Format 4 (BMP), closed by the 0xFFFF segment the format requires.
+  // Format 4 (BMP), closed by the 0xFFFF segment the format requires, so U+FFFF itself is in format 12
+  // only. A 16-bit table holds 8188 runs; past that, format 12 maps the rest.
+  const bmp = runs.filter(run => run.start < 0xffff).map(run => ({ ...run, end: Math.min(run.end, 0xfffe) })).slice(0, FORMAT_4_RUNS)
   const segCount = bmp.length + 1
   const segCountX2 = segCount * 2
   const entrySelector = Math.floor(Math.log2(segCount))
   const searchRange = 2 * (1 << entrySelector)
   const rangeShift = segCountX2 - searchRange
   const fmt4Len = 16 + segCount * 8
-  if (fmt4Len > 0xffff) throw new RangeError(`Too many BMP code points for cmap format 4 (${bmp.length} runs)`)
   const f4 = new Writer(fmt4Len)
   f4.u16(4) // format
   f4.u16(fmt4Len)
