@@ -210,8 +210,9 @@ place. `componentForms(part, { sequences, ucv })` in the core gives that list.
 An entry also reaches a part in which two of its forms differ: 黑 ⿱&X-00067;灬 and 黒 ⿱里灬 differ
 in &X-00067; and 里 above 灬, so the 里 of 黙 ⿱⿰里犬灬 is offered as &X-00067; under UCV #184.
 `data/ucv-parts.json` (`bun scripts/build_ucv_parts.mjs`, from `data/ucv.json` and the BabelStone
-descriptions) lists each such part with its frame, and `partChoices(tree, path)` in the core finds
-them.
+descriptions) lists each such part with its frame, and `partChoices(tree, path, host)` in the core
+finds them. An entry of level 2 holds only in the characters it lists, so its parts are offered only
+for such a `host` (UCV #186 東/柬 in 煉); `IdsTree` takes it as `char`.
 
 An embedded editor can supply its own catalogue through `adapter.variationFamilies(text)`.
 The lookup receives the exact spelling of the selected character, custom component or IDS subtree and returns its families, including when reopened from a saved form.

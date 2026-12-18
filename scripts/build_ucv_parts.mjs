@@ -8,7 +8,8 @@
 // `[entry, a, b, frame]`: the frame is the rest of the form's description with ⬚ where the part
 // stands. Descriptions BabelStone marks Z (a form no source uses) are not read. A numbered part is
 // written by its identifier (&X-00067;) as `data/han-part-index.json.gz` spells it, and `names`
-// maps every other spelling the index gives it to that identifier.
+// maps every other spelling the index gives it to that identifier. `listed` gives, for an entry of
+// level 2, the characters it lists as unified: its rows hold only in those.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { isNode, parse, write } from '../src/core/ids.js'
@@ -75,10 +76,12 @@ for (const entry of ucv.entries) {
   }
 }
 const parts = [...rows.values()].sort((p, q) => p.join('\t') < q.join('\t') ? -1 : 1)
+const listed = Object.fromEntries(ucv.entries.filter(entry => entry.level !== 1 && parts.some(([id]) => id === entry.id))
+  .map(entry => [entry.id, (entry.unified ?? []).join('')]))
 const used = parts.flatMap(([, a, b, frame]) => [a, b, frame]).join('')
 const kept = Object.fromEntries(Object.entries(names).filter(([, id]) => used.includes(id)).sort())
 writeFileSync(new URL('ucv-parts.json', data), JSON.stringify({
   source: 'IRG UCV (data/ucv.json) and BabelStone IDS (data/babelstone-ids.tsv.gz); scripts/build_ucv_parts.mjs',
-  names: kept, parts,
+  names: kept, listed, parts,
 }, null, 0).replace(/\],\[/g, '],\n[') + '\n')
 console.log(`${parts.length} parts of ${new Set(parts.map(([id]) => id)).size} entries`)

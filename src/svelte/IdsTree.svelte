@@ -33,8 +33,9 @@
   import { nodeLayout, treeSizes } from './tree-layout.js'
 
   /** @typedef {import('../core/ids.js').Part} Part @typedef {import('../core/ids.js').Path} Path */
-  /** @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean }} */
-  let { editor, keyHints = true, variations = false } = $props()
+  /** `char` names the character the tree describes, where a level 2 UCV entry asks for it.
+   * @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean, char?: string }} */
+  let { editor, keyHints = true, variations = false, char = '' } = $props()
   const t = $derived(editor.t)
 
   const sizes = $derived(treeSizes(editor.tree))
@@ -82,7 +83,7 @@
    * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
   function framedForms(path) {
     if (!ucv || editor.tree == null) return []
-    return partChoices(editor.tree, path)
+    return partChoices(editor.tree, path, char || null)
       .map(choice => ({ write: choice.to, glyph: '', entry: choice.entry, unifiable: true, kind: /** @type {const} */ ('sibling') }))
   }
   /** The forms of the UCV entries met inside the component's decompositions, and its frame forms.
@@ -105,7 +106,7 @@
   $effect(() => {
     // A part's own frame forms decide whether its button shows, so they are asked about before any menu opens.
     const tree = editor.tree
-    const framed = !ucv || tree == null ? [] : paths(tree).flatMap(path => partChoices(tree, path).map(choice => choice.to))
+    const framed = !ucv || tree == null ? [] : paths(tree).flatMap(path => partChoices(tree, path, char || null).map(choice => choice.to))
     const listed = menu ? occurrenceForms(menuPart, menu.path).map(form => form.write) : []
     const texts = [...new Set([...framed, ...listed])].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
     if (!texts.length) return

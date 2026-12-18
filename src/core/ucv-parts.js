@@ -11,6 +11,8 @@ import { isNode, parse, partAt, replaceAt, write } from './ids.js'
 /** @typedef {{ entry: string, from: string, to: string, frame: string, path: number[], tree: Part }} PartChoice */
 
 const names = /** @type {Record<string, string>} */ (table.names)
+/** For an entry of level 2, the characters it holds in (UCV 186 東/柬: 欄, 煉, 練). */
+const listed = new Map(Object.entries(/** @type {Record<string, string>} */ (table.listed)).map(([entry, chars]) => [entry, new Set(chars)]))
 /** A part's spelling with every numbered part written by its identifier. @param {string} text */
 const named = text => text.replace(/\{\d+\}/g, name => names[name] ?? name)
 
@@ -25,7 +27,12 @@ const rows = /** @type {[string, string, string, string][]} */ (table.parts).fla
 })
 /** @type {Map<string, typeof rows>} */
 const bySide = new Map()
-for (const row of rows) for (const side of [row.a, row.b]) bySide.set(side, [...bySide.get(side) ?? [], row])
+/** Every part each entry's rows name, in any frame. @type {Map<string, Set<string>>} */
+const sides = new Map()
+for (const row of rows) for (const side of [row.a, row.b]) {
+  bySide.set(side, [...bySide.get(side) ?? [], row])
+  sides.set(row.entry, (sides.get(row.entry) ?? new Set()).add(side))
+}
 
 /** @param {Part} tree @param {number[]} [path] @returns {number[] | null} */
 function holeOf(tree, path = []) {
@@ -59,21 +66,27 @@ const within = (outer, inner) => outer.length <= inner.length && outer.every((st
 /**
  * What the part at `path` of `tree` may be written as where it stands in the frame of a UCV entry's
  * forms: each choice names the entry, the part it writes (`to`) and the tree it makes. The frame is
- * found around the part, which stands in its open place or at most `SPREAD` steps inside it.
- * @param {Part} tree @param {number[]} path @returns {PartChoice[]}
+ * found around the part, which stands in its open place or at most `SPREAD` steps inside it; an open
+ * place that already holds a part the entry's rows name takes the choice there, not inside it. An entry of
+ * level 2 holds only where `host`, the character the tree describes, is one it lists.
+ * @param {Part} tree @param {number[]} path @param {string | null} [host] @returns {PartChoice[]}
  */
-export function partChoices(tree, path) {
+export function partChoices(tree, path, host = null) {
   const part = partAt(tree, path)
   if (part == null) return []
   const from = named(write(part))
   /** @type {PartChoice[]} */
   const found = []
   for (const row of bySide.get(from) ?? []) {
+    const only = listed.get(row.entry)
+    if (only && !(host && only.has(host))) continue
     const to = row.a === from ? row.b : row.a
     if (found.some(choice => choice.to === to)) continue
     for (let at = path.length - 1; at >= 0; at--) {
       const around = path.slice(0, at), open = [...around, ...row.hole]
       if (!within(open, path) || path.length - open.length > SPREAD) continue
+      const filled = open.length < path.length ? named(write(partAt(tree, open) ?? null)) : null
+      if (filled !== null && sides.get(row.entry)?.has(filled)) break
       if (!fits(row.tree, partAt(tree, around) ?? null)) continue
       const next = parse(to, { open: true }).tree
       if (next === undefined) break
@@ -84,9 +97,9 @@ export function partChoices(tree, path) {
   return found
 }
 
-/** Every such choice in a tree, at each of its parts. @param {Part} tree @returns {PartChoice[]} */
-export function treePartChoices(tree) {
+/** Every such choice in a tree, at each of its parts. @param {Part} tree @param {string | null} [host] @returns {PartChoice[]} */
+export function treePartChoices(tree, host = null) {
   /** @param {Part} part @param {number[]} path @returns {number[][]} */
   const all = (part, path) => [path, ...(isNode(part) ? part.parts.flatMap((child, i) => all(child, [...path, i])) : [])]
-  return all(tree, []).flatMap(path => path.length ? partChoices(tree, path) : [])
+  return all(tree, []).flatMap(path => path.length ? partChoices(tree, path, host) : [])
 }

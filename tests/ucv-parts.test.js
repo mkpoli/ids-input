@@ -7,7 +7,7 @@ import { parse, write } from '../src/core/ids.js'
 
 const index = createUcvIndex(/** @type {import('../src/core/ucv.js').UcvData} */ (data))
 const tree = text => /** @type {import('../src/core/ids.js').Part} */ (parse(text, { open: true }).tree)
-const written = text => treePartChoices(tree(text)).map(choice => `${choice.entry} ${write(choice.tree)}`)
+const written = (text, host = null) => treePartChoices(tree(text), host).map(choice => `${choice.entry} ${write(choice.tree)}`)
 const offered = (char, splits) => occurrenceChoices(index, char, splits).flatMap(entry => entry.forms.map(form => form.write))
 
 it('writes the part in which 黑 and 黒 differ wherever it stands above 灬', () => {
@@ -24,9 +24,22 @@ it('leaves a part alone outside its frame', () => {
   expect(partChoices(tree('⿱⿰里犬灬'), [0, 1])).toEqual([])
 })
 
-it('reaches the frame of 東 and 柬 inside a host', () => {
-  expect(written('⿰火⿻木日')).toEqual(['186 ⿰火⿻木⿴囗丷'])
-  expect(written('⿰火⿻木⿴囗丷')).toEqual(['186 ⿰火⿻木日'])
+it('reaches the frame of 東 and 柬 only inside a character UCV 186 lists', () => {
+  expect(written('⿰火⿻木日', '煉')).toEqual(['186 ⿰火⿻木⿴囗丷'])
+  expect(written('⿰火⿻木⿴囗丷', '煉')).toEqual(['186 ⿰火⿻木日'])
+  expect(written('⿰火⿻木日')).toEqual([])
+  expect(written('⿰木⿻木日', '棟')).toEqual([])
+})
+
+it('keeps a level 2 entry to the characters it lists', () => {
+  expect(offered('𠫥', ['⿱八⿱𠆢厶'])).not.toContain('⿱八⿱𠆢口')
+  expect(occurrenceChoices(index, '𪭦', ['⿰扌⿱口勹']).map(group => group.id)).not.toContain('84')
+})
+
+it('gives a choice where the open place holds a whole form, never inside it', () => {
+  // UCV 244 writes ⿷見丶 as 見 below 艹; the 見 inside ⿷見丶 is no such place.
+  expect(partChoices(tree('⿱宀⿱艹⿷見丶'), [1, 1, 0])).toEqual([])
+  expect(partChoices(tree('⿻甲⿱龷一'), [1, 0])).toEqual([])
 })
 
 it('offers the part inside a host that takes 黑 apart', () => {
@@ -36,8 +49,8 @@ it('offers the part inside a host that takes 黑 apart', () => {
 })
 
 it('offers a frame choice a later description brings to a place an earlier one read', () => {
-  // ⿱⬚儿 of UCV 354b frames 口 only in the second description of 兎.
-  const ids = splits => occurrenceChoices(index, '兎', splits).map(group => group.id)
-  expect(ids(['⿷⿸⿻⿱㇒口丿乚丶', '⿷⿱⿻⿱㇒口丨儿丶'])).toContain('354b')
-  expect(ids(['⿷⿱⿻⿱㇒口丨儿丶'])).toContain('354b')
+  // 里 stands at the same place in both, and only the second holds it in ⿱⬚灬 of UCV 184.
+  const ids = splits => occurrenceChoices(index, '黙', splits).map(group => group.id)
+  expect(ids(['⿱⿰里犬大', '⿱⿰里犬灬'])).toContain('184')
+  expect(ids(['⿱⿰里犬灬'])).toContain('184')
 })

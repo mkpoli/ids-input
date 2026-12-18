@@ -144,7 +144,7 @@ export function occurrenceChoices(index, picked, splits) {
       if (opened.some(at => within(at, path) && (at.length < path.length || isNode(part)))) continue
       // A frame choice depends on what surrounds the part, so a later description can bring one to
       // a place an earlier one has already read (兎's ⿱⬚儿 is only in ⿷⿱⿻⿱㇒口丨儿丶).
-      const framed = partChoices(source, path).filter(choice => {
+      const framed = partChoices(source, path, host).filter(choice => {
         const key = JSON.stringify([path, choice.entry, choice.frame, choice.to])
         if (framedSites.has(key)) return false
         framedSites.add(key)
