@@ -34,3 +34,10 @@ it('offers the part inside a host that takes 黑 apart', () => {
   expect(offered('黙', ['⿱⿰里犬灬'])).toContain('⿱⿰&X-00067;犬灬')
   expect(offered('𭴬', ['⿱里火'])).toContain('⿱&X-00067;火')
 })
+
+it('offers a frame choice a later description brings to a place an earlier one read', () => {
+  // ⿱⬚儿 of UCV 354b frames 口 only in the second description of 兎.
+  const ids = splits => occurrenceChoices(index, '兎', splits).map(group => group.id)
+  expect(ids(['⿷⿸⿻⿱㇒口丿乚丶', '⿷⿱⿻⿱㇒口丨儿丶'])).toContain('354b')
+  expect(ids(['⿷⿱⿻⿱㇒口丨儿丶'])).toContain('354b')
+})

@@ -126,6 +126,8 @@ export function occurrenceChoices(index, picked, splits) {
   /** @type {Map<string, ReturnType<typeof ucvChoices>>} */
   const matches = new Map()
   const sites = new Set()
+  /** The frame choices offered so far, by place, entry, frame and form. */
+  const framedSites = new Set()
   for (const text of new Set(splits)) {
     const source = parse(text).tree
     if (!isNode(source)) continue
@@ -136,19 +138,28 @@ export function occurrenceChoices(index, picked, splits) {
       const site = JSON.stringify([path, token])
       // The expanding lookup visits shorter descriptions first. Opening an
       // unrelated sibling again would repeat the same choice at this site.
-      if (sites.has(site)) continue
+      const fresh = !sites.has(site)
       sites.add(site)
       // Another spelling of a component in the same place is read; its expansion is not.
       if (opened.some(at => within(at, path) && (at.length < path.length || isNode(part)))) continue
+      // A frame choice depends on what surrounds the part, so a later description can bring one to
+      // a place an earlier one has already read (兎's ⿱⬚儿 is only in ⿷⿱⿻⿱㇒口丨儿丶).
+      const framed = partChoices(source, path).filter(choice => {
+        const key = JSON.stringify([path, choice.entry, choice.frame, choice.to])
+        if (framedSites.has(key)) return false
+        framedSites.add(key)
+        return true
+      })
+      if (!fresh && !framed.length) continue
       let found = matches.get(token)
       if (!found) { found = ucvChoices(index, part); matches.set(token, found) }
-      const entries = found.filter(entry => {
+      const entries = !fresh ? [] : found.filter(entry => {
         const catalogued = index.entries.find(one => one.id === entry.id)
         if (!catalogued) return true
         if (catalogued.forms.every(form => isOperator(form.text))) return !path.length && Boolean(host && catalogued.unified?.includes(host))
         return typeof part !== 'string' || !(index.patterns.get(catalogued) ?? []).every(pattern => isNode(parse(pattern, { open: true }).tree ?? null))
       })
-      for (const choice of partChoices(source, path)) {
+      for (const choice of framed) {
         const tree = /** @type {Part} */ (partAt(choice.tree, path))
         entries.push({ id: choice.entry, note: undefined, forms: [{ glyph: '', text: choice.to, write: choice.to, tree }] })
       }
