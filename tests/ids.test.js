@@ -426,6 +426,29 @@ describe('a custom component as it is typed and looked up', () => {
   })
 })
 
+describe('a part written by its code', () => {
+  it('is one component, by working-set serial number or by code point', () => {
+    expect(parse('⿰(WS2024-01194)⿱(2FB4A)(2FBAD)').tree).toEqual({ op: '⿰', parts: ['(WS2024-01194)', { op: '⿱', parts: ['(2FB4A)', '(2FBAD)'] }] })
+    expect(parse('⿰木(6728)').tree).toEqual({ op: '⿰', parts: ['木', '(6728)'] })
+    expect(write(parse('⿰木(2FB4A)').tree)).toBe('⿰木(2FB4A)')
+    expect(tokens('(2FB4A)木')).toEqual(['(2FB4A)', '木'])
+    expect(unalias('LR木(WS2024-01194)')).toBe('⿰木(WS2024-01194)')
+  })
+  it('leaves other brackets as they were', () => {
+    // A glyph-variant definition after a whole description is still that entry's note.
+    expect(parse('⿰木土(T)').tree).toEqual({ op: '⿰', parts: ['木', '土'] })
+    expect(parse('⿰(木').tree).toEqual({ op: '⿰', parts: ['(', '木'] })
+    expect(parse('⿰木(110000)').problem).toBe('extra')
+    expect(parse('⿰木(ws2024-01194)').problem).toBe('extra')
+  })
+  it('is known while it is still being written', () => {
+    expect(unfinishedCustom('⿰木(2FB')).toBe(2)
+    expect(unfinishedCustom('⿰木(WS2024-01')).toBe(2)
+    expect(unfinishedCustom('⿰木(2FB4A)')).toBe(-1)
+    expect(unfinishedCustom('#(一-')).toBe(0)
+  })
+})
+
 describe('loose marks beside a custom component', () => {
   it('leave it whole, with a variant identifier too', () => {
     for (const text of ['⿹{53}一', '⿰木&CDP-8964;', '⿱丿⿹#(-𠃌㇉)一', '⿰令dhs刂']) {
