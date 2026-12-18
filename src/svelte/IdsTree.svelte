@@ -16,7 +16,7 @@
   // variation sequences the preview draws and, with `variations`, the forms of the IRG component
   // variation entries it belongs to: another character or a description, or, where the adapter
   // draws them (`formed`), a form no code point names, written with its variant identifier (壬q0012).
-  import { OPERATOR_GROUPS, customsOf, isCustom, isJurchen, isNode, isSpace, parse, partAt, samePath, write } from '../core/ids.js'
+  import { OPERATOR_GROUPS, customsOf, isCustom, isJurchen, isNode, isSpace, leaves, parse, partAt, samePath, write } from '../core/ids.js'
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
@@ -24,6 +24,7 @@
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
+  import { partChoices } from '../core/ucv-parts.js'
   import { componentForms, drawnForm, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
@@ -77,20 +78,26 @@
     }
     return forms
   }
-  /** The forms of the UCV entries met inside the component's decompositions.
+  /** The forms of the UCV entries met inside the component's decompositions, and those the
+   * component takes where it stands in the frame of an entry's forms (the 里 of ⿱⿰里犬灬).
    * @param {Part | undefined} part @param {Path} path */
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
-    return occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
-      .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))
+    const framed = editor.tree == null ? [] : partChoices(editor.tree, path)
+      .map(choice => ({ write: choice.to, glyph: '', entry: choice.entry, unifiable: true, kind: /** @type {const} */ ('sibling') }))
+    return [...framed, ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
+      .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
   const unnamed = (/** @type {string} */ text) => /[{&#㇯]/.test(text)
   let drawable = $state.raw(/** @type {Map<string, boolean>} */ (new Map()))
   $effect(() => {
-    if (!menu) return
-    const texts = [...new Set(occurrenceForms(menuPart, menu.path).map(form => form.write))].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
+    // A part's own frame forms decide whether its button shows, so they are asked about before any menu opens.
+    const tree = editor.tree
+    const framed = tree == null ? [] : leaves(tree).flatMap(leaf => partChoices(tree, leaf.path).map(choice => choice.to))
+    const listed = menu ? occurrenceForms(menuPart, menu.path).map(form => form.write) : []
+    const texts = [...new Set([...framed, ...listed])].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
     if (!texts.length) return
     const ask = editor.adapter.drawable
     Promise.all(texts.map(text => ask ? ask(text).then(swap => !swap.approximate?.length && !customsOf(parse(swap.text, { open: true }).tree ?? null).length, () => null) : false))

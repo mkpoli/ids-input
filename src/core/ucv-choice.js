@@ -6,6 +6,7 @@ import { variationBase, variationOf } from './variation.js'
 import { compatibilitySequences } from './compatibility.js'
 import registered from '../../data/ucv-spellings.json' with { type: 'json' }
 import { glyphReference } from './forms.js'
+import { partChoices } from './ucv-parts.js'
 
 /** @param {import('./ucv.js').UcvForm} form */
 export function formSpelling(form) {
@@ -106,7 +107,8 @@ const within = (outer, inner) => outer.length <= inner.length && outer.every((st
 /** All selectable occurrences inside a complete decomposition of the chosen character.
  * Each entry is offered once, at the least expanded place it reaches: a component that has
  * entries of its own is not opened further, and an entry found at a place or around it is not
- * repeated inside. An entry that only swaps an operator applies to the characters it lists, and
+ * repeated inside. A part in which two forms of an entry differ is offered where it stands in
+ * their frame (`ucv-parts.js`: 黙 ⿱⿰里犬灬 writes its 里 as &X-00067;). An entry that only swaps an operator applies to the characters it lists, and
  * an entry written in a structure is found where that structure is, never at a bare component.
  * The adapter looks up a plain character, so never use that lookup to open a specific IVS.
  * @param {import('./ucv.js').UcvIndex} index @param {Part | undefined} picked @param {string[]} splits */
@@ -146,6 +148,10 @@ export function occurrenceChoices(index, picked, splits) {
         if (catalogued.forms.every(form => isOperator(form.text))) return !path.length && Boolean(host && catalogued.unified?.includes(host))
         return typeof part !== 'string' || !(index.patterns.get(catalogued) ?? []).every(pattern => isNode(parse(pattern, { open: true }).tree ?? null))
       })
+      for (const choice of partChoices(source, path)) {
+        const tree = /** @type {Part} */ (partAt(choice.tree, path))
+        entries.push({ id: choice.entry, note: undefined, forms: [{ glyph: '', text: choice.to, write: choice.to, tree }] })
+      }
       if (!entries.length) continue
       if (typeof part === 'string') opened.push(path)
       const context = write(replaceAt(source, path, '〔' + token + '〕'))

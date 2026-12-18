@@ -207,6 +207,12 @@ descriptions of the IRG component variation entries the component is a form of (
 UCV #1, 間 for 閒 in NUCV #325), each under its entry; choosing one writes it in the component's
 place. `componentForms(part, { sequences, ucv })` in the core gives that list.
 
+An entry also reaches a part in which two of its forms differ: 黑 ⿱&X-00067;灬 and 黒 ⿱里灬 differ
+in &X-00067; and 里 above 灬, so the 里 of 黙 ⿱⿰里犬灬 is offered as &X-00067; under UCV #184.
+`data/ucv-parts.json` (`bun scripts/build_ucv_parts.mjs`, from `data/ucv.json` and the BabelStone
+descriptions) lists each such part with its frame, and `partChoices(tree, path)` in the core finds
+them.
+
 An embedded editor can supply its own catalogue through `adapter.variationFamilies(text)`.
 The lookup receives the exact spelling of the selected character, custom component or IDS subtree and returns its families, including when reopened from a saved form.
 Hosts with a registry can pass its lookup directly:
