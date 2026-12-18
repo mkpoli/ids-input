@@ -943,6 +943,7 @@
   "typeset.missing": "Không có trong kiểu chữ này: {glyphs}",
   "typeset.failed": "Chưa vẽ: {items}",
   "typeset.typstLoading": "Đang tải Typst…",
+  "typeset.edit": "Sửa {char}",
   "page.home.description": "Tạo và chỉnh sửa chuỗi mô tả chữ biểu ý (IDS), tìm chữ Hán theo bộ phận, xem trước hình chữ Hán và chữ Tây Hạ, xuất ảnh SVG hoặc PNG.",
   "page.sources.description": "Toàn bộ nguồn Xưởng IDS đọc hoặc trích dẫn: dữ liệu, phông chữ, mã nguồn, tài liệu tham khảo và công trình đi trước, kèm các bản ghi làm căn cứ cho ví dụ.",
   "page.components.description": "Tra cứu mọi bộ phận Xưởng IDS có thể dùng trong mô tả: bộ phận chữ Hán, nét, ký tự thuộc các hệ chữ khác và dạng chưa mã hóa.",

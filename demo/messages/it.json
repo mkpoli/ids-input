@@ -946,6 +946,7 @@
   "typeset.missing": "Non presente in questo carattere: {glyphs}",
   "typeset.failed": "Non disegnato: {items}",
   "typeset.typstLoading": "Caricamento di Typst…",
+  "typeset.edit": "Modifica {char}",
   "page.home.description": "Componi e modifica sequenze di descrizione ideografica (IDS), trova caratteri Han dalle loro parti, visualizza l'anteprima di forme Han e Tangut ed esporta immagini SVG o PNG.",
   "page.sources.description": "Tutte le fonti lette o citate da IDS Workshop: dati, font, codice, riferimenti e studi precedenti, con le schede relative agli esempi.",
   "page.components.description": "Tutte le parti che IDS Workshop può inserire in una descrizione: componenti, tratti, altri sistemi di scrittura e forme non codificate, con ricerca.",

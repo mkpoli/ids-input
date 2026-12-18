@@ -946,6 +946,7 @@
   "typeset.missing": "Nicht in dieser Schrift: {glyphs}",
   "typeset.failed": "Nicht gezeichnet: {items}",
   "typeset.typstLoading": "Typst wird geladen…",
+  "typeset.edit": "{char} bearbeiten",
   "page.home.description": "Ideografische Beschreibungssequenzen (IDS) erstellen und bearbeiten, Han-Zeichen über ihre Bestandteile suchen, Han- und Tangut-Formen in der Vorschau anzeigen und als SVG oder PNG exportieren.",
   "page.sources.description": "Alle im IDS Workshop ausgewerteten oder zitierten Quellen: Daten, Schriften, Code, Referenzen und Vorarbeiten mit den Datensätzen zu den Beispielen.",
   "page.components.description": "Alle Bausteine für Beschreibungen im IDS Workshop: Komponenten, Striche, weitere Schriften und nicht kodierte Formen, mit Suchfunktion.",

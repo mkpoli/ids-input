@@ -943,6 +943,7 @@
   "typeset.missing": "この書体にない字：{glyphs}",
   "typeset.failed": "未描画：{items}",
   "typeset.typstLoading": "Typstを読み込み中…",
+  "typeset.edit": "{char}を編集",
   "page.home.description": "表意文字記述列（IDS）を組み立てて編集し、部品から漢字を探せます。漢字や西夏文字の字形をプレビューし、SVGやPNG画像として書き出せます。",
   "page.sources.description": "IDS工房が参照・引用するすべての出典一覧。データ、フォント、コード、参考資料、先行研究に加え、作例の記録も掲載しています。",
   "page.components.description": "IDS工房の記述に使えるすべての部品を収録。部品、筆画、その他の文字体系、符号化されていない字形を検索できます。",

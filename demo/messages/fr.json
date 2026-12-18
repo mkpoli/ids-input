@@ -946,6 +946,7 @@
   "typeset.missing": "Absent de cette police : {glyphs}",
   "typeset.failed": "Non dessiné : {items}",
   "typeset.typstLoading": "Chargement de Typst…",
+  "typeset.edit": "Modifier {char}",
   "page.home.description": "Créer et modifier des séquences de description idéographique (IDS), rechercher des caractères han par leurs éléments, prévisualiser les formes han et tangoutes et exporter des images SVG ou PNG.",
   "page.sources.description": "Toutes les sources lues ou citées par l'IDS Workshop : données, polices, code, références et travaux antérieurs, avec les notices associées aux exemples.",
   "page.components.description": "Tous les éléments que l'IDS Workshop peut intégrer dans une description : composants, traits, autres écritures et formes non codées, avec recherche.",

@@ -943,6 +943,7 @@
   "typeset.missing": "이 서체에 없음: {glyphs}",
   "typeset.failed": "그리지 못함: {items}",
   "typeset.typstLoading": "Typst 불러오는 중…",
+  "typeset.edit": "{char} 편집",
   "page.home.description": "표의 문자 기술열(IDS)을 만들고 편집하며, 부품으로 한자를 찾고, 한자와 서하 문자 자형을 미리 보고 SVG나 PNG 이미지로 내보냅니다.",
   "page.sources.description": "IDS 공방이 읽거나 인용하는 모든 출처를 모았습니다. 데이터, 글꼴, 코드, 참고 문헌, 선행 작업과 예시의 근거가 되는 기록을 확인할 수 있습니다.",
   "page.components.description": "IDS 공방의 기술열에 넣을 수 있는 모든 요소를 검색합니다. 한자 부품, 획, 다른 문자 체계의 문자와 미부호화 자형을 포함합니다.",

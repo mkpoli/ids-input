@@ -946,6 +946,7 @@
   "typeset.missing": "No está en esta tipografía: {glyphs}",
   "typeset.failed": "Sin dibujar: {items}",
   "typeset.typstLoading": "Cargando Typst…",
+  "typeset.edit": "Editar {char}",
   "page.home.description": "Crea y edita secuencias de descripción ideográfica (IDS), busca caracteres han por sus partes, previsualiza formas han y tangut y exporta imágenes en SVG o PNG.",
   "page.sources.description": "Todas las fuentes que IDS Workshop lee o cita: datos, tipografías, código, referencias y trabajos previos, con los registros que respaldan sus ejemplos.",
   "page.components.description": "Todas las partes que IDS Workshop puede incluir en una descripción: componentes, trazos, otras escrituras y formas sin codificar, con buscador.",
