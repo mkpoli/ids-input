@@ -6,11 +6,14 @@
 // NFC-safe IDS sequences in one of four dialects:
 //   - `written`: preserves the exact input text.
 //   - `unicode`: NFC-safe CJK Unified Ideograph without VS/radical-supplement/compatibility forms;
-//                unencoded parts export as `&X-nnnnn;`.
-//   - `ivs`:     registered IVS when the part has one (e.g. `⻀`/`卝` -> `艹\u{E0101}`), else `unicode`;
-//                unencoded parts export as `&X-nnnnn;`.
+//                unencoded parts export as `&X-nnnnn;`, and a folded compatibility ideograph is reported
+//                in `lossy`.
+//   - `ivs`:     registered IVS when the part has one (e.g. `⻀`/`卝` -> `艹\u{E0101}`), a compatibility
+//                ideograph the index lacks as its standardized variation sequence (既 U+FA42 -> `既\uFE00`),
+//                else `unicode`; unencoded parts export as `&X-nnnnn;`.
 //   - `babelstone`: `unicode` for encoded parts, `{n}` for unencoded parts when numbered (else `&X-nnnnn;`
 //                   reported in `lossy`).
+import { compatibilitySequences } from './compatibility.js'
 import { isNode, parse, write, withoutMarks, marksOf, withMarks } from './ids.js'
 
 /**
@@ -27,6 +30,21 @@ const BABELSTONE_NUM = /^\{\d+\}$/
 
 /** @param {string} text */
 const isNfcSafe = text => text === text.normalize('NFC')
+
+/**
+ * `text` NFC-safe for `dialect`. NFC folds a CJK compatibility ideograph into its unified twin and
+ * drops the shape it was encoded for (艹 U+FA5E, the grass head split into 十十, becomes the joined
+ * 艹). `ivs` keeps that shape as the ideograph's standardized variation sequence (艹 U+8279 U+FE01),
+ * which NFC leaves alone; `unicode` and `babelstone` take the unified ideograph.
+ * @param {string} text
+ * @param {Exclude<IdsDialect, 'written'>} dialect
+ */
+const nfcSafe = (text, dialect) => (dialect === 'ivs' ? compatibilitySequences(text) : text).normalize('NFC')
+
+const COMPATIBILITY = /^[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]$/u
+
+/** Whether NFC folds a compatibility ideograph of `text`. @param {string} text */
+const foldsCompatibility = text => [...text].some(char => COMPATIBILITY.test(char) && char.normalize('NFC') !== char)
 
 /** @param {string} text */
 const isPlainUnified = text => [...text].length === 1 && UNIFIED_IDEOGRAPH.test(text) && isNfcSafe(text)
@@ -61,7 +79,7 @@ function pickSpelling(part, dialect) {
   if (nearUnified) return { text: nearUnified.text, reason: null }
 
   // No Unified Ideograph exists for this shape (e.g. `⺿`, `⺌`, `⺍`, `⺈`): stay inside the Part.
-  const nfcHead = isNfcSafe(part.head) ? part.head : part.head.normalize('NFC')
+  const nfcHead = isNfcSafe(part.head) ? part.head : nfcSafe(part.head, dialect)
   return { text: nfcHead, reason: 'no-unified-ideograph' }
 }
 
@@ -121,7 +139,10 @@ export function exportIds(sequence, dialect, index) {
       const marks = marksOf(node)
       const part = index.partOf(bare)
       if (!part) {
-        const safe = isNfcSafe(bare) ? bare : bare.normalize('NFC')
+        const safe = isNfcSafe(bare) ? bare : nfcSafe(bare, dialect)
+        if (dialect !== 'ivs' && foldsCompatibility(bare)) {
+          lossy.push({ path, partId: '', written: bare, emitted: safe, reason: 'compatibility-ideograph' })
+        }
         return marks ? withMarks(safe, marks) : safe
       }
       const picked = pickSpelling(part, dialect)
