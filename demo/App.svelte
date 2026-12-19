@@ -17,7 +17,7 @@
   import { variationSequences } from '@han-compose/composer/variants'
   import engineOutlines from 'ids-engine-outlines'
   import { FONT_STYLES } from '@han-compose/composer/font-mix'
-  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, unalias } from '../src/core/index.js'
+  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, crossedSequences, unalias } from '../src/core/index.js'
   import { loadStrokeRecords } from '../src/svelte/strokes.js'
   import { createDocumentSession, DOCUMENT_FACES, layerAtPath, sessionRecord, toSequence } from '../src/document/index.js'
   import { documentFile, readDocumentFile } from './lib/documents.js'
@@ -28,7 +28,7 @@
   import variationOutlinesSans from '../data/ucv-outlines-sans.json.gz?url'
   import { LOCALES, appMessages } from './lib/locales.js'
   import { EXAMPLES, EXAMPLE_GROUPS } from './lib/examples.js'
-  import { matchRcc, rccCode, rccUrl } from './lib/rcc.js'
+  import { encodedRcc, matchRcc, rccCode, rccUrl } from './lib/rcc.js'
   import { createIconDrawings } from './lib/icons.js'
   import { createSampleDrawings } from './lib/sample-drawings.js'
   import { createDrawingOrder } from './lib/drawing-order.js'
@@ -839,7 +839,8 @@
     const ask = adapter.encoded
     substituted = null
     if (!editor.usable || !text || !ask || encoded.length) { substitutedState = 'ok'; return }
-    const candidates = substituteSequences(text).slice(0, 8)
+    // A crossed shape (X, ㄨ, メ) is matched to the characters spelled with 㐅 or 乂.
+    const candidates = [...new Set([...substituteSequences(text), ...crossedSequences(text)])].slice(0, 8)
     if (!candidates.length) { substitutedState = 'ok'; return }
     substitutedState = 'idle'
     let live = true
@@ -860,20 +861,29 @@
   // records describing the same sequence. Wait for the local Unicode lookups to succeed first so
   // encoded characters, visual substitutes, and failed local lookups never trigger a remote check.
   let rccMatches = $state(/** @type {import('./lib/rcc.js').RccMatch[]} */ ([]))
+  // A description with a crossed shape also lists the records spelled with 㐅 or 乂, after the
+  // character, leaving out the records that are that character.
   $effect(() => {
     const text = editor.tree === null ? '' : editor.whole
-    if (!editor.usable || !text || [...text].length < 2 || encodedState !== 'ok' || substitutedState !== 'ok' || encoded.length || substituted) {
+    const crossed = text ? crossedSequences(text) : []
+    if (!editor.usable || !text || [...text].length < 2 || encodedState !== 'ok' || substitutedState !== 'ok' || ((encoded.length || substituted) && !crossed.length)) {
       rccMatches = []
       return
     }
     const example = EXAMPLES.find(example => example.sequence === text)
     const known = example && !example.char && example.rcc ? [{ id: example.rcc }] : []
     rccMatches = known
-    const controller = new AbortController()
+    const chars = [...new Set([...(substituted ? [substituted.char] : []), ...encoded])]
+    const controller = new AbortController(), signal = controller.signal
     let live = true
-    matchRcc(text, { signal: controller.signal }).then(found => {
-      if (!live || !found.length) return
-      const byId = new Map([...known, ...found].map(entry => [entry.id, entry]))
+    Promise.all([
+      Promise.all([text, ...crossed].map(sequence => matchRcc(sequence, { signal }))),
+      Promise.all(chars.map(char => encodedRcc(char, { signal }))),
+    ]).then(([matched, own]) => {
+      if (!live) return
+      const found = matched.flat()
+      const repeated = new Set(own.flat().map(entry => entry.id))
+      const byId = new Map([...known, ...found].filter(entry => !repeated.has(entry.id)).map(entry => [entry.id, entry]))
       rccMatches = [...byId.values()].sort((a, b) => a.id - b.id)
     })
     return () => { live = false; controller.abort() }
