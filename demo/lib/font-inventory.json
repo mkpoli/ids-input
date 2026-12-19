@@ -1,22 +1,22 @@
 {
-  "generatedAt": "2026-12-17",
+  "generatedAt": "2026-12-19",
   "faces": [
     {
       "key": "sans",
       "name": "Sans",
       "font": "Noto Sans CJK JP + Plangothic P1/P2",
       "fallback": "Plangothic P1/P2",
-      "version": "bdfd736a5724-sans-compose-layout-v4-f7",
-      "commit": "bdfd736a5724",
+      "version": "40bfd76a004d-sans-compose-layout-v4-f7",
+      "commit": "40bfd76a004d",
       "format": 7,
       "chars": 99707,
-      "records": 235515,
-      "hostKeys": 61182,
-      "hostCuts": 245338,
-      "cutsPerChar": 2.46,
+      "records": 236734,
+      "hostKeys": 61184,
+      "hostCuts": 237196,
+      "cutsPerChar": 2.38,
       "variants": 1215,
       "kins": 62,
-      "rooms": 44,
+      "rooms": 42,
       "facingLeast": [
         12,
         8
@@ -266,6 +266,19 @@
       "covered": 6
     },
     {
+      "file": "kana-component-names.json",
+      "name": "kana-component-names",
+      "counts": {
+        "sans": 1,
+        "serif": 1,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
+    },
+    {
       "file": "mu-net-forms.json",
       "name": "mu-net-forms",
       "counts": {
@@ -409,6 +422,19 @@
       "covered": 6
     },
     {
+      "file": "ucv-glyph-forms.json",
+      "name": "ucv-glyph-forms",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
+    },
+    {
       "file": "water-enclosure.json",
       "name": "water-enclosure",
       "counts": {
@@ -462,11 +488,11 @@
     }
   ],
   "cutTotals": {
-    "sans": 22,
-    "serif": 20,
-    "woodblock": 23,
-    "fangsong": 23,
-    "regular": 24,
-    "pen-writing": 20
+    "sans": 24,
+    "serif": 22,
+    "woodblock": 25,
+    "fangsong": 25,
+    "regular": 26,
+    "pen-writing": 22
   }
 }
