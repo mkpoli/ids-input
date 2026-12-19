@@ -66,7 +66,7 @@
     {/if}
   </div>
   <IdsOperators {editor} {keyHints} />
-  <IdsTree {editor} {keyHints} {variations} />
+  <IdsTree {editor} {keyHints} {variations} {char} />
   <IdsPartTools {editor} {keyHints} {variations} bind:slot />
   <IdsPicker {editor} {pickers} {recentKey} />
   <div class="ids-actions">

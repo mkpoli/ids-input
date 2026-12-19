@@ -6,6 +6,7 @@ import { variationBase, variationOf } from './variation.js'
 import { compatibilitySequences } from './compatibility.js'
 import registered from '../../data/ucv-spellings.json' with { type: 'json' }
 import { glyphReference } from './forms.js'
+import { partChoices } from './ucv-parts.js'
 
 /** @param {import('./ucv.js').UcvForm} form */
 export function formSpelling(form) {
@@ -106,7 +107,8 @@ const within = (outer, inner) => outer.length <= inner.length && outer.every((st
 /** All selectable occurrences inside a complete decomposition of the chosen character.
  * Each entry is offered once, at the least expanded place it reaches: a component that has
  * entries of its own is not opened further, and an entry found at a place or around it is not
- * repeated inside. An entry that only swaps an operator applies to the characters it lists, and
+ * repeated inside. A part in which two forms of an entry differ is offered where it stands in
+ * their frame (`ucv-parts.js`: 黙 ⿱⿰里犬灬 writes its 里 as &X-00067;). An entry that only swaps an operator applies to the characters it lists, and
  * an entry written in a structure is found where that structure is, never at a bare component.
  * The adapter looks up a plain character, so never use that lookup to open a specific IVS.
  * @param {import('./ucv.js').UcvIndex} index @param {Part | undefined} picked @param {string[]} splits */
@@ -124,6 +126,8 @@ export function occurrenceChoices(index, picked, splits) {
   /** @type {Map<string, ReturnType<typeof ucvChoices>>} */
   const matches = new Map()
   const sites = new Set()
+  /** The frame choices offered so far, by place, entry, frame and form. */
+  const framedSites = new Set()
   for (const text of new Set(splits)) {
     const source = parse(text).tree
     if (!isNode(source)) continue
@@ -134,18 +138,31 @@ export function occurrenceChoices(index, picked, splits) {
       const site = JSON.stringify([path, token])
       // The expanding lookup visits shorter descriptions first. Opening an
       // unrelated sibling again would repeat the same choice at this site.
-      if (sites.has(site)) continue
+      const fresh = !sites.has(site)
       sites.add(site)
       // Another spelling of a component in the same place is read; its expansion is not.
       if (opened.some(at => within(at, path) && (at.length < path.length || isNode(part)))) continue
+      // A frame choice depends on what surrounds the part, so a later description can bring one to
+      // a place an earlier one has already read (兎's ⿱⬚儿 is only in ⿷⿱⿻⿱㇒口丨儿丶).
+      const framed = partChoices(source, path, host).filter(choice => {
+        const key = JSON.stringify([path, choice.entry, choice.frame, choice.to])
+        if (framedSites.has(key)) return false
+        framedSites.add(key)
+        return true
+      })
+      if (!fresh && !framed.length) continue
       let found = matches.get(token)
       if (!found) { found = ucvChoices(index, part); matches.set(token, found) }
-      const entries = found.filter(entry => {
+      const entries = !fresh ? [] : found.filter(entry => {
         const catalogued = index.entries.find(one => one.id === entry.id)
         if (!catalogued) return true
         if (catalogued.forms.every(form => isOperator(form.text))) return !path.length && Boolean(host && catalogued.unified?.includes(host))
         return typeof part !== 'string' || !(index.patterns.get(catalogued) ?? []).every(pattern => isNode(parse(pattern, { open: true }).tree ?? null))
       })
+      for (const choice of framed) {
+        const tree = /** @type {Part} */ (partAt(choice.tree, path))
+        entries.push({ id: choice.entry, note: undefined, forms: [{ glyph: '', text: choice.to, write: choice.to, tree }] })
+      }
       if (!entries.length) continue
       if (typeof part === 'string') opened.push(path)
       const context = write(replaceAt(source, path, '〔' + token + '〕'))

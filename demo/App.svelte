@@ -17,7 +17,7 @@
   import { variationSequences } from '@han-compose/composer/variants'
   import engineOutlines from 'ids-engine-outlines'
   import { FONT_STYLES } from '@han-compose/composer/font-mix'
-  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, crossedSequences, unalias } from '../src/core/index.js'
+  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, describedCharacters, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, crossedSequences, unalias } from '../src/core/index.js'
   import { loadStrokeRecords } from '../src/svelte/strokes.js'
   import { createDocumentSession, DOCUMENT_FACES, layerAtPath, sessionRecord, toSequence } from '../src/document/index.js'
   import { documentFile, readDocumentFile } from './lib/documents.js'
@@ -826,6 +826,18 @@
       found => { if (live) { encoded = [...new Set([...known, ...found])]; encodedState = 'ok' } },
       () => { if (live) encodedState = 'error' },
     )
+    return () => { live = false }
+  })
+  // The character the tree describes, with its components read as the characters they spell, so a
+  // level 2 UCV entry such as 東/柬 still holds in 煉 opened to ⿰火⿻木日.
+  let described = $state('')
+  $effect(() => {
+    const tree = editor.tree, ask = adapter.encoded
+    if (encoded.length) { described = encoded[0]; return }
+    described = ''
+    if (!ask || tree === null || encodedState !== 'ok') return
+    let live = true
+    describedCharacters(tree, text => ask(text)).then(chars => { if (live) described = chars[0] ?? '' })
     return () => { live = false }
   })
   // A description written with a visual substitute names the character its canonical description
@@ -1905,7 +1917,7 @@
           </div>
           {#if view === 'shape'}
             <div class="tree-stage" data-character-info-avoid role="tabpanel" id="shape-panel" aria-labelledby="shape-tab">
-              <div class="tree-box"><IdsTree {editor} {keyHints} variations /></div>
+              <div class="tree-box"><IdsTree {editor} {keyHints} variations char={described} /></div>
             </div>
           {:else}
             {#key activeId}
