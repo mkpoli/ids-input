@@ -8,10 +8,10 @@ export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/c66f
 export const COMPOSER_BASES = {
   sans: COMPOSER_BASE,
   serif: 'https://ids-input-composer.mkpoli.workers.dev/bdfd736a5724-serif-compose-layout-v4-serif-f7/',
-  woodblock: 'https://ids-input-composer.mkpoli.workers.dev/bc98276861c0-woodblock-compose-layout-v4-woodblock-f7/',
-  regular: 'https://ids-input-composer.mkpoli.workers.dev/bc98276861c0-regular-compose-layout-v4-regular-f7/',
-  fangsong: 'https://ids-input-composer.mkpoli.workers.dev/bc98276861c0-fangsong-compose-layout-v4-fangsong-f7/',
-  'pen-writing': 'https://ids-input-composer.mkpoli.workers.dev/bc98276861c0-pen-writing-compose-layout-v4-pen-writing-f7/',
+  woodblock: 'https://ids-input-composer.mkpoli.workers.dev/bb670569f8ae-woodblock-compose-layout-v4-woodblock-f7/',
+  regular: 'https://ids-input-composer.mkpoli.workers.dev/bb670569f8ae-regular-compose-layout-v4-regular-f7/',
+  fangsong: 'https://ids-input-composer.mkpoli.workers.dev/bb670569f8ae-fangsong-compose-layout-v4-fangsong-f7/',
+  'pen-writing': 'https://ids-input-composer.mkpoli.workers.dev/bb670569f8ae-pen-writing-compose-layout-v4-pen-writing-f7/',
 }
 
 /** Where this build reads an export from: the desktop app holds a copy of the sans export, and
