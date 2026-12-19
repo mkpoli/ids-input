@@ -1,6 +1,7 @@
 // @ts-check
 import { parse, write } from './ids.js'
 import { marksOf, withMarks, withoutMarks } from './marks.js'
+import { assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
 
 // The crossed shapes. 㐅 and 乂 are different characters; X, ㄨ and メ are written for them, and a
 // description spelled with one names no other (⿰X也 is recorded apart from ⿰㐅也 and ⿰乂也). Each is
@@ -13,9 +14,17 @@ export const CROSSED = Object.freeze(['㐅', '乂', 'X', 'ㄨ', 'メ'])
 const HAN = CROSSED.filter(shape => /\p{Script=Han}/u.test(shape))
 const LIMIT = 16
 
-/** The variant family a crossed part chooses its shape from, headed by both Han shapes.
+/** The cross-script families the crossed shapes belong to (㐅 ㄨ X 〤, 乂 メ); one family takes their place. */
+export const ABSORBED = Object.freeze([...new Set(CROSSED.flatMap(shape => assimilationFamiliesFor(shape).map(family => family.id)))])
+
+/** The one variant family a crossed part chooses its shape from, headed by both Han shapes: the
+ * crossed shapes, then the other members of their cross-script families (〤).
  * @type {import('../adapter/types.js').VariationFamily} */
-export const crossedFamily = Object.freeze({ id: 'crossed/㐅', subjects: ['㐅'], label: '㐅・乂', forms: CROSSED.map(text => ({ id: text, text })) })
+export const crossedFamily = Object.freeze({
+  id: 'crossed/㐅', subjects: ['㐅'], label: '㐅・乂',
+  forms: [...new Set([...CROSSED, ...CROSSED.flatMap(shape => assimilationFamiliesFor(shape).flatMap(family => family.forms.map(form => form.text)))])]
+    .map(text => ({ id: text, text })),
+})
 
 /** Whether `text` is one crossed shape. @param {string} text */
 export const isCrossed = text => CROSSED.includes(text)

@@ -5,7 +5,8 @@ import { encodedRcc } from '../demo/lib/rcc.js'
 import { searchShape, substituteSequences } from '../src/core/search-shapes.js'
 
 test('a crossed shape is chosen from its part\'s variants, written as chosen', () => {
-  for (const shape of ['㐅', '乂', 'X', 'ㄨ', 'メ']) expect(variationFamiliesOfPart(shape).map(family => family.id)).toContain(crossedFamily.id)
+  for (const shape of ['㐅', '乂', 'X', 'ㄨ', 'メ', '〤']) expect(variationFamiliesOfPart(shape).map(family => family.id)).toEqual([crossedFamily.id])
+  expect(crossedFamily.forms.map(form => form.text)).toEqual(['㐅', '乂', 'X', 'ㄨ', 'メ', '〤'])
   expect(variationFamiliesOfPart('木').map(family => family.id)).not.toContain(crossedFamily.id)
   expect(chooseVariation('㐅', crossedFamily, 'X')).toBe('X')
   expect(chooseVariation('X', crossedFamily, '乂')).toBe('乂')
