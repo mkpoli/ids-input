@@ -32,3 +32,10 @@ test('a crossed spelling keeps the notes and marks of the description typed', ()
   expect(crossedSequences('⿻[1:]X也')).toEqual(['⿻[1:]㐅也', '⿻[1:]乂也'])
   expect(crossedSequences('⿰メ〮也')).toEqual(['⿰㐅〮也', '⿰乂〮也'])
 })
+
+test('each crossed form is captioned by its script', async () => {
+  const { isoScript } = await import('../src/core/scripts.js')
+  expect(['㐅', '乂', 'X', 'ㄨ', 'メ'].map(isoScript)).toEqual(['Hani', 'Hani', 'Latn', 'Bopo', 'Kana'])
+  expect(isoScript('1')).toBeNull()
+  expect(isoScript('㐅也')).toBeNull()
+})
