@@ -91,6 +91,7 @@
     "build:site": "bun run build:demo && bun scripts/og-assets.mjs && bun scripts/build-og-worker.mjs && bun scripts/build-sitemap.mjs",
     "build:example-drawings": "bun demo/scripts/build-example-drawings.mjs",
     "build:font-inventory": "bun scripts/build-font-inventory.mjs",
+    "build:ids-databases": "bun scripts/build-ids-databases.mjs",
     "build:baishi-serif": "bun demo/scripts/build-baishi-serif.mjs",
     "build:baishi-cheatsheet": "bun demo/scripts/build-baishi-cheatsheet.mjs",
     "build:spec-pdf": "bun scripts/build_spec_pdf.mjs",
@@ -103,10 +104,14 @@
   },
   "devDependencies": {
     "@kurgm/kage-engine": "0.7.0",
+    "@myriaddreamin/typst-ts-renderer": "0.7.0",
+    "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
+    "@myriaddreamin/typst.ts": "0.7.0",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@tauri-apps/cli": "2.12.4",
     "@types/bun": "1.4.4",
     "@x18n/cli": "0.1.13",
+    "fontkit": "3.1.1",
     "miniflare": "5.20261023.3-beta",
     "onnxruntime-web": "1.31.1",
     "oxlint": "1.91.0",
@@ -129,6 +134,6 @@
   },
   "dependencies": {
     "@cf-wasm/resvg": "^0.4.0",
-    "@han-compose/composer": "github:mkpoli/han-compose#b3fd08c3a889a0f79ff7aae34f07bdcdce098372"
+    "@han-compose/composer": "github:mkpoli/han-compose#31f0a4318d00fc69cd9ff0e0382b4ac30a793459"
   }
 }

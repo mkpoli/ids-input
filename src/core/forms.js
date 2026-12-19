@@ -3,8 +3,23 @@
 // it, and the forms of the IRG's component variation entries (UCV, NUCV) it belongs to. A form of an
 // entry that is another character or a description is a sibling encoding; one no code point names
 // is written with zi.tools' variant identifier after the component (壬q0012, form 2 of UCV #1).
+import { tianFamily } from '@han-compose/composer/variants'
 import { isNode, parse, variantIdentifier, variantOf, write } from './ids.js'
 import { variationBase, variationOf, variationSelector } from './variation.js'
+
+// The composer draws both lengths even when the face has no variation table.
+const bundledSequences = new Map([
+  [tianFamily.reference, tianFamily.forms.filter(form => form.kind === 'ivs').map(form => form.text)],
+])
+
+const bundledSpellings = new Map()
+for (const { text, aliases = [] } of tianFamily.forms) {
+  for (const spelling of [text, ...aliases]) bundledSpellings.set(spelling, text)
+}
+
+/** The canonical choice for an exact spelling, including a named source alias.
+ * @param {string} text @returns {string | undefined} */
+export const bundledIvsForm = text => bundledSpellings.get(text)
 
 /**
  * @typedef {object} ComponentForm
@@ -67,13 +82,15 @@ export function ucvFormOf(ucv, part) {
  */
 export function componentForms(part, { sequences = null, ucv = null, variants = false } = {}) {
   if (typeof part !== 'string') return []
-  const base = variationBase(variantOf(part).base)
+  const subject = variantOf(part).base
+  const base = variationBase(bundledIvsForm(variationOf(subject)) ?? subject)
   if (base === null) return []
   /** @type {ComponentForm[]} */
   const forms = [{ write: base, kind: 'plain' }]
   const seen = new Set([base])
   /** @param {ComponentForm} form */
   const add = form => { if (!seen.has(form.write)) { seen.add(form.write); forms.push(form) } }
+  for (const sequence of bundledSequences.get(base) ?? []) add({ write: sequence, kind: 'sequence' })
   for (const sequence of sequences?.get(base) ?? []) add({ write: sequence, kind: 'sequence' })
   const current = variationSelector(part)
   if (current) add({ write: current.sequence, kind: 'sequence' })
@@ -97,7 +114,7 @@ export function componentForms(part, { sequences = null, ucv = null, variants = 
 /** The form among `forms` a component is written as, or undefined. @param {ComponentForm[]} forms @param {string} part */
 export const writtenForm = (forms, part) => {
   const written = variationOf(part)
-  return forms.find(form => form.write === written)
+  return forms.find(form => form.write === (bundledIvsForm(written) ?? written))
 }
 
 /**

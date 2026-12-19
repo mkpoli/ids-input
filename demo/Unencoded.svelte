@@ -3,6 +3,7 @@
   // zi.tools give it, what it is in each notation, and the characters it stands in. A reader can add
   // pairs, which show beside the form they name.
   import { onMount, untrack } from 'svelte'
+  import { matchesTian, tianLabel } from './lib/tian.js'
   import PageHeader from './ui/PageHeader.svelte'
   import Segmented from './ui/controls/Segmented.svelte'
   import TextField from './ui/controls/TextField.svelte'
@@ -582,7 +583,7 @@
 {/snippet}
 
 <div class="page">
-  <PageHeader page="unencoded" title={t('appendix.title')} {t} bind:locale />
+  <PageHeader page="unencoded" title={t('appendix.title')} {t} bind:locale links={[{ href: './ids-databases.html', label: t('app.idsDatabases') }]} />
 
   <main>
     <section class="notations" aria-label={t('appendix.notations')}>
@@ -662,8 +663,11 @@
       <p class="count" aria-live="polite">{t('appendix.count', { count: filtered.length })}</p>
     {/if}
 
+    {#if matchesTian(query)}
+      <a class="ui-button" href={`./font-compare.html?lang=${locale}&set=tian`}>{t('fontCompare.title')} · {tianLabel}</a>
+    {/if}
     {#if doc && filtered.length === 0}
-      <p class="empty">{t('appendix.empty')}</p>
+      {#if !matchesTian(query)}<p class="empty">{t('appendix.empty')}</p>{/if}
     {:else if doc}
       <div class="table-wrap">
         <table>

@@ -1,6 +1,5 @@
 // Web Worker running the han2ids int8 ONNX encoder/decoder via ONNX Runtime Web.
-// Uses grammar-constrained beam search (default top-4) and supports dual-dialect checkpoints
-// (automatically seeding `<babel>` when present in `itos.json`).
+// Uses grammar-constrained beam search (default top-4) and supports dual-dialect checkpoints.
 import * as ort from 'onnxruntime-web/wasm'
 
 const MAX_LEN = 48
@@ -30,7 +29,29 @@ class InferenceError extends Error {
   }
 }
 
-/** @typedef {{ encoder: import('onnxruntime-web').InferenceSession, decoder: import('onnxruntime-web').InferenceSession, itos: string[], opIds: Set<number>, specialIds: Set<number>, prefixIds: Record<string, number> }} LoadedModel */
+/**
+ * Operand count for a bare or parameterized IDC operator (e.g. '⿻' or '⿻[1:]').
+ * @param {string} token
+ * @returns {number | null}
+ */
+export function operatorArity(token) {
+  if (ARITY[token]) return ARITY[token]
+  if (token && token.length > 3 && ARITY[token[0]] && token[1] === '[' && token.endsWith(']')) {
+    return ARITY[token[0]]
+  }
+  return null
+}
+
+/**
+ * Dialect control tokens such as `<babel>` and `<zitools>` must never be emitted as leaves.
+ * @param {string} token
+ * @returns {boolean}
+ */
+export function isControlToken(token) {
+  return Boolean(token) && token.length > 2 && token[0] === '<' && token[token.length - 1] === '>'
+}
+
+/** @typedef {{ encoder: import('onnxruntime-web').InferenceSession, decoder: import('onnxruntime-web').InferenceSession, itos: string[], opIds: Set<number>, controlIds: Set<number>, prefixTokens: Record<string, number> }} LoadedModel */
 
 /** @type {Map<string, Promise<LoadedModel>>} */
 const models = new Map()
@@ -111,22 +132,18 @@ async function initialize(modelBase, ortBase, onProgress) {
     ])
     onProgress?.(1)
     /** @type {Record<string, number>} */
-    const prefixIds = {}
+    const prefixTokens = {}
     for (const key of ['<babel>', '<zitools>']) {
       const idx = itos.indexOf(key)
-      if (idx >= 0) prefixIds[key] = idx
-    }
-    const specialIds = new Set([0, 1, 2, 3])
-    for (let i = 0; i < itos.length; i += 1) {
-      if (itos[i].startsWith('<') && itos[i].endsWith('>')) specialIds.add(i)
+      if (idx >= 0) prefixTokens[key] = idx
     }
     return {
       encoder,
       decoder,
       itos,
-      opIds: new Set(itos.map((char, index) => (ARITY[char] ? index : -1)).filter(index => index >= 0)),
-      specialIds,
-      prefixIds,
+      prefixTokens,
+      opIds: new Set(itos.map((char, index) => (operatorArity(char) ? index : -1)).filter(index => index >= 0)),
+      controlIds: new Set(itos.map((char, index) => (isControlToken(char) ? index : -1)).filter(index => index >= 0)),
     }
   } catch (error) {
     throw new ModelLoadError('The model sessions could not be created.', { cause: error })
@@ -151,14 +168,62 @@ function loadModel(modelBase, ortBase, onProgress) {
 }
 
 /** @param {number[]} stack @param {string} char */
-function advance(stack, char) {
+export function advance(stack, char) {
+  while (stack.length && stack[stack.length - 1] === 0) stack.pop()
+  if (!stack.length) return
+  stack[stack.length - 1] -= 1
+  const arity = operatorArity(char)
+  if (arity) stack.push(arity)
+  while (stack.length && stack[stack.length - 1] === 0) stack.pop()
+}
+
+/**
+ * @param {number[]} stack @param {string} char @returns {number[]}
+ */
+function advanceBeam(stack, char) {
   const next = stack.slice()
-  while (next.length && next[next.length - 1] === 0) next.pop()
-  if (!next.length) return next
-  next[next.length - 1] -= 1
-  if (ARITY[char]) next.push(ARITY[char])
-  while (next.length && next[next.length - 1] === 0) next.pop()
+  advance(next, char)
   return next
+}
+
+/**
+ * @param {Pick<LoadedModel, 'itos' | 'opIds' | 'controlIds'>} model
+ * @param {number[]} stack
+ * @param {Float32Array} logits
+ * @param {number} posIndex
+ * @param {number} step
+ */
+export function decode(model, stack, logits, posIndex, step) {
+  const { itos, opIds, controlIds } = model
+  const width = itos.length
+  const offset = posIndex * width
+  let maximum = -Infinity
+  for (let index = 0; index < width; index += 1) {
+    const value = logits[offset + index]
+    if (value > maximum) maximum = value
+  }
+  let sum = 0
+  for (let index = 0; index < width; index += 1) sum += Math.exp(logits[offset + index] - maximum)
+  const logsum = maximum + Math.log(sum)
+
+  let best = -Infinity
+  let choice = -1
+  if (!stack.length) {
+    choice = EOS
+    best = logits[offset + EOS] - logsum
+  } else {
+    for (let index = 4; index < width; index += 1) {
+      if (controlIds.has(index)) continue
+      if (step === 0 && !opIds.has(index)) continue
+      const value = logits[offset + index] - logsum
+      if (value > best) {
+        best = value
+        choice = index
+      }
+    }
+  }
+  if (choice < 0) throw new InferenceError('The decoder produced no allowed token.')
+  return { choice, logprob: best }
 }
 
 /**
@@ -172,7 +237,7 @@ function advance(stack, char) {
  * @returns {{ choice: number, logprob: number }[]}
  */
 function topAllowed(model, stack, logits, step, requireOp, k) {
-  const { itos, opIds, specialIds } = model
+  const { itos, opIds, controlIds } = model
   const width = itos.length
   const offset = step * width
   let maximum = -Infinity
@@ -191,7 +256,7 @@ function topAllowed(model, stack, logits, step, requireOp, k) {
   /** @type {{ choice: number, logprob: number }[]} */
   const best = []
   for (let i = 4; i < width; i += 1) {
-    if (specialIds.has(i)) continue
+    if (controlIds.has(i)) continue
     if (requireOp && !opIds.has(i)) continue
     const lp = logits[offset + i] - logsum
     if (best.length < k || lp > best[best.length - 1].logprob) {
@@ -205,11 +270,44 @@ function topAllowed(model, stack, logits, step, requireOp, k) {
   return best
 }
 
+const ZITOOLS_CANONICAL_COMPONENTS = {
+  '㇒': '丿', '㐅': '乂', '⺄': '㇈', '𤣩': '王', '牜': '牛', '𩙿': '飠',
+  '𠆢': '人', '𠘨': '几', '⺮': '𥫗', '⺗': '㣺', '⻌': '辶', '⻍': '辶',
+  '⻎': '辶', '⻖': '阝', '⻏': '阝', '⻕': '阝', '⺡': '氵', '⺨': '犭',
+  '⺾': '艹', '⺍': '⺌', '⺐': '尢', '⺳': '罒', '⻂': '衤', '⻃': '覀',
+  '⻊': '足', '⻗': '雨', '⻟': '飠', '⻠': '飠', '⻡': '食', '⻣': '骨',
+  '⻤': '鬼',
+}
+
+/**
+ * @param {string} text
+ * @param {string} [dialect]
+ * @returns {string}
+ */
+export function normalizeDialect(text, dialect = 'zitools') {
+  if (!text || dialect !== 'zitools') return text
+  return [...text].map(ch => ZITOOLS_CANONICAL_COMPONENTS[ch] ?? ch).join('')
+}
+
+/**
+ * @param {Pick<LoadedModel, 'prefixTokens'>} model
+ * @param {string} [dialect]
+ * @returns {number | null}
+ */
+export function prefixFor(model, dialect = 'zitools') {
+  if (dialect === 'zitools' && model.prefixTokens['<zitools>'] != null) {
+    return model.prefixTokens['<zitools>']
+  }
+  return model.prefixTokens['<babel>'] ?? model.prefixTokens['<zitools>'] ?? null
+}
+
 /**
  * Grammar-constrained beam search returning up to `topK` unique valid IDS readings.
  * @param {LoadedModel} model
  * @param {Float32Array} input
  * @param {number} topK
+ * @param {string} [dialect]
+ * @returns {Promise<{ ids: string, confidence: number, variant: string, valid: boolean }[]>}
  */
 async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitools') {
   const beamSize = Math.max(1, Math.min(6, topK))
@@ -219,10 +317,8 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
   const initTokens = new BigInt64Array(MAX_LEN)
   initTokens[0] = BigInt(BOS)
   let startStep = 0
-  const prefixId = dialect === 'zitools' && model.prefixIds['<zitools>'] !== undefined
-    ? model.prefixIds['<zitools>']
-    : model.prefixIds['<babel>']
-  if (prefixId !== undefined) {
+  const prefixId = prefixFor(model, dialect)
+  if (prefixId != null) {
     initTokens[1] = BigInt(prefixId)
     startStep = 1
   }
@@ -267,7 +363,7 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
           const char = model.itos[choice]
           nextBeams.push({
             tokens: nextTokens,
-            stack: advance(beam.stack, char),
+            stack: advanceBeam(beam.stack, char),
             text: beam.text + char,
             score: beam.score + logprob,
             steps: beam.steps + 1,
@@ -283,12 +379,13 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
   /** @type {Map<string, { ids: string, confidence: number, variant: string, valid: boolean }>} */
   const unique = new Map()
   for (const beam of beams) {
-    if (!beam.text) continue
+    const ids = normalizeDialect(beam.text, dialect)
+    if (!ids) continue
     const confidence = Math.exp(beam.score / Math.max(1, beam.steps))
     const valid = beam.stack.length === 0
-    const existing = unique.get(beam.text)
+    const existing = unique.get(ids)
     if (!existing || confidence > existing.confidence) {
-      unique.set(beam.text, { ids: beam.text, confidence, variant: 'em', valid })
+      unique.set(ids, { ids, confidence, variant: 'em', valid })
     }
   }
   return [...unique.values()]
@@ -296,25 +393,27 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
     .slice(0, beamSize)
 }
 
-self.onmessage = async event => {
-  const { type, requestId, input, modelBase, ortBase, dialect, topK } = event.data || {}
-  if (type !== 'recognize') return
-  /** @type {LoadedModel} */
-  let loaded
-  try {
-    loaded = await loadModel(modelBase, ortBase, fraction => {
-      self.postMessage({ type: 'progress', requestId, fraction })
-    })
-  } catch (error) {
-    const err = error instanceof ModelLoadError ? error : new ModelLoadError('The model could not be loaded.', { cause: error })
-    self.postMessage({ type: 'error', requestId, name: err.name, message: err.message })
-    return
-  }
-  try {
-    const readings = await runBeam(loaded, new Float32Array(input), topK ?? DEFAULT_BEAM_SIZE, dialect)
-    self.postMessage({ type: 'result', requestId, readings })
-  } catch (error) {
-    const err = error instanceof InferenceError ? error : new InferenceError('The glyph could not be read.', { cause: error })
-    self.postMessage({ type: 'error', requestId, name: err.name, message: err.message })
+if (typeof self !== 'undefined') {
+  self.onmessage = async event => {
+    const { type, requestId, input, modelBase, ortBase, dialect, topK } = event.data || {}
+    if (type !== 'recognize') return
+    /** @type {LoadedModel} */
+    let loaded
+    try {
+      loaded = await loadModel(modelBase, ortBase, fraction => {
+        self.postMessage({ type: 'progress', requestId, fraction })
+      })
+    } catch (error) {
+      const err = error instanceof ModelLoadError ? error : new ModelLoadError('The model could not be loaded.', { cause: error })
+      self.postMessage({ type: 'error', requestId, name: err.name, message: err.message })
+      return
+    }
+    try {
+      const readings = await runBeam(loaded, new Float32Array(input), topK ?? DEFAULT_BEAM_SIZE, dialect)
+      self.postMessage({ type: 'result', requestId, readings })
+    } catch (error) {
+      const err = error instanceof InferenceError ? error : new InferenceError('The glyph could not be read.', { cause: error })
+      self.postMessage({ type: 'error', requestId, name: err.name, message: err.message })
+    }
   }
 }

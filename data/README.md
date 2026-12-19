@@ -1269,6 +1269,29 @@ exact-description mappings. The glyph sources depict the Chen Changzhi edition; 
 for the Jiguge descriptions. See [the font notes](../fonts/README.md#ids-seal) for source
 quality, licensing and rebuilding.
 
+## `seal-component-associations.json.gz`
+
+Many-to-many correspondences between Small Seal components (keyed by seal identity: `u:3Dxxx` for
+the 11,328 Unicode 18.0 Small Seal characters and `seal:<id>` for Sealie's reviewed shared
+templates from `han-decompose`) and modern (隸定) Han components, with provenance tiers (`source`,
+`editorial`, `derived`). Bridges Shuowen `kSEAL_MCJK` head forms through grapheme families (such as
+`𠙵→口` and `𨸏→阜`) and Han positional forms (`data/component-forms.tsv`). Rebuild with
+`python3 scripts/build_seal_associations.py`; see
+[docs/seal-component-associations.md](../docs/seal-component-associations.md).
+
+Licence: Unicode-3.0 (`SealSources.txt`), Unicode-3.0 / public domain (`component-forms.tsv`), and
+OFL-1.1 / MIT (`han-decompose` Sealie export). Contains no GPL CHISE rows.
+
+## `seal-ids.tsv.gz`
+
+Recursive all-Small-Seal IDS descriptions (8,230 rows) derived from `han-decompose`'s Sealie
+centerline cuts (`sealie_parts.sqlite`) and `data/seal-component-associations.json.gz`. Every leaf
+is strictly in `U+3D000–U+3FC3F` with no self-references, and each row records `tier`, `basis`,
+`min_sim`, and `modern`. Rebuild with `python3 scripts/build_seal_ids.py`; see
+[docs/seal-ids.md](../docs/seal-ids.md).
+
+Licence: Unicode-3.0 / public domain / OFL-1.1 / MIT. Contains no GPL CHISE rows.
+
 ## Unicode fallback outlines
 
 The engine's `data/unicode/outlines/*.json.gz` contains 56,657 glyph outlines in 590 chunks, each covering at most
@@ -1636,4 +1659,4 @@ missing records can fall through to other sources.
 
 ## `seal-extra-parts.json`
 
-Keys from the bundled Small Seal outlines absent from its curated palette. Regenerate with `node scripts/build_seal_extra_parts.mjs` when the source data changes.
+Seal descriptions the composer draws wholly from Small Seal outlines, absent from the curated palette. The list is edited by hand; `tests/seal-extra-parts.test.js` checks that every component has a seal outline.

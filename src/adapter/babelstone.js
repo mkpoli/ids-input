@@ -4,6 +4,9 @@
 import { createRelationSearch } from './character-relations.js'
 import { createCharacterInfo, componentExamples, mergeSources, openTangutSource } from './character-info.js'
 import { sealTable, sealNames, sealForms, isSmallSeal } from './seal-data.js'
+import { parseSealIdsTable } from './seal-ids.js'
+import { createSealAssociations, sealAssociationNames } from './seal-associations.js'
+import { hanToSealIds } from './seal-compose.js'
 import { shuishuNames, shuishuSequences, shuishuTable } from './shuishu-data.js'
 import { jurchenNames, jurchenSequences, jurchenTable } from './jurchen-data.js'
 import { componentIndex } from './containing.js'
@@ -11,6 +14,7 @@ import { createSearch, readForms, readStructuralForms, turn } from '../core/sear
 import { createNameSearch, readFolds, readNames } from '../core/names.js'
 import { unicodeProperty } from '../core/unicode.js'
 import { isComponent, isCustom, isSequence, parse, write } from '../core/ids.js'
+import { reassociateTrees } from '../core/reassociate.js'
 import { createCustomComponents } from '../core/custom-components.js'
 import { formedText } from '../core/forms.js'
 import { readPositionalForms } from '../core/positional.js'
@@ -66,7 +70,7 @@ const withSources = (row, sources) => {
 }
 
 /** The adapter's methods that read the description tables. */
-const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'containing']
+const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'containing', 'convertToSeal']
 
 /** The Japanese-tagged description leads, as in the corpus (`scripts/build_ids_corpus.mjs`): the
  * face draws the Japanese positional forms, and a source's base-form row would otherwise come first.
@@ -262,19 +266,21 @@ const codePoint = char => `U+${/** @type {number} */ (char.codePointAt(0)).toStr
 
  *   table?: Map<string, Sequence[]>, palette?: PalettePart[], fetch?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
  *   smallSeal?: string | URL | import('./seal-data.js').SmallSealData,
+ *   sealIds?: string | URL, sealIdsText?: string,
+ *   sealAssociations?: string | URL | import('./seal-associations.js').SealAssociationsData,
  *   sketches?: string | URL | import('../core/sketch-data.js').SketchData,
  *   shuishu?: string | URL | import('./shuishu-data.js').ShuishuData,
  *   jurchen?: string | URL | import('./jurchen-data.js').JurchenData,
  *   worker?: (() => Worker) | null, after?: Promise<unknown>, pause?: () => Promise<void> }} options
  * @returns {IdsAdapter & { table: () => Promise<Map<string, Sequence[]>> }}
  */
-export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
+export function babelStoneAdapter({ ids, zitools, chise, project, components, componentsText, overwrite, overwriteText, parts, forms, formsText, names, namesText, folds, foldsText, characters, charactersText, chains, custom, customOutlines, variations, positional, positionalText, characterInfo, layers, layersText, smallSeal, sealIds, sealIdsText, sealAssociations, sketches, shuishu, jurchen, table: given, palette: givenPalette, fetch: get = download, after, pause,
 
   worker = typeof Worker === 'undefined' || !ids ? null : () => new Worker(new URL('./table-worker.js', import.meta.url), { type: 'module' }) } = {}) {
   // A page with something to show first passes `after`: the description tables and the worker that
   // reads them wait for it, however it settles. Every other file loads when asked for.
   const held = after ? Promise.resolve(after).then(() => {}, () => {}) : null
-  const tables = new Set([ids, zitools, chise, project])
+  const tables = new Set([ids, zitools, chise, project, sealIds])
   /** @type {Promise<Map<string, Sequence[]>> | null} */
   let table = null
   /** Bumped whenever the search table is rebuilt with a fresh reading of the layer file. */
@@ -311,9 +317,9 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
   const localSearch = async () => {
     const { table, generation } = await readSearch()
     if (local && localGeneration === generation) return local
-    const building = local = Promise.all([Promise.resolve(table), formsText !== undefined ? formsText : forms ? load(forms).then(r => r.text()) : '', readSeal()]).then(([found, text, doc]) => {
+    const building = local = Promise.all([Promise.resolve(table), formsText !== undefined ? formsText : forms ? load(forms).then(r => r.text()) : '', readSeal(), readSealAssoc()]).then(([found, text, doc, assoc]) => {
       localGeneration = generation
-      return createSearch(new Map([...found].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { forms: sealForms(text, doc), structuralForms: readStructuralForms(text) })
+      return createSearch(new Map([...found].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { forms: sealForms(text, doc, assoc?.doc), structuralForms: readStructuralForms(text) })
     }).catch(error => { local = null; throw error })
     localGeneration = generation
     return building
@@ -332,7 +338,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       overwrite: at(overwrite), overwriteText, parts: at(parts), forms: at(forms), formsText, names: at(names), namesText,
       folds: at(folds), foldsText, characters: at(characters), charactersText, chains: at(chains), custom: at(custom),
       customOutlines: at(customOutlines), variations: at(variations), characterInfo: at(characterInfo), layers: at(layers), layersText,
-      smallSeal: at(smallSeal), sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
+      smallSeal: at(smallSeal), sealIds: at(sealIds), sealIdsText, sealAssociations: at(sealAssociations), sketches: at(sketches), shuishu: at(shuishu), jurchen: at(jurchen), palette: givenPalette }
   }
   /** The worker, built and told its files when first needed. @returns {boolean} whether there is one */
   const start = () => {
@@ -434,6 +440,14 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     sealTable(doc) // Validate the format before exposing any of its data.
     return doc
   })().catch(error => { seal = null; throw error })
+  /** @type {Promise<{ doc: import('./seal-associations.js').SealAssociationsData, index: ReturnType<typeof createSealAssociations> } | null> | null} */
+  let sealAssoc = null
+  const readSealAssoc = () => sealAssoc ??= (async () => {
+    if (!sealAssociations) return null
+    const doc = typeof sealAssociations === 'string' || sealAssociations instanceof URL
+      ? /** @type {import('./seal-associations.js').SealAssociationsData} */ (JSON.parse(await readText(await load(sealAssociations)))) : sealAssociations
+    return { doc, index: createSealAssociations(doc) }
+  })().catch(error => { sealAssoc = null; throw error })
 
   /** @type {Promise<import('./jurchen-data.js').JurchenData | null> | null} */
   let jur = null
@@ -472,20 +486,22 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
 
   const read = () => table ??= Promise.all([
     given ? Promise.resolve(given) : ids ? load(ids).then(readText).then(text => parseIdsTable(text, 'babelstone'))
-      : smallSeal || shuishu || jurchen ? /** @type {Map<string, Sequence[]>} */ (new Map()) : Promise.reject(new Error('babelStoneAdapter: no `ids` URL or `table` given')),
+      : smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen ? /** @type {Map<string, Sequence[]>} */ (new Map()) : Promise.reject(new Error('babelStoneAdapter: no `ids` URL or `table` given')),
     zitools ? load(zitools).then(readText).then(text => parseIdsTable(text, 'zitools')) : null,
     chise ? load(chise).then(readText).then(readCorpus) : null,
     project ? load(project).then(readText).then(text => parseIdsTable(text, 'project')) : null,
     componentsText !== undefined ? componentsText : components ? load(components).then(readText) : '',
     readSeal(),
-  ]).then(([base, fromZitools, fromChise, fromProject, numbered, doc]) => {
+    sealIdsText !== undefined ? parseSealIdsTable(sealIdsText) : sealIds ? load(sealIds).then(readText).then(text => parseSealIdsTable(text)) : null,
+  ]).then(([base, fromZitools, fromChise, fromProject, numbered, doc, fromSealIds]) => {
     const parts = readNumberedComponents(/** @type {string} */ (numbered))
     // The project's descriptions come first: a curated reading of a character precedes the source's
     // spelling of the same description, which stays in the table as an alternative.
     let merged = fromProject ? expandNumberedComponents(/** @type {Map<string, Sequence[]>} */ (fromProject), parts) : /** @type {Map<string, Sequence[]>} */ (new Map())
     for (const extra of [base, fromZitools]) if (extra) merged = mergeIdsTables(merged, expandNumberedComponents(/** @type {Map<string, Sequence[]>} */ (extra), parts))
     if (fromChise) merged = mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromChise))
-    return doc ? mergeIdsTables(merged, sealTable(doc)) : merged
+    if (doc) merged = mergeIdsTables(merged, sealTable(doc))
+    return fromSealIds ? mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromSealIds)) : merged
   })
     .catch(error => { table = null; throw error })
 
@@ -764,16 +780,24 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         }
       } catch { /* Literal characters and meaning data remain searchable. */ }
     }
-    const doc = await readSeal()
+    const [doc, assoc] = await Promise.all([readSeal(), readSealAssoc()])
+    const query = direct.length === 1 ? direct[0].char : text
     if (doc) {
       const drawable = new Set([...Object.keys(doc.table), ...doc.parts.map(p => p.part)])
-      const query = direct.length === 1 ? direct[0].char : text
       for (const hit of sealNames(doc, query)) {
         if (isSmallSeal(hit.char) && !drawable.has(hit.char)) continue
         const old = isSmallSeal(query) ? query : hit.char
         const modern = isSmallSeal(query) ? hit.char : query
         const alias = modern === '口' && doc.modern[old]?.includes('𠙵')
         hits.push({ ...hit, label: alias ? `lookup · ${hit.label}` : hit.label })
+      }
+    }
+    if (assoc) {
+      const seen = new Set(hits.map(h => h.char))
+      for (const hit of sealAssociationNames(assoc.index, query)) {
+        if (seen.has(hit.char)) continue
+        seen.add(hit.char)
+        hits.push({ char: hit.char, label: hit.label })
       }
     }
     return hits
@@ -794,7 +818,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
   let relations = null
   let relationsGeneration = -1
   const relationIndex = async () => {
-    const built = given || ids || smallSeal || shuishu || jurchen ? await readSearch() : { generation: searchGeneration, table: new Map() }
+    const built = given || ids || smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen ? await readSearch() : { generation: searchGeneration, table: new Map() }
     if (relations && relationsGeneration === built.generation) return relations
     const building = relations = Promise.all([readInformation(), Promise.resolve(built.table)])
       .then(([{ doc, seal }, found]) => createRelationSearch(doc, seal, found))
@@ -830,7 +854,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       },
       async drawable(/** @type {string} */ sequence, /** @type {import('./types.js').Options} */ { signal } = {}) {
         signal?.throwIfAborted()
-        return /[{&#㇯]/.test(sequence) ? (await readCustom()).drawableLeaves(sequence) : { text: sequence, leaves: [] }
+        return /[{&#(㇯]/.test(sequence) ? (await readCustom()).drawableLeaves(sequence) : { text: sequence, leaves: [] }
       },
     } : {}),
     ...(positional || positionalText !== undefined ? { positionalForms: readPositional } : {}),
@@ -844,7 +868,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       signal?.throwIfAborted()
       const { doc, lookup } = await readInformation()
       const info = lookup(char)
-      if (info?.script === 'component' && (given || ids || smallSeal || shuishu || jurchen)) {
+      if (info?.script === 'component' && (given || ids || smallSeal || sealIds || sealIdsText !== undefined || shuishu || jurchen)) {
         info.relations.push(...componentExamples(char, doc, (await readSearch()).table))
         // The examples are glossed from Open Tangut and described in BabelStone's Tangut IDS; the card
         // shows each source once, so they join the record's own sources through the same merge.
@@ -957,9 +981,16 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
           signal?.throwIfAborted() // The other hits stand without the Jurchen index.
         }
       }
-      if (!characterInfo && smallSeal) {
-        const doc = await readSeal()
-        if (doc) hits = [...hits, ...sealNames(doc, direct.length === 1 ? direct[0].char : text)]
+      if (!characterInfo && (smallSeal || sealAssociations)) {
+        const [doc, assoc] = await Promise.all([readSeal(), readSealAssoc()])
+        const query = direct.length === 1 ? direct[0].char : text
+        if (doc) hits = [...hits, ...sealNames(doc, query)]
+        if (assoc) {
+          const seen = new Set(hits.map(h => h.char))
+          for (const hit of sealAssociationNames(assoc.index, query)) {
+            if (!seen.has(hit.char)) { seen.add(hit.char); hits = [...hits, { char: hit.char, label: hit.label }] }
+          }
+        }
       }
       let ranked = false
       if (characterInfo) {
@@ -1049,19 +1080,40 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
         }
         return written.flatMap(text => by.get(text) ?? [])
       }
+      /** @param {string} char @returns {import('../core/ids.js').Node[]} */
+      const expand = char => {
+        /** @type {import('../core/ids.js').Node[]} */
+        const out = []
+        for (const { text } of search.table.get(char) ?? []) {
+          const parsed = parse(text).tree
+          if (parsed && typeof parsed !== 'string') out.push(parsed)
+        }
+        return out
+      }
+      /** @param {import('../core/ids.js').Part} root @returns {string[]} */
+      const resolveReassociated = root => {
+        /** @type {string[]} */
+        const found = []
+        for (const candidate of reassociateTrees(root, expand)) {
+          for (const char of resolve(candidate)) if (!found.includes(char)) found.push(char)
+        }
+        return found
+      }
       // ⿻[1:]丨日 names 甲 where ⿻丨日 names 申: try the modifiers first, then without them.
       const exact = resolve(tree)
-      if (onlyTagged) return [...new Set(exact)]
+      if (onlyTagged) return [...new Set(exact.length ? exact : resolveReassociated(tree))]
       /** Whether any node of the tree carries a modifier; a tree without one needs one lookup.
        * @param {import('../core/ids.js').Part} part @returns {boolean} */
       const modified = part => typeof part === 'object' && part !== null
         && (Boolean(part.note) || part.parts.some(modified))
-      if (!modified(tree)) return [...new Set(exact)]
+      if (!modified(tree)) return [...new Set(exact.length ? exact : resolveReassociated(tree))]
       /** The tree without the modifiers a description narrows, for the descriptions it names
        * anyway. @param {import('../core/ids.js').Part} part @returns {import('../core/ids.js').Part} */
       const plain = part => typeof part !== 'object' || part === null
         ? part : { op: part.op, parts: part.parts.map(plain) }
-      return [...new Set([...exact, ...resolve(plain(tree))])]
+      const plainTree = plain(tree)
+      const combined = [...new Set([...exact, ...resolve(plainTree)])]
+      return combined.length ? combined : [...new Set(resolveReassociated(plainTree))]
     },
     /** @param {string} query @param {import('./types.js').Options} [options] */
     async findByStructure(query, { limit = 60, signal } = {}) {
@@ -1104,12 +1156,21 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       return result
     },
     async containing(asked, { limit = 24 } = {}) {
-      const [built, search] = await Promise.all([readSearch(), smallSeal ? localSearch() : null])
+      const [built, search] = await Promise.all([readSearch(), smallSeal || sealAssociations ? localSearch() : null])
       if (!index || indexGeneration !== built.generation) {
         index = componentIndex(new Map([...built.table].map(([char, sequences]) => [char, sequences.map(s => s.text)])), { fold: search?.fold })
         indexGeneration = built.generation
       }
       return index.search(asked, limit)
+    },
+    /** @param {string} sequence @param {import('./types.js').Options} [options] */
+    async convertToSeal(sequence, { signal } = {}) {
+      const [assoc, built] = await Promise.all([readSealAssoc(), readSearch()])
+      signal?.throwIfAborted()
+      if (!assoc) return null
+      return hanToSealIds(sequence, assoc.index, {
+        expand: han => built.table.get(han)?.map(entry => entry.text) ?? null,
+      })
     },
     parts: readPalette,
     ...(sketches !== undefined ? { sketchTemplates: readSketches } : {}),

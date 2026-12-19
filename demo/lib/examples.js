@@ -196,7 +196,7 @@ export const EXAMPLE_GROUPS = [
     { sequence: '⿱力十', refs: [3], char: '', standard: '率', rcc: 2110 },
     { sequence: '⿱入寸', refs: [3], char: '', standard: '辱' },
     { sequence: '⿱甲弓', refs: [3], char: '', standard: '弹', traditional: '彈' },
-    { sequence: '⿻弓冫', refs: [3], char: '', standard: '弱' },
+    { sequence: '⿹弓冫', refs: [3], char: '', standard: '弱' },
     { sequence: '⿱犬一', refs: [3], char: '', standard: '然' },
     { sequence: '⿱大手', refs: [3], char: '', standard: '攀' },
     { sequence: '⿰亻彐', refs: [3], char: '', standard: '侵' },

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>IDS Workshop — Typeset</title>
+  <meta name="description" content="Set a passage in one of the workshop's faces, with characters written as descriptions drawn in the same face, and save it as an image, a font or a Typst document.">
+  <link rel="canonical" href="https://ids.mkpo.li/typeset">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="IDS Workshop">
+  <meta property="og:title" content="IDS Workshop — Typeset">
+  <meta property="og:description" content="Set text with composed characters and save it as an image, a font or a PDF.">
+  <meta property="og:url" content="https://ids.mkpo.li/typeset.html">
+  <meta name="twitter:card" content="summary">
+  <script>
+    // The theme kept from the last visit, set before the page paints.
+    try { const theme = JSON.parse(localStorage.getItem('ids-input:theme') ?? 'null'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme } catch {}
+  </script>
+</head>
+<body>
+  <div id="typeset"></div>
+  <noscript>
+    <main>
+      <h1>IDS Workshop — Typeset</h1>
+      <p>A passage set in one face, its composed characters drawn in the same face.</p>
+      <p>Enable JavaScript to set the text. The <a href="./">workshop</a> needs it too.</p>
+    </main>
+  </noscript>
+  <script type="module" src="./typeset.js"></script>
+</body>
+</html>

@@ -1,17 +1,23 @@
-import { describe, expect, it } from 'bun:test'
+import { expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { COMPOSER_BASES } from '../demo/lib/composer.js'
+import { base as serifSheet } from '../demo/lib/baishi-serif.js'
 
-import { COMPOSER_BASE, COMPOSER_BASES } from '../demo/lib/composer.js'
+const bytes = path => readFileSync(new URL(`../${path}`, import.meta.url))
+const baseOf = path => JSON.parse(path.endsWith('.gz') ? gunzipSync(bytes(path)) : bytes(path)).base
+const faces = Object.keys(COMPOSER_BASES).filter(face => face !== 'sans')
 
-describe('composer faces', () => {
-  it('gives each face its own export and keeps Sans as the base export', () => {
-    expect(COMPOSER_BASES.sans).toBe(COMPOSER_BASE)
-    expect(Object.keys(COMPOSER_BASES).sort()).toEqual(['fangsong', 'pen-writing', 'regular', 'sans', 'serif', 'woodblock'])
-    expect(new Set(Object.values(COMPOSER_BASES)).size).toBe(6)
-    expect(COMPOSER_BASES.serif).toContain('6290a89809fd-serif-compose-layout-v4-serif-f7')
-    expect(COMPOSER_BASES.woodblock).toContain('771909314e60-woodblock-compose-layout-v4-woodblock-f7')
-    expect(COMPOSER_BASES.regular).toContain('c14ee5e08798-regular-compose-layout-v4-regular-f7')
-    expect(COMPOSER_BASES.fangsong).toContain('9f797e2322d2-fangsong-compose-layout-v4-fangsong-f7')
-    expect(COMPOSER_BASES['pen-writing']).toContain('ce3eaafda8f9-kaisho-compose-layout-v4-kaisho-f7')
-    expect(COMPOSER_BASES.sans).toContain('6290a89809fd-sans-compose-layout-v4-f7')
-  })
+// Each file names the command that rebuilds it, so a stale one says what to run.
+it('has every prepared file built from the export the demo uses', () => {
+  const { sans, serif } = COMPOSER_BASES
+  const stale = [
+    ['bun run build:example-drawings', baseOf('demo/lib/example-drawings.json'), sans],
+    ...faces.map(face => ['bun run build:example-drawings', baseOf(`demo/lib/example-art-${face}.json`), COMPOSER_BASES[face]]),
+    ['bun run build:baishi-cheatsheet', baseOf('demo/lib/baishi-cheatsheet-outlines.json'), sans],
+    ['bun run build:baishi-serif', serifSheet, serif],
+    ['bun scripts/audit_palette_outlines.mjs', baseOf('data/palette-remote-glyphs.json'), sans],
+    ['bun scripts/build_han_parts.mjs', baseOf('data/han-parts.json.gz'), sans],
+  ].filter(([, built, used]) => built !== used).map(([command]) => command)
+  expect([...new Set(stale)]).toEqual([])
 })

@@ -3,7 +3,7 @@
   // write a positional form of it (竹 on top, written 𥫗). It is offered beside what was typed and
   // put in the editor only when chosen; `onchoose` hears that. With nothing to offer, or an adapter
   // without `positionalForms`, it shows nothing.
-  import { write } from '../core/ids.js'
+  import { replaceAt, write } from '../core/ids.js'
   import { positionalSuggestion } from '../core/positional.js'
 
   /** @type {{ editor: import('./editor.svelte.js').Editor, onchoose?: () => void }} */
@@ -18,18 +18,45 @@
     ask().then(found => { if (current) forms = found }, () => {})
     return () => { current = false }
   })
-  const found = $derived(forms && editor.tree !== null && !editor.problem ? positionalSuggestion(editor.tree, forms) : null)
+  const rawFound = $derived(forms && editor.tree !== null && !editor.problem
+    ? positionalSuggestion(editor.tree, forms, { ignore: editor.keptPositional }) : null)
+  const written = $derived(rawFound && editor.tree !== null ? write(editor.tree) : '')
+  // A description that already encodes a character as written (such as ⿱竹⿰竹竹 for 𥴒) stays quiet.
+  // Wait for the lookup to settle so suggestions do not flash for encoded sequences.
+  let checkedUnencoded = $state('')
+  $effect(() => {
+    const sequence = written
+    const ask = editor.adapter?.encoded
+    if (!sequence || !ask) { checkedUnencoded = ''; return }
+    let current = true
+    ask(sequence, { exact: true }).then(chars => {
+      if (current) checkedUnencoded = chars.some(c => c !== sequence) ? '' : sequence
+    }, () => { if (current) checkedUnencoded = sequence })
+    return () => { current = false }
+  })
+  const found = $derived(rawFound && (!editor.adapter?.encoded || checkedUnencoded === written) ? rawFound : null)
   const count = (/** @type {number} */ n) => n.toLocaleString(editor.locale)
-  // Each respelled component with how many characters are described either way.
-  const evidence = $derived(found ? found.changes.map(change => `${change.from} ${count(change.written)} · ${change.to} ${count(change.formed)}`).join('\n') : '')
+  /** @param {readonly import('../core/positional.js').Respelling[]} changes */
+  const describe = changes => changes.map(change => `${change.from} ${count(change.written)} · ${change.to} ${count(change.formed)}`).join('\n')
+  const choices = $derived.by(() => {
+    if (!found || editor.tree === null) return []
+    const all = { tree: found.tree, text: write(found.tree), title: describe(found.changes) }
+    if (found.changes.length <= 1) return [all]
+    const singles = found.changes.map(change => {
+      const next = replaceAt(editor.tree, change.at, change.to)
+      return { tree: next, text: write(next), title: describe([change]) }
+    })
+    return [all, ...singles.filter(item => item.text !== all.text)]
+  })
 </script>
 
-{#if found}
-  {@const respelled = found.tree}
+{#if choices.length}
   <p class="ids-suggestion">
     <span class="ids-suggestion-label">{t('ids.suggestion.label')}</span>
-    <button type="button" class="ids-suggestion-take" disabled={editor.disabled} title={evidence}
-      onclick={() => { if (editor.put(respelled, []) !== false) onchoose?.() }}>{write(respelled)}</button>
+    {#each choices as choice (choice.text)}
+      <button type="button" class="ids-suggestion-take" disabled={editor.disabled} title={choice.title}
+        onclick={() => { if (editor.put(choice.tree, []) !== false) onchoose?.() }}>{choice.text}</button>
+    {/each}
   </p>
 {/if}
 

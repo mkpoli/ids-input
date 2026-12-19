@@ -83,7 +83,7 @@
  * @typedef {Options & { onSketch?: (leaves: SketchLeaf[]) => void }} PreviewOptions
  *
  * @typedef {{id:string, text:string, outline?:{d:string, viewBox?:string}}} VariationChoice
- * @typedef {{id:string, subjects:readonly string[], forms:readonly VariationChoice[], evidenceOnly?:boolean, occurrence?:{path:readonly number[], form:string|null,index:number,count:number}}} VariationFamily
+ * @typedef {{id:string, subjects:readonly string[], forms:readonly VariationChoice[], label?:string, evidenceOnly?:boolean, occurrence?:{path:readonly number[], form:string|null,index:number,count:number}}} VariationFamily
  *
  * @typedef {object} IdsAdapter
  * @property {(char: string, options?: Options) => Promise<import('./character-info.js').CharacterInfo | null>} [characterInfo] Sourced meanings and explicit correspondences for one character.
@@ -103,6 +103,7 @@
  * @property {(query: string, options?: Options) => Promise<{ hits: IdsHit[], total: number, characters: string, problem?: 'empty' | 'pattern' }>} [findByStructure] Whole-character IDS patterns; repeated A–Z letters bind equal components, ⬚ matches any part, | separates alternatives.
  * @property {(query: string, options?: Options) => Promise<{ hits: IdsHit[], total: number, characters: string, problem?: 'empty' | 'pattern' }>} [findByUnknownStructure] Characters holding every top-level element of an IDS pattern, whatever structure joins them, at any depth; | separates alternatives.
  * @property {(parts: string, options?: Options) => Promise<{ items: string[], more?: boolean }>} [containing] Characters built from every part in `parts` (counted: 木木 asks for two), best first.
+ * @property {(sequence: string, options?: Options) => Promise<import('./seal-compose.js').HanToSealResult | null>} [convertToSeal] Convert a Han or mixed IDS into a reconstructed Small Seal IDS (`擬構篆形`).
  * @property {(options?: Options) => Promise<PalettePart[]>} [parts] The parts palette.
  * @property {(strokes: DrawingPoint[][], options?: Options) => Promise<string[]>} [recognizeDrawing] Whole characters a drawing names, closest first.
  * @property {(options?: Options) => Promise<SketchTemplate[]>} [sketchTemplates] The palette's glyph shapes for drawing search, prepared or built from the page's fonts.

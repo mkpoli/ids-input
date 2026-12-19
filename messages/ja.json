@@ -74,6 +74,7 @@
   "ids.source.babelstone": "BabelStone",
   "ids.source.zitools": "zi.tools",
   "ids.source.chise": "CHISE",
+  "ids.source.sealie": "Sealie",
   "ids.source.project": "このプロジェクト",
   "ids.from.retry": "再試行",
   "ids.from.searchFailed": "検索できませんでした。",

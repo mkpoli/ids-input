@@ -6,7 +6,7 @@
 // are separate; nothing here reaches into the current canvas-space Drawing or the positional core
 // tree beyond the IDS projection boundary.
 import { hangulClusterAt } from '@han-compose/composer/hangul'
-import { LONGEST, arity, isComponent, isCustom, isMark, isModifier, isSelector, parse, splitMarks } from '../core/ids.js'
+import { LONGEST, arity, isComponent, isCustom, isMark, isModifier, isSelector, isSpace, parse, splitMarks } from '../core/ids.js'
 import { validateFill } from './fill.js'
 import { inspectJson } from './json.js'
 
@@ -315,8 +315,8 @@ function validateNode(value, path, depth, ids, issues, end = true) {
       const chars = [...text]
       const cluster = chars.length ? hangulClusterAt(chars, 0) : null
       const run = Boolean(cluster && cluster.end === chars.length)
-      if (isCustom(text)) {
-        // Numbered component ({53}), CHISE entity (&CDP-8BD0;) or stroke chain (#(-丿𠃍乙)).
+      if (isCustom(text) || isSpace(text)) {
+        // Numbered component ({53}), CHISE entity (&CDP-8BD0;), stroke chain (#(-丿𠃍乙)), or blank space (U+0020 / U+3000).
       } else if (run) {
         if (!isComponent(chars[0])) issues.push({ path: `${path}/char`, message: 'not a component' })
       } else if (chars.length < 1 || chars.length > 2) {

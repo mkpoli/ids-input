@@ -3,7 +3,7 @@
 import en from '../../messages/en.json' with { type: 'json' }
 
 /** @typedef {Record<string, string>} Messages */
-/** @typedef {(key: string, params?: Record<string, string | number>) => string} Translate */
+/** @typedef {((key: string, params?: Record<string, string | number>) => string) & { locale?: string }} Translate */
 
 export { en }
 
@@ -21,7 +21,8 @@ export function translator(messages = en, locale = 'en') {
   try { plurals = new Intl.PluralRules(locale); numbers = new Intl.NumberFormat(locale) } catch { /* An unknown locale writes English numbers. */ }
   /** @param {string} key */
   const look = key => messages[key] ?? /** @type {Messages} */ (en)[key]
-  return (key, params = {}) => {
+  /** @type {Translate} */
+  const translate = (key, params = {}) => {
     let text = look(key)
     if (text === undefined && 'count' in params) {
       const form = plurals?.select(Number(params.count)) ?? 'other'
@@ -32,6 +33,7 @@ export function translator(messages = en, locale = 'en') {
       ? (typeof params[name] === 'number' && numbers ? numbers.format(/** @type {number} */ (params[name])) : String(params[name]))
       : whole)
   }
+  return Object.assign(translate, { locale })
 }
 
 /** Each first-stroke class as the message key that names it (㇐ Horizontal, ㇑ Vertical). */

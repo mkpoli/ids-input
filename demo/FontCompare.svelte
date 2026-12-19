@@ -9,6 +9,7 @@
   import { load, save } from './lib/storage.js'
   import { composerPreview } from '@han-compose/composer'
   import { COMPOSER_BASES } from './lib/composer.js'
+  import { tianAlias, tianLabel, tianRows, tianSources } from './lib/tian.js'
   import { EXAMPLES } from './lib/examples.js'
   import { RCC_ORIGIN, rccCode, rccUrl } from './lib/rcc.js'
   import { createIconDrawings } from './lib/icons.js'
@@ -68,6 +69,7 @@
         key: `unencoded-${entry.id}`, sequence: entry.ids ?? '', note: entry.status ?? '', rcc: entry.status === 'encoded' ? undefined : entry.id,
       })),
     },
+    { id: 'tian', label: '', rows: tianRows },
   ].map(set => ({ ...set, rows: set.rows.filter(row => row.sequence) }))
 
   const initialSet = SETS.find(s => s.id === params.get('set'))?.id ?? SETS[0].id
@@ -102,6 +104,7 @@
   const filteredRows = $derived.by(() => {
     if (!trimmedQuery) return set.rows
     const needle = trimmedQuery.toLowerCase()
+    if (set.id === 'tian' && needle === tianAlias.toLowerCase()) return set.rows.slice(0, 1)
     const rccHex = needle.replace(/^r\+/, '')
     const matches = set.rows.filter(row => {
       if (row.sequence.toLowerCase().includes(needle)) return true
@@ -151,7 +154,7 @@
     toTop()
   }
   /** @param {string} sequence */
-  const openHref = sequence => `./#${encodeURIComponent(sequence)}`
+  const openHref = sequence => `./?lang=${locale}&ids=${encodeURIComponent(sequence)}`
 
   /** @param {Row} row @param {string} faceKey */
   const openInspect = async (row, faceKey) => {
@@ -243,7 +246,7 @@
         <span>{t('fontCompare.setLabel')}</span>
         <span class="ui-select-wrap">
           <select class="ui-select" bind:value={setId} onchange={() => { page = 1; toTop() }}>
-            {#each SETS as entry (entry.id)}<option value={entry.id}>{t(entry.label)} · {entry.rows.length}</option>{/each}
+            {#each SETS as entry (entry.id)}<option value={entry.id}>{entry.id === 'tian' ? tianLabel : t(entry.label)} · {entry.rows.length}</option>{/each}
           </select>
         </span>
       </label>
@@ -296,6 +299,12 @@
       </div>
     </div>
 
+    {#if setId === 'tian'}
+      <nav class="witnesses" aria-label={t('sources.title')}>
+        <a href={openHref(tianAlias)}><code>{tianAlias}</code> = {t('info.vs.plain')}</a>
+        {#each tianSources as source}<a href={source.url} title={source.title}>{source.label}</a>{/each}
+      </nav>
+    {/if}
     <div class="table-wrap" style:--faces={visibleFaces.length}>
       <div class="table" role="table" aria-label={t('fontCompare.title')}>
         <div class="head" role="row" style:top={`${headTop}px`}>
@@ -391,6 +400,8 @@
 </dialog>
 
 <style>
+  .witnesses{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 15px;font-size:13px}
+  .witnesses a{color:var(--ui-color-accent);text-underline-offset:3px}
   main{inline-size:100%;max-inline-size:1600px;margin-inline:auto;padding:24px max(18px,env(safe-area-inset-right)) 48px max(18px,env(safe-area-inset-left))}
   .lead{max-inline-size:62ch;margin:0 0 20px;color:var(--ui-color-ink-muted)}
   .controls{display:flex;align-items:flex-end;gap:12px 14px;flex-wrap:wrap;margin-block-end:14px}

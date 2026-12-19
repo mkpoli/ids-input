@@ -4,9 +4,10 @@
   import { componentDrawing } from '@han-compose/composer/component-forms'
   import { isJurchen, write } from '../core/ids.js'
   import { isCustom } from '../core/custom.js'
-  import { componentForms } from '../core/forms.js'
+  import { componentForms, bundledIvsForm } from '../core/forms.js'
   import { codePoints, parseVariationSelector, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import { chainPath } from '../core/chain-shape.js'
+  import { placeAt } from '../core/positional.js'
   import { variationFamiliesOfPart } from '../core/variation-families.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import IdsPartIcon from './IdsPartIcon.svelte'
@@ -20,8 +21,8 @@
   // moves off it. `extra` adds a section under a separator for the part the card describes, at
   // `path` in the sequence when it has one; `close` puts the reader back where the card was opened.
   // `customHref` answers where a custom component's form is listed, by its identifier (X-00053).
-  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
-  let { root, adapter, messages, locale = 'en', disabled = false, onpick, customHref, extra } = $props()
+  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, tree?: import('../core/ids.js').Part, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
+  let { root, adapter, tree = null, messages, locale = 'en', disabled = false, onpick, customHref, extra } = $props()
   const t = $derived(translator(messages, locale))
   /** A reading system's name for the card's locale; the CJK names are the ones readers know it by.
    *  @param {import('../adapter/character-info.js').InfoReading} reading */
@@ -64,7 +65,8 @@
   const customChar = $derived(isCustom(char))
   const vs = $derived(variationSelector(char))
   const baseChar = $derived(vs ? vs.base : char)
-  const families = $derived(open ? variationFamiliesOfPart(char, adapter.variationFamilies) : [])
+  const anchorPlace = $derived(tree && anchorPath ? placeAt(tree, anchorPath) : null)
+  const families = $derived(open ? variationFamiliesOfPart(char, adapter.variationFamilies, { place: anchorPlace }) : [])
   const copyText = $derived(vs ? vs.sequence : char)
   /** @type {import('../adapter/types.js').CustomPartInfo | null} */ let custom = $state.raw(null)
   /** How many subtractions the card lists; the table has the rest. */
@@ -82,14 +84,16 @@
   })
   const code = $derived(!char ? '' : customChar ? char : vs ? codePoints(vs.sequence) : codePoint(char))
   const identity = $derived(customChar ? null : componentIdentity(baseChar))
-  // The variation sequences the preview draws, loaded lazily when inspecting a VS-modified character.
+  const spelling = $derived(variationOf(char))
+  const bundledIvs = $derived(bundledIvsForm(spelling))
+  // Load the face’s sequences whenever the variation picker is open.
   const listSequences = $derived(adapter.variationSequences)
   let sequences = $state.raw(/** @type {Map<string, string[]>} */ (new Map()))
   let sequencesFor = /** @type {import('../adapter/types.js').IdsAdapter['variationSequences'] | null} */ (null)
   $effect(() => {
     const list = listSequences
     if (sequencesFor !== list) { sequencesFor = list ?? null; sequences = new Map() }
-    if (!list || !open || !vs) return
+    if (!list || !open || !(vs || bundledIvs)) return
     let current = true
     list().then(found => { if (current) sequences = found }, () => {})
     return () => { current = false }
@@ -98,25 +102,24 @@
   const parsedVs = $derived(parseVariationSelector(vsInput))
   const canApplyVs = $derived(Boolean(vs && parsedVs && !disabled && onpick && parsedVs.selector !== vs.selector))
   // The bundled Jurchen face carries format-14 variation glyphs directly in text; other scripts draw via adapter.icon.
-  const useIconGlyph = $derived(Boolean(vs && adapter.icon && !isJurchen(vs.base)))
+  const useIconGlyph = $derived(bundledIvs || Boolean(vs && adapter.icon && !isJurchen(vs.base)))
   /** Every selectable variation option for the hovered VS-modified character: plain base, known sequences, and current. */
   const vsOptions = $derived.by(() => {
-    if (!vs) return []
+    if (!vs && !bundledIvs) return []
     const baseForms = componentForms(char, { sequences })
       .filter(form => form.kind === 'plain' || form.kind === 'sequence')
       .map(form => form.write)
-    const ordered = baseForms.length ? [...baseForms] : [vs.base, vs.sequence]
+    const ordered = baseForms.length ? [...baseForms] : [baseChar, spelling]
     const seen = new Set(ordered)
-    if (isJurchen(vs.base) && jurchenStrokes) {
+    if (vs && isJurchen(vs.base) && jurchenStrokes) {
       for (const key of jurchenStrokes.keys()) {
         if (variationSelector(key)?.base === vs.base && !seen.has(key)) { seen.add(key); ordered.push(key) }
       }
     }
-    const active = variationOf(char)
     return ordered.map(sequence => ({
       sequence,
       vs: variationSelector(sequence),
-      active: active === sequence,
+      active: (bundledIvs ?? spelling) === sequence,
     }))
   })
   function applyCustomVs() {
@@ -355,7 +358,8 @@
     // A mark records strokes but no script and no Unicode identity (々, 〡), and the panel is the
     // only place its strokes are laid out; it opens for the stroke record too. Any character modified
     // with a variation selector always opens so its selector details and form picker are reachable.
-    if (!always && !valueVs && !variationFamiliesOfPart(value, adapter.variationFamilies).length && !(adapter.customPart && isCustom(value)) && !componentIdentity(lookup) && !(adapter.characterInfo && characterScript(lookup)) && !strokeRecords?.has(lookup) && !(isJurchen(lookup) && (jurchenStrokes?.has(value) || jurchenStrokes?.has(lookup)))) { leave(); return }
+    const place = tree ? placeAt(tree, pathOf(element)) : null
+    if (!always && !valueVs && !bundledIvsForm(variationOf(value)) && !variationFamiliesOfPart(value, adapter.variationFamilies, { place }).length && !(adapter.customPart && isCustom(value)) && !componentIdentity(lookup) && !(adapter.characterInfo && characterScript(lookup)) && !strokeRecords?.has(lookup) && !(isJurchen(lookup) && (jurchenStrokes?.has(value) || jurchenStrokes?.has(lookup)))) { leave(); return }
     keep()
     if (anchor === element && char === value && (open || showTimer !== undefined)) return
     close(); anchor = element; anchorPath = pathOf(element); char = value
@@ -625,8 +629,11 @@
           {:else if shape.kind === 'chain'}<svg viewBox="0 0 1000 1000" aria-hidden="true"><path d={shape.d} fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" /></svg>
           {:else}{#key shape.sequence}<IdsPartIcon sequence={shape.sequence} {adapter} />{/key}{/if}
         </span>
-      {:else if vs && useIconGlyph}
-        <span class="glyph vs-glyph">{#key vs.sequence}<IdsPartIcon sequence={vs.sequence} {adapter} />{/key}</span>
+      {:else if useIconGlyph}
+        <span class="glyph vs-glyph">
+          {#key spelling}<IdsPartIcon sequence={spelling} {adapter} />{/key}
+          {#if char !== spelling}<span class="glyph-marks">{'\u3000' + char.slice(spelling.length)}</span>{/if}
+        </span>
       {:else}
         <span class="glyph" lang={vs && isJurchen(vs.base) ? 'juc' : info?.script === 'tangut' || info?.script === 'component' ? 'txg' : 'zh'}>{vs ? vs.sequence : char}</span>
       {/if}
@@ -659,11 +666,11 @@
           onreplace={replacement => pick(write(replacement))} />
       </section>
     {/each}
-    {#if vs}
+    {#if vs || bundledIvs}
       <section class="vs-section" aria-labelledby={`${uid}-vs`}>
         <div class="vs-head">
           <p class="label" id={`${uid}-vs`}>{t('info.vs.title')}</p>
-          <span class="vs-meta">{t(vs.kind === 'ivs' ? 'info.vs.ivs' : 'info.vs.svs')}</span>
+          <span class="vs-meta">{t(bundledIvs || vs?.kind === 'ivs' ? 'info.vs.ivs' : 'info.vs.svs')}</span>
         </div>
         <div class="vs-options" role="group" aria-labelledby={`${uid}-vs`}>
           {#each vsOptions as option (option.sequence)}
@@ -673,7 +680,7 @@
               aria-pressed={option.active} disabled={disabled || !onpick}
               title={optionTitle} aria-label={`${t('info.vs.use', { form: optionTag })} · ${codePoints(option.sequence)}`}
               onclick={() => { if (!option.active) pick(withVariation(char, option.sequence)) }}>
-              <span class="vs-option-glyph" lang={isJurchen(vs.base) ? 'juc' : 'zh'}>
+              <span class="vs-option-glyph" lang={isJurchen(baseChar) ? 'juc' : 'zh'}>
                 {#if useIconGlyph}
                   {#key option.sequence}<IdsPartIcon sequence={option.sequence} {adapter} />{/key}
                 {:else}
@@ -684,7 +691,7 @@
             </button>
           {/each}
         </div>
-        {#if onpick}
+        {#if vs && onpick}
           <form class="vs-custom" onsubmit={event => { event.preventDefault(); applyCustomVs() }}>
             <input type="text" class="vs-input" bind:value={vsInput} {disabled} spellcheck="false" autocomplete="off"
               aria-label={t('info.vs.input')} aria-invalid={vsInput.trim() !== '' && parsedVs === null}
@@ -795,6 +802,7 @@
   .sources a:hover{color:var(--ids-accent,light-dark(#2944c7,#8ea8ff));text-decoration-color:currentColor}
   .sources a:focus-visible{outline:2px solid var(--ids-focus,light-dark(#2944c7,#8ea8ff));outline-offset:2px;border-radius:2px}
   .sep{color:var(--ids-line,#d6d6de)}
+  .vs-glyph{position:relative}.glyph-marks{position:absolute;inset:0}
   .custom-glyph,.vs-glyph{flex:none;display:grid;place-items:center;width:64px;height:64px;font-size:64px;line-height:1}.custom-glyph>svg,.vs-glyph>:global(svg){display:block;width:100%;height:100%}
   .kind-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .vs-pill{padding:1px 6px;border-radius:5px;background:var(--ids-accent-light,light-dark(#e9edfd,#232c4c));color:var(--ids-accent,light-dark(#2944c7,#8ea8ff));border:1px solid color-mix(in oklab,var(--ids-accent,light-dark(#2944c7,#8ea8ff)) 35%,transparent);font:600 11px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}

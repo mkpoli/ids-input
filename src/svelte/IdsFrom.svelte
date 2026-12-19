@@ -262,7 +262,7 @@
   const regionNames = regions => [...regions].filter(r => r in REGIONS).map(r => `${r} ${regionName(r)}`).join(' · ')
   /** @param {string} regions */
   const regionsTitle = regions => t('ids.from.regions', { regions: regionNames(regions) })
-  const SOURCES = new Set(['babelstone', 'zitools', 'chise', 'project'])
+  const SOURCES = new Set(['babelstone', 'zitools', 'chise', 'sealie', 'project'])
   /** @param {string[] | undefined} sources */
   const sourceNames = sources => (sources ?? []).filter(source => SOURCES.has(source)).map(source => t(`ids.source.${source}`)).join(' · ')
   /** The sources a row names that the workshop knows. @param {Row} row @returns {string[]} */

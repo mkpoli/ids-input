@@ -20,11 +20,22 @@ export function sealNames(doc, query) {
 /**
  * Join seal correspondences to radical-form classes for search only. A historical
  * form can cover several modern spellings; the whole connected group matches.
+ * When `assoc` (`seal-component-associations.json.gz`) is supplied, its direct
+ * `source`-tier (`kSEAL_MCJK`) correspondences are also joined.
  * @param {string} text
  * @param {SmallSealData | null | undefined} doc
+ * @param {import('./seal-associations.js').SealAssociationsData | null | undefined} [assoc]
  * @returns {Map<string, string>}
  */
-export function sealForms(text, doc) {
+export function sealForms(text, doc, assoc) {
   const rows = Object.entries(doc?.modern ?? {}).flatMap(([seal, names]) => names.map(char => `${char}\t${seal}`))
+  if (assoc) {
+    for (const comp of Object.values(assoc.components)) {
+      if (comp.kind !== 'character' || !comp.char) continue
+      for (const link of comp.han) {
+        if (link.tier === 'source') rows.push(`${link.han}\t${comp.char}`)
+      }
+    }
+  }
   return readForms([text, ...rows].join('\n'))
 }

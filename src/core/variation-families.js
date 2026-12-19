@@ -2,8 +2,60 @@
 import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences'
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
-import { parse, write } from './ids.js'
+import { fullFormFamilies } from '@han-compose/composer/full-forms'
+import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
+import { isNode, leaves, parse, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
+import { characterScript, partScript } from './scripts.js'
+import { ABSORBED, crossedFamily } from './crossed.js'
+
+const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
+const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
+
+/** Positional plain-character families indexed by `${place}\t${char}` for both the full component
+ * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
+ * omitted so the picker writes plain characters (`𥫗` vs `竹`). */
+const positionalIndex = (() => {
+  /** @type {Map<string, import('../adapter/types.js').VariationFamily[]>} */
+  const index = new Map()
+  for (const family of fullFormFamilies) {
+    const place = PLACE_NAMES[family.place]
+    const component = family.subjects[0]
+    if (!place || !component) continue
+    const positionalForms = family.forms
+      .filter(form => form.kind === 'character' && form.text !== component && !COMPATIBILITY.test(form.text))
+      .map(form => form.text)
+    if (!positionalForms.length) continue
+    // Put 艹 before 䒑 when both are positional forms of 艸 on top.
+    if (component === '艸' && positionalForms.includes('艹')) {
+      positionalForms.sort((a, b) => (a === '艹' ? -1 : b === '艹' ? 1 : 0))
+    }
+    const members = [...positionalForms, component]
+    /** @type {import('../adapter/types.js').VariationFamily} */
+    const projected = {
+      id: `position/${place}/${component}`,
+      subjects: [component, ...positionalForms],
+      forms: members.map(text => ({ id: text, text })),
+    }
+    for (const member of members) {
+      const key = `${place}\t${member}`
+      const list = index.get(key)
+      if (list) list.push(projected)
+      else index.set(key, [projected])
+    }
+  }
+  return index
+})()
+
+/** Positional plain-character families for `part` standing at `place` (`top`/`bottom`/`left`/`right`).
+ * @param {import('./ids.js').Part | undefined} part
+ * @param {import('./positional.js').Place | null | undefined} place
+ * @returns {readonly import('../adapter/types.js').VariationFamily[]} */
+export function positionalFamiliesOfPart(part, place) {
+  if (!place) return []
+  const text = formSpelling(part)
+  return text ? positionalIndex.get(`${place}\t${text}`) ?? [] : []
+}
 
 /** The selected component or subtree, without the marks on that position.
  * @param {import('./ids.js').Part | undefined} part */
@@ -15,10 +67,12 @@ export const rateFormsOfPart = part => rateFormsFor(formSpelling(part))
 
 /** Selectable catalogue families for a position. A caller's equivalent catalogue group takes
  * the place of the bundled four choices, so they appear once when the full registry is supplied.
+ * When `context.place` is given, positional plain-character families (e.g. `𥫗` / `竹` on top) are included.
  * @param {import('./ids.js').Part | undefined} part
  * @param {import('../adapter/types.js').IdsAdapter['variationFamilies']} [lookup]
+ * @param {{ place?: import('./positional.js').Place | null }} [context]
  * @returns {readonly import('../adapter/types.js').VariationFamily[]} */
-export function variationFamiliesOfPart(part, lookup) {
+export function variationFamiliesOfPart(part, lookup, context) {
   const text = formSpelling(part)
   if (!text) return []
   const groups = lookup?.(text).filter(family => !family.evidenceOnly && family.forms.length) ?? []
@@ -30,6 +84,18 @@ export function variationFamiliesOfPart(part, lookup) {
       forms.every(form => group.forms.some(option => option.text === form.text))))
     if (!supplied) available.unshift({ id, subjects: [host], forms })
   }
+  for (const positional of positionalFamiliesOfPart(part, context?.place)) {
+    if (!available.some(group => group.id === positional.id)) available.push(positional)
+  }
+  // Surface cross-script assimilation choices in the picker only for non-Han components so
+  // ordinary Han radicals (亻, 丨, 卜, 丿) do not clutter pure-Han editing with kana/Latin options.
+  // A crossed shape (㐅 乂 X ㄨ メ 〤) chooses from one family in place of its cross-script one.
+  const crossed = crossedFamily.forms.some(form => form.text === text)
+  for (const assimilation of assimilationFamiliesFor(text)) {
+    if (crossed && ABSORBED.includes(assimilation.id)) continue
+    if (assimilatedScript(text) !== 'han' && !available.some(group => group.id === assimilation.id)) available.push(assimilation)
+  }
+  if (crossed && !available.some(group => group.id === crossedFamily.id)) available.push(crossedFamily)
   const occurrences = yaoOccurrences(text)
   for (const [index, site] of occurrences.entries()) {
     if (!site.path.length && groups.some(group => group.id === yaoFamily.id)) {
@@ -61,4 +127,63 @@ export function chooseVariation(part, family, form) {
   }
   const text = family.forms.find(choice => choice.id === form)?.text ?? (form == null ? family.subjects[0] : null)
   return text ? readFormSpelling(part, text) : null
+}
+
+/** The script an assimilation family files `text` under. Unicode's Script property counts the Suzhou
+ * numerals (〡, 〸) as Han; the families tell them apart.
+ * @param {string} text */
+const assimilatedScript = text => assimilationFamiliesFor(text)[0]?.forms.find(form => form.text === text)?.traits.script ?? characterScript(text)
+
+/**
+ * Cross-script assimilated comparison sequences for `sequence` (e.g. `⿵門T` → `⿵門T`, `⿵門丅`, `⿵門丁`;
+ * `⿰彳ヱ` → `⿰彳ヱ`, `⿰彳卫`; `⿰ト云` → `⿰ト云`, `⿰卜云`, `⿰丨云`), with the current sequence first.
+ * Returns empty when no component belongs to an assimilation family.
+ * @param {string | null | undefined} sequence
+ * @param {number} [max]
+ * @returns {{ sequence: string, script: string | null, current: boolean }[]}
+ */
+export function assimilationVariants(sequence, max = 6) {
+  if (!sequence) return []
+  const read = parse(sequence, { open: true })
+  if (read.problem || read.tree == null || !isNode(read.tree)) return []
+  const tree = read.tree
+  const current = write(tree)
+  const currentScript = partScript(current)
+  // Gate the comparison strip to non-Han / mixed-script sequences so ordinary pure-Han characters
+  // (e.g. 他, 中) do not show cross-script suggestions.
+  if (currentScript === 'han' && !leaves(tree).some(leaf => leaf.char && assimilatedScript(leaf.char) === 'suzhou')) return []
+  const sites = leaves(tree)
+    .filter(leaf => leaf.char && assimilationEquivalents(leaf.char).length > 0)
+    .map(leaf => ({ path: leaf.path, char: /** @type {string} */ (leaf.char), mates: assimilationEquivalents(/** @type {string} */ (leaf.char)) }))
+  if (!sites.length) return []
+
+  /** @type {{ sequence: string, script: string | null, current: boolean }[]} */
+  const out = [{ sequence: current, script: currentScript, current: true }]
+  const seen = new Set([current])
+
+  /** @param {string} next */
+  const push = next => {
+    if (seen.has(next) || out.length >= max) return
+    seen.add(next)
+    out.push({ sequence: next, script: partScript(next), current: false })
+  }
+
+  for (const site of sites) {
+    for (const mate of site.mates) {
+      const next = replaceAt(tree, site.path, mate)
+      if (next) push(write(next))
+    }
+  }
+  // When two leaves both have assimilation families (e.g. ⿰亻ヱ), also include the paired swap (⿰イ卫).
+  if (sites.length === 2 && out.length < max) {
+    for (const mateA of sites[0].mates) {
+      const first = replaceAt(tree, sites[0].path, mateA)
+      if (!first) continue
+      for (const mateB of sites[1].mates) {
+        const both = replaceAt(first, sites[1].path, mateB)
+        if (both) push(write(both))
+      }
+    }
+  }
+  return out.length > 1 ? out : []
 }

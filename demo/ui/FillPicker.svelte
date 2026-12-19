@@ -100,11 +100,12 @@
 
   <div class="slider hue-slider">
     <input class="hue" type="range" min="0" max="360" step="1" value={hsva.h} aria-label={t('app.fills.hue')}
-      oninput={event => emit({ h: Number(/** @type {HTMLInputElement} */ (event.currentTarget).value) })} />
+      oninput={event => emit({ h: Number(/** @type {HTMLInputElement} */ (event.currentTarget).value) })}
+      ondblclick={() => emit({ h: 0 })} />
   </div>
   <div class="slider alpha-slider" style:--swatch={rgbOf(hsva)}>
     <input class="alpha" type="range" min="0" max="100" step="1" value={percentOf(hsva)} aria-label={t('app.fills.alpha')}
-      oninput={readAlpha} />
+      oninput={readAlpha} ondblclick={() => emit({ a: 1 })} />
   </div>
 
   <div class="fields">

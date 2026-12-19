@@ -84,7 +84,8 @@ it('preserves a marked recursive expansion once when it becomes a saved choice',
 it('offers each entry once, where the least expanded description reaches it', () => {
   const ids = (char, splits) => occurrenceChoices(index, char, splits).map(entry => entry.id)
   expect(ids('肖', ['⿱⺌月', '⿱⺌⿵冂二', '⿱⿰丨八月', '⿱⿲㇒丨丶月'])).toEqual(['28', '417', '21', '53'])
-  expect(ids('消', ['⿰氵肖', '⿰氵⿱⺌月'])).toEqual(['430', '28'])
+  // 月 is a whole form of UCV 21 (level 1), so 消 reaches it inside 肖.
+  expect(ids('消', ['⿰氵肖', '⿰氵⿱⺌月'])).toEqual(['430', '28', '21'])
   expect(ids('唇', ['⿱辰口'])).toContain('305')
   expect(ids('次', ['⿰二欠'])).toEqual(['47'])
 })

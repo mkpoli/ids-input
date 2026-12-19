@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import { cardSvg } from '../worker/card.js'
-import { cardParts, characterFor, characterOf, firstDrawn, namedFor, unitsFor, waysToDraw } from '../worker/render.js'
+import { cardParts, characterFor, characterOf, firstDrawn, namedFor, outlineEmoji, unitsFor, waysToDraw } from '../worker/render.js'
 
 const env = { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }
 const drawing = { d: 'M0 0L100 0L100 100Z' }
@@ -81,5 +81,29 @@ describe('the ways a card may draw a sequence', () => {
     expect(await characterOf(withData, '⿹&X-00047;灬')).toBe('鳥')
     expect(await characterOf(withData, '⿹&CDP-8CBB;灬')).toBe('鳥')
     expect(await characterOf(withData, '⿹&X-00047;山')).toBe('島')
+  })
+  it('normalizes multi-codepoint emoji clusters (VS16, skin tone, ZWJ) to their outlineable base glyph, preserving UCV forms', async () => {
+    expect(outlineEmoji('⿰木🍽️')).toBe('⿰木🍽')
+    expect(outlineEmoji('⿱山⿰石🤷‍♂️')).toBe('⿱山⿰石🤷')
+    expect(outlineEmoji('⿱山⿰石👩🏽‍💻')).toBe('⿱山⿰石👩')
+    expect(outlineEmoji('⿰木❤️')).toBe('⿰木❤')
+    expect(outlineEmoji('⿰木🐱')).toBe('⿰木🐱')
+    expect(await waysToDraw(env, '⿰木🍽️')).toEqual([{ sequence: '⿰木🍽', forms: false }])
+    expect(await waysToDraw(env, '⿱山⿰石🤷‍♂️')).toEqual([{ sequence: '⿱山⿰石🤷', forms: false }])
+    expect(await waysToDraw(env, '⿰木🐱')).toEqual([{ sequence: '⿰木🐱', forms: false }])
+    const { gzipSync } = await import('node:zlib')
+    const ucvBytes = gzipSync(readFileSync(join(import.meta.dirname, '../data/ucv.json')))
+    const withUcv = {
+      ASSETS: {
+        fetch: async url => String(url).endsWith('/og/data/ucv.json.gz')
+          ? new Response(ucvBytes, { headers: { 'content-type': 'application/gzip' } })
+          : new Response(null, { status: 404 }),
+      },
+    }
+    const ways = await waysToDraw(withUcv, '⿰壬q0012🍽️')
+    expect(ways).toHaveLength(2)
+    expect(ways[0].forms).toBe(true)
+    expect(ways[0].sequence.includes('\uFE0F')).toBe(false)
+    expect(ways[1]).toEqual({ sequence: '⿰壬🍽', forms: false })
   })
 })
