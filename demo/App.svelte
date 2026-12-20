@@ -1967,7 +1967,7 @@
         <div class="preview" data-character-info-avoid ondblclick={startAdjust}>
           {#if !large}
             {#key `${activeId}:${face}:${rendition}:${mixed ? JSON.stringify(mix.shares) : ''}`}
-              <IdsPreview adapter={previewAdapter} {face} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.previewTree} chosen={editor.chosen} highlightPath={editor.previewPath} {messages} {locale} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} bind:scopes bind:slots
                 editable={adjusting} onchoose={path => editor.choose(path, { toggle: false })} onedit={layerChanged} bind:drawing bind:emoji bind:cut bind:cutLeaf bind:step={previewStep}>
                 {#snippet detailContent()}
@@ -2061,7 +2061,7 @@
           {#if large}
             {@render weightControl('large-font-weight')}
             {#key `${face}:${mixed ? JSON.stringify(mix.shares) : ''}`}
-              <IdsPreview adapter={previewAdapter} {face} tree={editor.tree} {messages} {locale} small={false} notes={false}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.previewTree} highlightPath={editor.previewPath} {messages} {locale} small={false} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} editable={false} bind:step={previewStep} />
             {/key}
           {/if}
