@@ -1,6 +1,10 @@
 // @ts-check
 import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences'
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
+import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
+import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
+import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
+import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -103,10 +107,41 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     available.push({
       id: yaoFamily.id + '@' + site.path.join('.'), subjects: yaoFamily.subjects, forms: yaoFamily.forms,
-      occurrence: { path: site.path, form: site.form, index, count: occurrences.length },
+      occurrence: { kind: 'yao', path: site.path, form: site.form, index, count: occurrences.length },
+    })
+  }
+  const silkSites = silkOccurrences(text)
+  /** @type {Record<string, { viewBox: string, d: string }>} */
+  const bottomIcons = silkBottomIcons
+  const silkForms = silkBottomFamily.forms.map(form =>
+    form.id in bottomIcons ? { ...form, outline: bottomIcons[form.id] } : form
+  )
+  for (const [index, site] of silkSites.entries()) {
+    if (!site.path.length && groups.some(group => group.id === silkBottomFamily.id)) {
+      available.splice(available.findIndex(group => group.id === silkBottomFamily.id), 1)
+    }
+    const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
+    available.push({
+      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小 · UCV 46', subjects: [subject], forms: silkForms,
+      occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
   return available
+}
+
+/** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
+ * @param {string} baseSpelling @param {string} variantSpelling
+ * @returns {import('../adapter/types.js').VariationFamily} */
+export function ucv408FamilyFor(baseSpelling, variantSpelling) {
+  return {
+    id: 'ucv-grid/408',
+    label: '工 · UCV 408',
+    subjects: [baseSpelling],
+    forms: [
+      { id: 'u5de5', text: baseSpelling, outline: ucv408Icons.u5de5 },
+      { id: 'aj1-13763', text: variantSpelling, outline: ucv408Icons['aj1-13763'] },
+    ],
+  }
 }
 
 /** Read a replacement for this position, carrying its marks onto the new part.
@@ -123,7 +158,10 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
-    return readFormSpelling(part, selectYao(formSpelling(part), [...family.occurrence.path], form))
+    const next = family.occurrence.kind === 'silk'
+      ? selectSilkBottom(formSpelling(part), [...family.occurrence.path], form)
+      : selectYao(formSpelling(part), [...family.occurrence.path], form)
+    return readFormSpelling(part, next)
   }
   const text = family.forms.find(choice => choice.id === form)?.text ?? (form == null ? family.subjects[0] : null)
   return text ? readFormSpelling(part, text) : null
