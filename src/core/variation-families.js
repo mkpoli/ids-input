@@ -1,6 +1,8 @@
 // @ts-check
 import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences'
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
+import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
+import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -103,7 +105,23 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     available.push({
       id: yaoFamily.id + '@' + site.path.join('.'), subjects: yaoFamily.subjects, forms: yaoFamily.forms,
-      occurrence: { path: site.path, form: site.form, index, count: occurrences.length },
+      occurrence: { kind: 'yao', path: site.path, form: site.form, index, count: occurrences.length },
+    })
+  }
+  const silkSites = silkOccurrences(text)
+  const silkForms = silkBottomFamily.forms.map(form =>
+    form.id === 'dots' && form.outline
+      ? { ...form, outline: { ...form.outline, viewBox: '225 205 550 550' } }
+      : form
+  )
+  for (const [index, site] of silkSites.entries()) {
+    if (!site.path.length && groups.some(group => group.id === silkBottomFamily.id)) {
+      available.splice(available.findIndex(group => group.id === silkBottomFamily.id), 1)
+    }
+    const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
+    available.push({
+      id: silkBottomFamily.id + '@' + site.path.join('.'), subjects: [subject], forms: silkForms,
+      occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
   return available
@@ -123,7 +141,10 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
-    return readFormSpelling(part, selectYao(formSpelling(part), [...family.occurrence.path], form))
+    const next = family.occurrence.kind === 'silk'
+      ? selectSilkBottom(formSpelling(part), [...family.occurrence.path], form)
+      : selectYao(formSpelling(part), [...family.occurrence.path], form)
+    return readFormSpelling(part, next)
   }
   const text = family.forms.find(choice => choice.id === form)?.text ?? (form == null ? family.subjects[0] : null)
   return text ? readFormSpelling(part, text) : null
