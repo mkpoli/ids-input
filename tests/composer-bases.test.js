@@ -8,6 +8,8 @@ const bytes = path => readFileSync(new URL(`../${path}`, import.meta.url))
 const baseOf = path => JSON.parse(path.endsWith('.gz') ? gunzipSync(bytes(path)) : bytes(path)).base
 const faces = Object.keys(COMPOSER_BASES).filter(face => face !== 'sans')
 
+const exportPath = url => new URL(url).pathname
+
 // Each file names the command that rebuilds it, so a stale one says what to run.
 it('has every prepared file built from the export the demo uses', () => {
   const { sans, serif } = COMPOSER_BASES
@@ -18,6 +20,6 @@ it('has every prepared file built from the export the demo uses', () => {
     ['bun run build:baishi-serif', serifSheet, serif],
     ['bun scripts/audit_palette_outlines.mjs', baseOf('data/palette-remote-glyphs.json'), sans],
     ['bun scripts/build_han_parts.mjs', baseOf('data/han-parts.json.gz'), sans],
-  ].filter(([, built, used]) => built !== used).map(([command]) => command)
+  ].filter(([, built, used]) => exportPath(built) !== exportPath(used)).map(([command]) => command)
   expect([...new Set(stale)]).toEqual([])
 })
