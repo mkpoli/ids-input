@@ -3,6 +3,7 @@ import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
+import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -109,10 +110,10 @@ export function variationFamiliesOfPart(part, lookup, context) {
     })
   }
   const silkSites = silkOccurrences(text)
+  /** @type {Record<string, { viewBox: string, d: string }>} */
+  const bottomIcons = silkBottomIcons
   const silkForms = silkBottomFamily.forms.map(form =>
-    form.id === 'dots' && form.outline
-      ? { ...form, outline: { ...form.outline, viewBox: '225 205 550 550' } }
-      : form
+    form.id in bottomIcons ? { ...form, outline: bottomIcons[form.id] } : form
   )
   for (const [index, site] of silkSites.entries()) {
     if (!site.path.length && groups.some(group => group.id === silkBottomFamily.id)) {
@@ -120,7 +121,7 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
     available.push({
-      id: silkBottomFamily.id + '@' + site.path.join('.'), subjects: [subject], forms: silkForms,
+      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小', subjects: [subject], forms: silkForms,
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }

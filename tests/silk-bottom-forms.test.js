@@ -6,6 +6,7 @@ test('standalone 糹 and 糸 expose a 3-form VR/7CF9 picker with outlines and ma
   for (const [char, subject] of [['糹', '糹'], ['糸', '糸']]) {
     const silk = variationFamiliesOfPart(char).filter(group => group.occurrence?.kind === 'silk')
     expect(silk).toHaveLength(1)
+    expect(silk[0].label).toBe('小')
     expect(silk[0].subjects).toEqual([subject])
     expect(silk[0].forms.map(form => form.id)).toEqual(['small', 'straight', 'dots'])
     expect(silk[0].forms.every(form => Boolean(form.outline?.d))).toBe(true)
