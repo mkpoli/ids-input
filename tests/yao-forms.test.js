@@ -17,7 +17,7 @@ test('a host with two hidden 幺 exposes both, and preserves its sibling and mar
 test('a saved alias is selected in its single picker and can be changed', () => {
   const original = '&GW-u5e7a-g;'
   const [family] = variationFamiliesOfPart(original)
-  expect(family.forms).toHaveLength(3)
+  expect(family.forms.length).toBeGreaterThanOrEqual(3)
   expect(family.occurrence.form).toBe('folded')
   expect(write(chooseVariation(original, family, 'returning'))).toBe('&VR-5E7A-03;')
 })

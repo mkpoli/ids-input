@@ -49,7 +49,7 @@
           {disabled} title={host} onclick={() => choose(null)}>{host}</button>
       {/if}
     </div>
-    <div class="rate-grid" class:three={family.occurrence}>
+    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3}>
       {#each family.forms as form (form.id)}
         {@const label = spelling(form.text)}
         {@const note = caption(form.text)}
