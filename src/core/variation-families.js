@@ -4,6 +4,7 @@ import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
+import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -121,11 +122,26 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
     available.push({
-      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小', subjects: [subject], forms: silkForms,
+      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小 · UCV 46', subjects: [subject], forms: silkForms,
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
   return available
+}
+
+/** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
+ * @param {string} baseSpelling @param {string} variantSpelling
+ * @returns {import('../adapter/types.js').VariationFamily} */
+export function ucv408FamilyFor(baseSpelling, variantSpelling) {
+  return {
+    id: 'ucv-grid/408',
+    label: '工 · UCV 408',
+    subjects: [baseSpelling],
+    forms: [
+      { id: 'u5de5', text: baseSpelling, outline: ucv408Icons.u5de5 },
+      { id: 'aj1-13763', text: variantSpelling, outline: ucv408Icons['aj1-13763'] },
+    ],
+  }
 }
 
 /** Read a replacement for this position, carrying its marks onto the new part.

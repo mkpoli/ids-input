@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, readFormSpelling, variationFamiliesOfPart } from '../core/variation-families.js'
+  import { rateFormsOfPart, formSpelling, readFormSpelling, ucv408FamilyFor, variationFamiliesOfPart } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -90,8 +90,10 @@
    * @param {Part | undefined} part @param {Path} path */
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
+    const hasSilkFamily = familiesOf(part, path).some(f => f.occurrence?.kind === 'silk')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
+      .filter(form => !(hasSilkFamily && form.entry === '46'))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -405,10 +407,15 @@
     else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1]?.focus() }
   }
   const menuPart = $derived(menu ? partAt(editor.tree, menu.path) : undefined)
-  const menuFamilies = $derived(familiesOf(menuPart, menu?.path))
   const menuSpelling = $derived(formSpelling(menuPart))
   const menuChoice = $derived(bundledIvsForm(menuSpelling) ?? menuSpelling)
-  const menuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const rawMenuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const menuUcv408 = $derived(rawMenuForms.find(form => form.entry === '408'))
+  const menuFamilies = $derived([
+    ...familiesOf(menuPart, menu?.path),
+    ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
+  ])
+  const menuForms = $derived(menuUcv408 ? rawMenuForms.filter(form => form.entry !== '408') : rawMenuForms)
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {
