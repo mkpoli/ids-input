@@ -3,63 +3,131 @@
 // A failed drawing is not kept, so asking again retries it. A caller that leaves aborts its
 // request, so a page turned away from does not hold up the page being read.
 
+/** @typedef {{ signal?: AbortSignal, priority?: number | (() => number) }} IconDrawOptions */
+/** @typedef {{ signal?: AbortSignal, priority: () => number, resolve: (drawing: any) => void, cleanup: () => void }} IconWaiter */
+/** @typedef {{ sequence: string, order: number, controller: AbortController, waiters: IconWaiter[], started: boolean }} QueueEntry */
+
 /**
  * `draw(sequence, { signal })` answers a drawing or rejects; a drawing is cached by sequence. A
  * sequence asked for again is answered from the cache, and a sequence already waiting is not asked
- * for twice. An aborted request is removed from the queue and answers null.
+ * for twice. Queued requests run in priority order (lower number first, breaking ties in arrival
+ * order); a priority function is read when choosing the next request so switching tabs moves its
+ * neighbours ahead of tabs still waiting. An aborted request is removed from the queue and answers
+ * null.
  * @param {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} draw
- * @returns {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>}
+ * @returns {(sequence: string, options?: IconDrawOptions) => Promise<any>}
  */
 export function createIconDrawings(draw) {
   /** @type {Map<string, any>} */
   const drawn = new Map()
-  /** @type {Map<string, Promise<any>>} */
+  /** @type {Map<string, QueueEntry>} */
   const asking = new Map()
-  /** @type {{ sequence: string, signal?: AbortSignal, resolve: (drawing: any) => void }[]} */
+  /** @type {QueueEntry[]} */
   const waiting = []
   let busy = false
+  let scheduled = false
+  let seq = 0
+
+  /** @param {QueueEntry} entry */
+  const entryPriority = entry => {
+    let best = Infinity
+    for (const waiter of entry.waiters) {
+      const value = waiter.priority()
+      if (value < best) best = value
+    }
+    return best
+  }
+
+  /** Remove and return the highest-priority waiting entry (lowest priority, then FIFO). */
+  function pickNext() {
+    if (!waiting.length) return undefined
+    let bestIndex = 0
+    let bestPriority = entryPriority(waiting[0])
+    for (let i = 1; i < waiting.length; i++) {
+      const priority = entryPriority(waiting[i])
+      if (priority < bestPriority || (priority === bestPriority && waiting[i].order < waiting[bestIndex].order)) {
+        bestIndex = i
+        bestPriority = priority
+      }
+    }
+    return waiting.splice(bestIndex, 1)[0]
+  }
+
+  function schedule() {
+    if (busy || scheduled) return
+    scheduled = true
+    queueMicrotask(() => {
+      scheduled = false
+      void next()
+    })
+  }
 
   async function next() {
     if (busy) return
     busy = true
     try {
       while (waiting.length) {
-        const entry = waiting.shift()
+        const entry = pickNext()
         if (!entry) break
-        const { sequence, signal, resolve } = entry
-        if (signal?.aborted) { resolve(null); continue }
-        let drawing = null
-        try { drawing = await draw(sequence, { signal }) } catch { drawing = null }
-        if (signal?.aborted) { resolve(null); continue }
-        if (drawing) {
-          if (drawn.size > 120) drawn.delete(drawn.keys().next().value)
-          drawn.set(sequence, drawing)
+        entry.started = true
+        if (!entry.waiters.length || entry.controller.signal.aborted) {
+          if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+          continue
         }
-        resolve(drawing)
+        let drawing = null
+        try { drawing = await draw(entry.sequence, { signal: entry.controller.signal }) } catch { drawing = null }
+        if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+        const result = entry.controller.signal.aborted ? null : drawing
+        if (result) {
+          if (drawn.size > 120) drawn.delete(drawn.keys().next().value)
+          drawn.set(entry.sequence, result)
+        }
+        const waiters = entry.waiters.splice(0)
+        for (const waiter of waiters) {
+          waiter.cleanup()
+          waiter.resolve(result)
+        }
       }
     } finally { busy = false }
   }
 
-  return (sequence, { signal } = {}) => {
+  return (sequence, { signal, priority = 0 } = {}) => {
     if (!sequence || signal?.aborted) return Promise.resolve(null)
     if (drawn.has(sequence)) return Promise.resolve(drawn.get(sequence))
-    const already = asking.get(sequence)
-    if (already) return already
-    const answer = new Promise(resolve => {
-      /** @param {any} drawing */
-      const settle = drawing => { signal?.removeEventListener('abort', cancel); resolve(drawing) }
-      const cancel = () => {
-        const at = waiting.indexOf(entry)
-        if (at >= 0) { waiting.splice(at, 1); settle(null) }
-      }
-      /** @type {{ sequence: string, signal?: AbortSignal, resolve: (drawing: any) => void }} */
-      const entry = { sequence, signal, resolve: settle }
-      signal?.addEventListener('abort', cancel, { once: true })
+    const getPriority = typeof priority === 'function' ? priority : () => priority
+    let entry = asking.get(sequence)
+    if (!entry) {
+      entry = { sequence, order: ++seq, controller: new AbortController(), waiters: [], started: false }
+      asking.set(sequence, entry)
       waiting.push(entry)
-      next()
+    }
+    const target = entry
+    return new Promise(resolve => {
+      /** @type {IconWaiter} */
+      const waiter = {
+        signal,
+        priority: getPriority,
+        resolve,
+        cleanup: () => signal?.removeEventListener('abort', cancel),
+      }
+      const cancel = () => {
+        const at = target.waiters.indexOf(waiter)
+        if (at < 0) return
+        target.waiters.splice(at, 1)
+        waiter.cleanup()
+        waiter.resolve(null)
+        if (!target.waiters.length) {
+          target.controller.abort()
+          if (asking.get(target.sequence) === target) asking.delete(target.sequence)
+          if (!target.started) {
+            const q = waiting.indexOf(target)
+            if (q >= 0) waiting.splice(q, 1)
+          }
+        }
+      }
+      signal?.addEventListener('abort', cancel, { once: true })
+      target.waiters.push(waiter)
+      schedule()
     })
-    asking.set(sequence, answer)
-    answer.then(() => asking.delete(sequence))
-    return answer
   }
 }

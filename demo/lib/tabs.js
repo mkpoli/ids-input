@@ -81,3 +81,14 @@ export function readActiveTab() {
   const id = sessionValue('activeTab') ?? load('activeTab', null)
   return typeof id === 'string' ? id : null
 }
+
+/**
+ * Icon render priority for tab `index` relative to `activeIndex` (lower renders first):
+ * active tab first (0), then expanding outward to both sides with the earlier (left) side first
+ * on ties: active, active - 1, active + 1, active - 2, active + 2, ...
+ * @param {number} index @param {number} activeIndex
+ */
+export function tabRenderPriority(index, activeIndex) {
+  if (index === activeIndex) return 0
+  return index < activeIndex ? 2 * (activeIndex - index) - 1 : 2 * (index - activeIndex)
+}
