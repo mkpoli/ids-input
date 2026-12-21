@@ -66,6 +66,7 @@
   // splitting and merging, and with `variations` the forms the IRG unifies with it (its UCV entries),
   // each under its own heading. `onchoose` hears an alternative being used; `onspent`, the search
   // asked for more having found everything. With nothing to offer it shows nothing.
+  import IdsPartIcon from './IdsPartIcon.svelte'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { createUnifiable } from './unifiable.svelte.js'
 
@@ -137,7 +138,7 @@
               <!-- A component with an identifier is put as written: `take` would read its letters as typed operators. -->
               <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${subject} → ${text}`} aria-label={`${subject} → ${text}`}
                 draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', text)} onclick={() => choose(() => form.text ? editor.take(text) : editor.put(text, editor.chosen))}>
-                {#if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
+                {#if editor.adapter.icon}<IdsPartIcon sequence={text} adapter={editor.adapter} />{:else if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
               </button>
             {:else if outline}
               <span class="ids-unified-form" data-form={form.glyph} role="img" title={t('ids.ucv.form', { name: form.glyph })} aria-label={t('ids.ucv.form', { name: form.glyph })}>
@@ -224,7 +225,7 @@
   .ids-unified{align-items:center}
   .ids-unified-entry{flex:none;font-size:11px;line-height:1;padding:3px 6px;border:1px solid var(--_line);border-radius:5px;color:var(--_muted);white-space:nowrap;text-decoration:none;font-variant-numeric:tabular-nums}
   a.ids-unified-entry:hover{border-color:var(--_accent);color:var(--_accent)}
-  .ids-unified-form{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px;height:36px}
+  .ids-unified-form{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px;height:36px;font-size:28px}
   span.ids-unified-form{padding:3px}
   span.ids-unified-form{border:1px dashed var(--_line);border-radius:8px}
   .ids-unified-form svg{width:28px;height:28px;fill:currentColor}

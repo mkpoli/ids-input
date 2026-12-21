@@ -153,8 +153,8 @@ export function ucv408FamilyFor(baseSpelling, variantSpelling) {
     ucv: '408',
     subjects: [baseSpelling],
     forms: [
-      { id: 'u5de5', text: baseSpelling, outline: ucv408Icons.u5de5 },
-      { id: 'aj1-13763', text: variantSpelling, outline: ucv408Icons['aj1-13763'] },
+      { id: 'u5de5', text: baseSpelling, glyph: '工', outline: ucv408Icons.u5de5 },
+      { id: 'aj1-13763', text: variantSpelling, glyph: '&GW-aj1-13763;', outline: ucv408Icons['aj1-13763'] },
     ],
   }
 }

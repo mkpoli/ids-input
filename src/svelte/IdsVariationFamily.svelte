@@ -6,6 +6,30 @@
   import { isoScript } from '../core/scripts.js'
   import { formSpelling, chooseVariation, readFormSpelling } from '../core/variation-families.js'
   const drawings = import('@han-compose/composer/rate-drawing')
+  const silkParts = Promise.all([
+    import('@han-compose/composer/src/silk-part.js'),
+    import('@han-compose/composer/geometry'),
+  ])
+  /** @type {Map<string, string>} */
+  const silkPathCache = new Map()
+  /** Uniform-aspect 1000×1000 path for a 糹/糸 bottom variant in the active font style.
+   * @param {typeof import('@han-compose/composer/src/silk-part.js')} silk
+   * @param {typeof import('@han-compose/composer/geometry')} geom
+   * @param {string} id @param {string} style */
+  function silkPathFor(silk, geom, id, style) {
+    const key = `${style}:${id}`
+    const cached = silkPathCache.get(key)
+    if (cached !== undefined) return cached
+    const part = silk.silkBottomPart(id, style)
+    const [x0, y0, x1, y1] = part.box
+    const w = x1 - x0 || 1, h = y1 - y0 || 1
+    const scale = Math.min(760 / w, 720 / h)
+    const tw = w * scale, th = h * scale
+    const target = [500 - tw / 2, 500 - th / 2, 500 + tw / 2, 500 + th / 2]
+    const d = geom.svgPath([geom.placed(part, part.box, target, 0, '')])
+    silkPathCache.set(key, d)
+    return d
+  }
 
   /** @type {{
    * adapter: import('../adapter/types.js').IdsAdapter,
@@ -82,7 +106,17 @@
           {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}
           onpointerenter={() => preview(form.id)} onpointerleave={() => onpreview?.(null)}
           onfocus={() => preview(form.id)} onblur={() => onpreview?.(null)}>
-          {#if form.outline}
+          {#if family.occurrence?.kind === 'silk'}
+            <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+              {#await silkParts}
+                {#if form.outline}<path d={form.outline.d} />{/if}
+              {:then [silk, geom]}
+                <path d={silkPathFor(silk, geom, form.id, adapter.fontStyle ?? 'sans')} />
+              {/await}
+            </svg>
+          {:else if adapter.icon && (form.glyph || family.occurrence?.kind === 'yao')}
+            <IdsPartIcon sequence={form.glyph ?? form.text} {adapter} fallbackOutline={form.outline ?? null} />
+          {:else if form.outline}
             <svg viewBox={form.outline.viewBox ?? '0 0 1000 1000'} aria-hidden="true" focusable="false"><path d={form.outline.d} /></svg>
           {:else if exactRateForm(form.text)}
             <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
