@@ -1506,6 +1506,7 @@
     { label: t('app.file.exportAs'), icon: 'download', disabled: !canExport, submenu: /** @type {const} */ (['svg', 'png']).map(format => ({ label: format.toUpperCase(), disabled: !canExport, run: () => { exportPanel?.save(format) } })) },
     { separator: /** @type {const} */ (true) },
     { label: t('app.report.title'), icon: 'mail', run: () => reportOpen = true },
+    { label: 'Feedback', icon: 'mail', run: () => window.GlyphAtlasFeedback?.open({ subject: editor.whole ? `IDS: ${editor.whole}` : undefined }) },
   ])
 
   const selectedText = $derived(editor.chosen ? editor.sequenceAt(editor.chosen) : editor.whole)
@@ -2100,6 +2101,7 @@
       { label: t('app.sponsor.label'), icon: 'heart', run: () => sponsorOpen = true },
       { label: t('app.about.title'), icon: 'info', run: () => aboutOpen = true },
       { label: t('app.report.title'), icon: 'mail', run: () => reportOpen = true },
+    { label: 'Feedback', icon: 'mail', run: () => window.GlyphAtlasFeedback?.open({ subject: editor.whole ? `IDS: ${editor.whole}` : undefined }) },
     ]} />
   </div>
 </Dialog>
