@@ -453,11 +453,11 @@
                 {#if strokeDiff && baseDrawn}
                   <mask id="{uid}-{name}-base-cut">
                     <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
-                    <path d={baseDrawn.d} fill="#000" />
+                    <path d={baseDrawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
                   </mask>
                   <mask id="{uid}-{name}-next-cut">
                     <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
-                    <path d={drawn.d} fill="#000" />
+                    <path d={drawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
                   </mask>
                   <path class="ink-ghost" d={baseDrawn.d} mask={`url(#${uid}-${name}-next-cut)`} />
                 {/if}
