@@ -13,9 +13,10 @@
    * t: import('./i18n.js').Translate,
    * family: import('../adapter/types.js').VariationFamily,
    * disabled?: boolean, menu?: boolean,
-   * onreplace: (part: import('../core/ids.js').Part) => void
+   * onreplace: (part: import('../core/ids.js').Part) => void,
+   * onpreview?: ((part: import('../core/ids.js').Part | null) => void) | undefined
    * }} */
-  let { adapter, part, t, family, disabled = false, menu = false, onreplace } = $props()
+  let { adapter, part, t, family, disabled = false, menu = false, onreplace, onpreview } = $props()
   const current = $derived(formSpelling(part))
   const knownHost = $derived(exactRateForm(family.forms[0]?.text)?.host)
   const original = $derived(family.subjects.length === 1 ? family.subjects[0] : knownHost && family.subjects.includes(knownHost) ? knownHost : null)
@@ -32,10 +33,18 @@
     return [script && (scriptNames?.of(script) ?? script), codePoints(text)].filter(Boolean).join(' · ')
   }
   /** @param {string | null} id */
+  const replacementFor = id => id === null && original && !family.occurrence ? readFormSpelling(part, original) : chooseVariation(part, family, id)
+  /** @param {string | null} id */
   function choose(id) {
     if (disabled) return
-    const replacement = id === null && original && !family.occurrence ? readFormSpelling(part, original) : chooseVariation(part, family, id)
+    const replacement = replacementFor(id)
     if (replacement !== null) onreplace(replacement)
+  }
+  /** @param {string | null} id */
+  function preview(id) {
+    if (disabled || !onpreview) return
+    const replacement = replacementFor(id)
+    if (replacement !== null) onpreview(replacement)
   }
 </script>
 
@@ -46,7 +55,9 @@
       {#if original && !family.forms.some(form => form.text === original)}
         <button type="button" class="rate-original" role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === null : current === host) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === null : current === host)}
-          {disabled} title={host} onclick={() => choose(null)}>{host}</button>
+          {disabled} title={host} onclick={() => choose(null)}
+          onpointerenter={() => preview(null)} onpointerleave={() => onpreview?.(null)}
+          onfocus={() => preview(null)} onblur={() => onpreview?.(null)}>{host}</button>
       {/if}
     </div>
     <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3}>
@@ -55,7 +66,9 @@
         {@const note = form.outline ? '' : caption(form.text)}
         <button type="button" data-form-id={form.id} data-rate-form={exactRateForm(form.text)?.id} role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === form.id : current === form.text) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === form.id : current === form.text)}
-          {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}>
+          {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}
+          onpointerenter={() => preview(form.id)} onpointerleave={() => onpreview?.(null)}
+          onfocus={() => preview(form.id)} onblur={() => onpreview?.(null)}>
           {#if form.outline}
             <svg viewBox={form.outline.viewBox ?? '0 0 1000 1000'} aria-hidden="true" focusable="false"><path d={form.outline.d} /></svg>
           {:else if exactRateForm(form.text)}

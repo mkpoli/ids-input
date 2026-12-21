@@ -64,6 +64,7 @@ export function createEditor(options) {
   let selectionVersion = $state(0)
   let revision = $state(0)
   let hovered = $state.raw(/** @type {Path | null} */ (null))
+  let preview = $state.raw(/** @type {{ tree: Part, path: Path } | null} */ (null))
   let chosen = $state.raw(/** @type {Path | null} */ (null))
   /** The field's selection is the chosen node's operator alone, which an operator button replaces. */
   let lone = false
@@ -295,6 +296,7 @@ export function createEditor(options) {
    * @param {EditorState} [from]
    */
   function apply(next, select, label, { destructive = false, reorder, swap } = {}, from = { tree, chosen, draft, expression, keptPositional }) {
+    preview = null
     // A description's text can only carry marks at its end; keep them there.
     next = normalizeMarks(next)
     const valid = parse(write(next), { open: true })
@@ -658,13 +660,24 @@ export function createEditor(options) {
   return {
     /** @param {Path | null} path */
     hover(path) { hovered = disabled() ? null : path },
+    /** Ephemerally preview placing `part` at `at` without mutating the committed tree or history.
+     *  @param {Part} part @param {Path} at */
+    previewReplacement(part, at) {
+      if (disabled()) return
+      preview = { tree: placed(tree, at, part).tree, path: at }
+    },
+    clearPreview() { preview = null },
     /** @param {Path} path */
     isTinted(path) {
       const mode = options().tintMode ?? 'hover'
-      return mode === 'on' || (mode === 'hover' && hovered !== null && hovered.every((n, i) => path[i] === n))
+      const active = preview?.path ?? hovered
+      return mode === 'on' || (mode === 'hover' && active !== null && active.every((n, i) => path[i] === n))
     },
     /** @param {Path} path */
-    isHovered(path) { return hovered !== null && hovered.every((n, i) => path[i] === n) },
+    isHovered(path) {
+      const active = preview?.path ?? hovered
+      return active !== null && active.every((n, i) => path[i] === n)
+    },
     get revision() { return revision },
     get selectionVersion() { return selectionVersion },
     get selectionRange() {
@@ -687,6 +700,8 @@ export function createEditor(options) {
     /** @param {Path} path */
     isSelected(path) { return chosen !== null && chosen.every((n, i) => path[i] === n) },
     get tree() { return tree },
+    get previewTree() { return preview?.tree ?? tree },
+    get previewPath() { return preview?.path ?? null },
     /** Whether the field still describes this tree, including a resolved expression. */
     get currentTree() { return expressed || !typed.problem },
     get chosen() { return chosen },

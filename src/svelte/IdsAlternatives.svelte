@@ -98,7 +98,7 @@
 
 {#if hasAlternatives(editor, unifiable.entries.length)}
 <div class="ids-options">
-  {#if showFamilies && editor.chosen}{#each families as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={picked} {t} {family} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => choose(() => editor.put(replacement, editor.chosen))} />{/each}{/if}
+  {#if showFamilies && editor.chosen}{#each families as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={picked} {t} {family} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => choose(() => editor.put(replacement, editor.chosen))} onpreview={replacement => { if (replacement !== null && editor.chosen) editor.previewReplacement(replacement, editor.chosen); else editor.clearPreview() }} />{/each}{/if}
   {#if grass}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-grass`}>
       <span class="ids-option-label" id={`${uid}-grass`}>{t('ids.grass.head')}</span>

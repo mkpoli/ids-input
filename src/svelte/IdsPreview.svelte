@@ -32,9 +32,9 @@
   /** @typedef {import('../document/session.js').DocumentSession} DocumentSession */
   /** @typedef {import('../document/render.js').ScopeTree} ScopeTree */
   /**
-   * @type {{ adapter: IdsAdapter, tree: Part, chosen?: Path | null, messages?: Record<string, string>, locale?: string, small?: boolean, notes?: boolean, delay?: number, detail?: string, detailContent?: import('svelte').Snippet, drawing?: Drawing | null, document?: Document | null, session?: DocumentSession | null, version?: number, face?: import('../document/model.js').DocumentFace, preserveStroke?: boolean, scopes?: ScopeTree | null, slots?: number[][], emoji?: NonNullable<Drawing['emoji']> | null, cut?: string | null, cutLeaf?: number | null, step?: 'idle' | 'loading' | 'composed' | 'final' | 'failed' | 'capped' | 'unavailable', editable?: boolean, onchoose?: ((path: number[]) => void) | null, onedit?: (() => void) | null }}
+   * @type {{ adapter: IdsAdapter, tree: Part, chosen?: Path | null, highlightPath?: Path | null, messages?: Record<string, string>, locale?: string, small?: boolean, notes?: boolean, delay?: number, detail?: string, detailContent?: import('svelte').Snippet, drawing?: Drawing | null, document?: Document | null, session?: DocumentSession | null, version?: number, face?: import('../document/model.js').DocumentFace, preserveStroke?: boolean, scopes?: ScopeTree | null, slots?: number[][], emoji?: NonNullable<Drawing['emoji']> | null, cut?: string | null, cutLeaf?: number | null, step?: 'idle' | 'loading' | 'composed' | 'final' | 'failed' | 'capped' | 'unavailable', editable?: boolean, onchoose?: ((path: number[]) => void) | null, onedit?: (() => void) | null }}
    */
-  let { adapter, tree, chosen = null, messages, locale = 'en', small = true, notes = true, delay = 150, detail = '', detailContent, drawing = $bindable(null),
+  let { adapter, tree, chosen = null, highlightPath = null, messages, locale = 'en', small = true, notes = true, delay = 150, detail = '', detailContent, drawing = $bindable(null),
     document = null, session = null, version = 0, face, preserveStroke = undefined, scopes = $bindable(null), slots = $bindable(/** @type {number[][]} */ ([])), emoji = $bindable(null), cut = $bindable(null), cutLeaf = $bindable(null), step = $bindable('idle'), editable = false, onchoose = null, onedit = null } = $props()
   const t = $derived(translator(messages, locale))
 
@@ -46,6 +46,7 @@
     box: [FACE[0] + leaf.box[0] * FACE[2], FACE[1] + leaf.box[1] * FACE[3], (leaf.box[2] - leaf.box[0]) * FACE[2], (leaf.box[3] - leaf.box[1]) * FACE[3]] })))
   let sketched = $state.raw(/** @type {{ text: string, leaves: SketchLeaf[] } | null} */ (null))
   let shown = $state.raw(/** @type {{ key: number, url?: string, drawn?: Drawing } | null} */ (null))
+  let baseDrawn = $state.raw(/** @type {Drawing | null} */ (null))
   // No badge while there is nothing to say: no preview asked, or no data to draw from.
   const quiet = $derived(step === 'idle' || step === 'unavailable')
   let count = 0
@@ -54,8 +55,9 @@
   // answer for a description since replaced is dropped.
   $effect(() => {
     const text = sequence, empty = text === EMPTY, ask = askDrawable(adapter.preview, adapter.drawable), final = adapter.drawing
+    const previewing = highlightPath !== null
     sketched = null
-    if (empty || !(ask || final)) { step = 'idle'; shown = null; return }
+    if (empty || !(ask || final)) { step = 'idle'; shown = null; if (!previewing) baseDrawn = null; return }
     step = 'loading'
     // Start the export's manifest and layout while the edit settles; the first draw then waits on
     // the parts it needs, not on the export itself.
@@ -64,8 +66,9 @@
     const timer = setTimeout(() => runPreview(text, { preview: ask, drawing: final, formed: adapter.formed, signal }, patch => {
       if (patch.sketch) { sketched = { text, leaves: /** @type {SketchLeaf[]} */ (patch.sketch) }; return }
       shown = patch.url ? { key: ++count, url: patch.url } : patch.drawn ? { key: ++count, drawn: /** @type {Drawing} */ (patch.drawn) } : null
+      if (!previewing && patch.drawn) baseDrawn = /** @type {Drawing} */ (patch.drawn)
       step = /** @type {typeof step} */ (patch.step)
-    }), delay)
+    }), previewing ? 0 : delay)
     return () => { clearTimeout(timer); controller.abort() }
   })
 
@@ -82,6 +85,11 @@
   const inChosen = index => {
     const leaf = index === undefined ? undefined : parts[index]
     return Boolean(chosen && leaf && (samePath(leaf.path, chosen) || leaf.path.length > chosen.length && chosen.every((x, i) => x === leaf.path[i])))
+  }
+  /** Whether the leaf at `index` lies in the part currently being previewed on hover. @param {number | undefined} index */
+  const inHighlighted = index => {
+    const leaf = index === undefined ? undefined : parts[index]
+    return Boolean(highlightPath && leaf && (samePath(leaf.path, highlightPath) || leaf.path.length > highlightPath.length && highlightPath.every((x, i) => x === leaf.path[i])))
   }
   /** An empty slot of a drawing, by its number, as the leaf it is. @param {number} number */
   const slotLeaf = number => parts.map((leaf, index) => ({ leaf, index })).filter(({ leaf }) => leaf.char === null)[number]?.index
@@ -417,7 +425,7 @@
                      picked by geometry, so paint order never decides which part can be grabbed. -->
                 <rect class="surface" width="1000" height="1000" fill="transparent" pointer-events="all" aria-hidden="true" />
               {/if}
-              {#if view?.scopes}
+              {#if view?.scopes && !highlightPath}
                 <!-- The scoped drawing carries its own ink, cut and emoji, as the export does. -->
                 {@const markup = scopesMarkup(view.scopes, { ink: 'currentColor', idPrefix: `${uid}-${name}`, emoji: drawn.emoji, cut: drawn.cut, cutLeaf: drawn.parts?.find(part => part.cut)?.leaf ?? null, layers: true })}
                 <g class="document" style:color="var(--_ink)">
@@ -425,6 +433,8 @@
                   {@html markup.body}
                 </g>
               {:else}
+                {@const partDiff = Boolean(highlightPath && highlightPath.length > 0 && drawn.parts && drawn.parts.length > 1)}
+                {@const strokeDiff = Boolean(highlightPath && !partDiff && baseDrawn?.d && baseDrawn.d !== drawn.d)}
                 {#if hasCut}
                   {#if drawn.emoji?.some(item => item.cut)}
                     <filter id="{uid}-{name}-emoji-cut" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values={EMOJI_CUT_MATRIX} /></filter>
@@ -440,7 +450,27 @@
                     {/each}
                   </mask>
                 {/if}
-                <path class="ink" d={drawn.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
+                {#if strokeDiff && baseDrawn}
+                  <mask id="{uid}-{name}-base-cut">
+                    <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
+                    <path d={baseDrawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
+                  </mask>
+                  <mask id="{uid}-{name}-next-cut">
+                    <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
+                    <path d={drawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
+                  </mask>
+                  <path class="ink-ghost" d={baseDrawn.d} mask={`url(#${uid}-${name}-next-cut)`} />
+                {/if}
+                {#if partDiff && drawn.parts}
+                  {#each drawn.parts as item, pi (pi)}
+                    <path class={inHighlighted(item.leaf) ? 'ink-highlight' : 'ink'} d={item.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
+                  {/each}
+                {:else}
+                  <path class="ink" d={drawn.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
+                  {#if strokeDiff}
+                    <path class="ink-highlight" d={drawn.d} mask={`url(#${uid}-${name}-base-cut)`} />
+                  {/if}
+                {/if}
                 {#each drawn.emoji ?? [] as item}
                   {#if !item.cut}
                     {@const place = emojiPlace(item)}
@@ -542,6 +572,8 @@
   .final{background:currentColor;-webkit-mask:var(--drawing) center/100% 100% no-repeat;mask:var(--drawing) center/100% 100% no-repeat}
   @media (forced-colors: active){.final{forced-color-adjust:none;background:CanvasText}.ink{fill:CanvasText}}
   .ink{fill:currentColor}
+  .ink-highlight{fill:var(--_accent)}
+  .ink-ghost{fill:var(--_accent);opacity:.22}
   .ids-preview-large svg[tabindex]:focus-visible{outline:2px solid var(--_accent);outline-offset:-2px;border-radius:10px}
   .ids-preview[data-adjusting] .ids-preview-meta{display:none}
   .adjusting{touch-action:none;cursor:move}
