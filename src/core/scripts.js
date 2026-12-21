@@ -54,3 +54,15 @@ export function groupPaletteParts(parts) {
 const EXISTING_GROUPS = new Set(['han', 'latin', 'cyrillic', 'hangul', 'bopomofo', 'tangut', 'jurchen', 'seal', 'shuishu', 'strokes'])
 /** @param {string | null | undefined} group */
 export const isOtherScript = group => Boolean(group && !EXISTING_GROUPS.has(group))
+
+/** The ISO 15924 code of the Unicode script one character is written in, or null for a character
+ * shared by scripts (punctuation, digits) and for a sequence longer than one character.
+ * @param {string} char */
+export function isoScript(char) {
+  if ([...char].length !== 1) return null
+  return ISO_SCRIPTS.find(([pattern]) => pattern.test(char))?.[1] ?? null
+}
+const ISO_SCRIPTS = /** @type {[RegExp, string][]} */ ([
+  ['Han', 'Hani'], ['Latin', 'Latn'], ['Katakana', 'Kana'], ['Hiragana', 'Hira'], ['Bopomofo', 'Bopo'], ['Hangul', 'Hang'],
+  ['Greek', 'Grek'], ['Cyrillic', 'Cyrl'], ['Tangut', 'Tang'], ['Khitan_Small_Script', 'Kits'], ['Nushu', 'Nshu'], ['Yi', 'Yiii'],
+].map(([name, code]) => [new RegExp(`^\\p{Script=${name}}$`, 'u'), code]))

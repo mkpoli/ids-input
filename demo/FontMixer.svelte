@@ -39,9 +39,12 @@
   })
 
   let sequence = $state(params.get('ids')?.trim() || MIXER_EXAMPLES[0][1])
+  const EQUAL_SHARE = 100 / FONT_STYLES.length
+  const DEFAULT_PACE = 3
+  const DEFAULT_WEIGHT = 100
   /** Each face's share of the blend, in percent. @type {Record<string, number>} */
-  let shares = $state(Object.fromEntries(FONT_STYLES.map(style => [style, 20])))
-  let weight = $state(100)
+  let shares = $state(Object.fromEntries(FONT_STYLES.map(style => [style, EQUAL_SHARE])))
+  let weight = $state(DEFAULT_WEIGHT)
   // The blend is kept between visits, and the workshop's Mix option draws in it.
   const kept = load('font-mix', null)
   if (FONT_STYLES.every(style => Number.isFinite(kept?.shares?.[style]) && kept.shares[style] >= 0)) {
@@ -162,13 +165,15 @@
   function showPhase(part) {
     if (part === shown) return
     shown = part
-    trail = part ? route.frames.slice(part.start - 1, part.end).map(mix => pointAt(weightsOf(mix)).join(',')).join(' ') : ''
+    trail = part && part.name !== 'weight'
+      ? route.frames.slice(part.start - 1, part.end).map(frame => pointAt(weightsOf(frame.shares)).join(',')).join(' ')
+      : ''
     if (part) phase = part.name
   }
   const playback = createPlayback({
-    kind: mix => Object.values(mix).filter(Boolean).length,
-    draw: async (mix, signal) => {
-      const drawing = await preview(recorded, { signal, mix: { shares: mix, weight: recordedWeight } })
+    kind: frame => `${Object.values(frame.shares).filter(Boolean).length}:${frame.weight === recordedWeight ? 'f' : 'w'}`,
+    draw: async (frame, signal) => {
+      const drawing = await preview(recorded, { signal, mix: { shares: frame.shares, weight: frame.weight } })
       if (drawing.missing?.length) throw new Error(t('fontMixer.missing', { glyphs: drawing.missing.join(' ') }))
       return svgNode(drawing)
     },
@@ -178,8 +183,9 @@
       drawn = true
       current = true
       started = true
-      for (const style of FONT_STYLES) shares[style] = (shot.mix[style] ?? 0) * 100
-      showPhase(route.phases.findLast(part => index >= part.start - 1) ?? route.phases[0])
+      for (const style of FONT_STYLES) shares[style] = (shot.mix.shares[style] ?? 0) * 100
+      weight = Math.round(shot.mix.weight * 100)
+      showPhase(route.phases.findLast(part => index >= (part.name === 'weight' ? part.start : part.start - 1)) ?? route.phases[0])
       if (!scrubbing) position = index / Math.max(1, route.frames.length - 1)
     },
     progress: fraction => { if (!scrubbing && !started) position = fraction },
@@ -196,7 +202,11 @@
     },
     failed: error => { status = error.message },
   })
-  const phaseStart = () => (route.phases.find(part => part.name === phase)?.start ?? 1) - 1
+  const phaseStart = () => {
+    const part = route.phases.find(entry => entry.name === phase)
+    if (!part) return 0
+    return part.name === 'weight' ? part.start : part.start - 1
+  }
   function play() {
     if (playback.state === 'playing') return playback.pause()
     if (playback.state === 'paused') return playback.resume()
@@ -204,12 +214,13 @@
     recorded = sequence.trim()
     if (!recorded) return
     recordedWeight = weight / 100
+    const baseShares = Object.fromEntries(FONT_STYLES.map(style => [style, shares[style] / 100]))
     cancelAnimationFrame(frame)
     frame = 0
     pending = null
     revision++
     running?.controller.abort()
-    route = tour(FONT_STYLES, pace)
+    route = tour(FONT_STYLES, pace, { baseShares, baseWeight: recordedWeight })
     started = false
     playback.start(route.frames, phaseStart())
   }
@@ -254,7 +265,8 @@
   })
 
   const playLabel = $derived(t(`fontMixer.${playing === 'idle' ? 'play' : playing === 'preparing' ? 'cancel' : playing === 'playing' ? 'pause' : 'resume'}`))
-  const phases = $derived(['neighbours', 'distant', 'free'].map(value => ({ value, label: t(`fontMixer.phase.${value}`) })))
+  const phaseLabel = (/** @type {string} */ value) => value === 'weight' ? t('fontMixer.weight') : t(`fontMixer.phase.${value}`)
+  const phases = $derived(['neighbours', 'distant', 'free', 'weight'].map(value => ({ value, label: phaseLabel(value) })))
   const fill = (/** @type {number} */ value, /** @type {number} */ min, /** @type {number} */ max) => `${((value - min) / (max - min)) * 100}%`
 </script>
 
@@ -274,10 +286,10 @@
           {#if position !== null}
             <input class="ui-range scrub" type="range" min="0" max={lastFrame} step="1" value={Math.round(position * lastFrame)}
               style:--fill={`${position * 100}%`} aria-label={t('fontMixer.position')}
-              aria-valuetext={`${t(`fontMixer.phase.${phase}`)} ${percent(position * 100)}`}
+              aria-valuetext={`${phaseLabel(phase)} ${percent(position * 100)}`}
               onpointerdown={event => { if (!event.isPrimary || event.button !== 0) return; scrubbing = true; scrubbed = playback.state === 'playing' || playback.state === 'preparing'; playback.pause() }}
               oninput={event => scrub(event.currentTarget.valueAsNumber)}
-              onchange={endScrub} onpointerup={endScrub} onpointercancel={endScrub} />
+              onchange={endScrub} onpointerup={endScrub} onpointercancel={endScrub} ondblclick={() => scrub(0)} />
           {/if}
         </div>
       </div>
@@ -291,7 +303,8 @@
         <label class="pace">
           <span>{t('fontMixer.pace')}</span>
           <input class="ui-range" type="range" min="0.25" max="20" step="0.25" bind:value={pace}
-            style:--fill={fill(pace, 0.25, 20)} aria-valuetext={t('fontMixer.seconds', { seconds: pace })} onchange={setPace} />
+            style:--fill={fill(pace, 0.25, 20)} aria-valuetext={t('fontMixer.seconds', { seconds: pace })} onchange={setPace}
+            ondblclick={() => { pace = DEFAULT_PACE; setPace() }} />
           <output>{t('fontMixer.seconds', { seconds: pace })}</output>
         </label>
       </div>
@@ -315,7 +328,8 @@
           <svg bind:this={pad} viewBox="-150 -112 300 214" role="img" aria-label={t('fontMixer.pad')}
             onpointerdown={event => { if (!event.isPrimary || event.button !== 0) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); movePad(event) }}
             onpointermove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) movePad(event) }}
-            onpointerup={keep} onpointercancel={keep}>
+            onpointerup={keep} onpointercancel={keep}
+            ondblclick={() => { for (const style of FONT_STYLES) shares[style] = EQUAL_SHARE; schedule(); keep() }}>
             <polygon class="field" points={vertices.map(p => p.join(',')).join(' ')} />
             {#each vertices as [x, y] (x)}<line class="spoke" x1="0" y1="0" x2={x} y2={y} />{/each}
             <polyline class="trail" points={trail} />
@@ -334,7 +348,8 @@
               <span>{t(`app.font.${style}`)}</span>
               <input class="ui-range" type="range" min="0" max="100" step="0.1" value={shares[style]}
                 style:--fill={`${shares[style]}%`} aria-valuetext={percent(shares[style])}
-                oninput={event => setShare(style, event.currentTarget.valueAsNumber)} onchange={keep} />
+                oninput={event => setShare(style, event.currentTarget.valueAsNumber)} onchange={keep}
+                ondblclick={() => { setShare(style, EQUAL_SHARE); keep() }} />
               <output>{percent(shares[style])}</output>
             </label>
           {/each}
@@ -344,7 +359,8 @@
       <label class="weight">
         <span>{t('fontMixer.weight')}</span>
         <input class="ui-range" type="range" min="65" max="150" bind:value={weight}
-          style:--fill={fill(weight, 65, 150)} aria-valuetext={percent(weight)} oninput={schedule} onchange={keep} />
+          style:--fill={fill(weight, 65, 150)} aria-valuetext={percent(weight)} oninput={schedule} onchange={keep}
+          ondblclick={() => { weight = DEFAULT_WEIGHT; schedule(); keep() }} />
         <output>{percent(weight)}</output>
       </label>
 

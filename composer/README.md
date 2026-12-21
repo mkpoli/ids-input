@@ -23,13 +23,20 @@ shard folders do not hold the count its manifest claims. `--dry-run` prints what
 The export lands at `r2:ids-input-composer/<version>/`, and `versions.json` at the bucket root is
 rewritten to list it first. `COMPOSER_BUCKET` names another bucket.
 
+A han-compose revision changes few files (one of 60,321 between two woodblock exports), so a version
+whose face and layout were published before goes up as a delta: the files that differ from that full
+version, its base, and `.delta.json` naming the base and the files the base holds and the new version
+does not. The Worker serves the rest from the base, so never delete a version a `.delta.json` names.
+`--full` copies every file; so does a first version, and one where more than half the files differ.
+
 ## Serving
 
 `https://<worker>/<version>/<file>` is the export's own layout: `manifest.json`, `layout.json`,
 `identity.json`, `g/…`, `p/…`, and the licence texts. A shard is gzip bytes under a `.json` name and goes out as
 `application/octet-stream`, so nothing on the way unpacks or repacks it; everything else carries the
-type its extension names. A version never changes once stored, so a file is cached for good, and one a
-version lacks stays missing for five minutes. Any site may read them: `access-control-allow-origin: *`.
+type its extension names. A file a delta version does not hold comes from its base. A version never
+changes once stored, so a file is cached for good, and one a version lacks stays missing for five
+minutes. Any site may read them: `access-control-allow-origin: *`.
 
 `https://<worker>/versions` lists the versions, newest first, read from the bucket on every request.
 

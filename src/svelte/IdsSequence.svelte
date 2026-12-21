@@ -8,8 +8,11 @@
   import { loadFallbackText } from './fallback-font.js'
   import { sequenceScopes } from './sequence-scopes.js'
   import { isNode, write } from '../core/ids.js'
-  import { variationSelector } from '../core/variation.js'
+  import { componentDrawing } from '@han-compose/composer/component-forms'
+  import { bundledIvsForm } from '../core/forms.js'
+  import { variationOf, variationSelector } from '../core/variation.js'
   import IdsAlternatives, { hasAlternatives } from './IdsAlternatives.svelte'
+  import { createUnifiable } from './unifiable.svelte.js'
   /** @type {HTMLDivElement | null} */ let textRun = $state(null)
   /** @type {{left:number, right:number, inkLeft:number}[]} */ let bounds = $state([])
   // The width of the slots drawn after the text, so the field can scroll far enough to show them.
@@ -67,8 +70,8 @@
   let metrics = $state('')
   // The sequence field of `editor`: the description as text, read as it is typed, ASCII operator
   // names (LR, ud) becoming operators. Enter calls `onenter`; a problem marks the field invalid.
-  /** @type {{ editor: import('./editor.svelte.js').Editor, label?: boolean, placeholder?: string, onenter?: () => void }} */
-  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', onenter } = $props()
+  /** @type {{ editor: import('./editor.svelte.js').Editor, label?: boolean, placeholder?: string, variations?: boolean, variationsHref?: ((entry: string) => string) | null, onenter?: () => void }} */
+  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', variations = false, variationsHref = null, onenter } = $props()
   const spans = $derived(tokens(editor.draft))
   const hasVariation = $derived(spans.some(token => variationSelector(token.text) !== null))
   const vsHeight = $derived(hasVariation ? 14 : 0)
@@ -162,7 +165,8 @@
   // The description chosen by selecting its text, and the one whose panel the reader closed.
   let selection = $state(''), dismissed = $state('')
   /** @type {HTMLDivElement | null} */ let panel = $state(null)
-  const panelOpen = $derived(Boolean(selection) && selection !== dismissed && editor.chosenInField && isNode(editor.picked) && hasAlternatives(editor))
+  const unifiable = createUnifiable(() => editor, () => variations)
+  const panelOpen = $derived(Boolean(selection) && selection !== dismissed && editor.chosenInField && isNode(editor.picked) && hasAlternatives(editor, unifiable.entries.length))
   let panelTop = $state(0), panelLeft = $state(0)
   $effect(() => { if (editor.chosenInField) editor.alternatives.load() })
   function placePanel() {
@@ -243,7 +247,7 @@
       if (parse(editor.draft, {open:true}).problem || (!arity(inserted) && !parse(candidate, {open:true}).problem)) return false
       editor.selectText(offset, offset)
       if (arity(inserted)) editor.operator(inserted)
-      else editor.take(text)
+      else editor.take(text, undefined, { literal: true })
       field.value = editor.draft
       const range = editor.selectionRange
       if (range) field.setSelectionRange(range.start, range.end)
@@ -252,7 +256,7 @@
     expandSelection()
     if (editor.chosen === null) return false
     const start = field.selectionStart ?? 0
-    if (!editor.take(text)) return false
+    if (!editor.take(text, undefined, { literal: true })) return false
     field.value = editor.draft
     const end = Math.min(field.value.length, start + unalias(text).length)
     editor.selectText(end, end)
@@ -317,7 +321,7 @@
 <label class="ids-field">
   {#if label}<span class="ids-title">{t('ids.label')}</span>{/if}
   <div class="sequence-wrap" class:composing style:--scope-height={`${scopeHeight}px`} style:--vs-height={`${vsHeight}px`}>
-    <div class="sequence-paint" bind:this={paint} style={metrics} aria-hidden="true"><div class="sequence-viewport"><div class="sequence-run" bind:this={textRun} style:transform={`translateX(${-scroll}px)`}>{#if spans.length}{#each spans as token}{@const vs = variationSelector(token.text)}<span data-character={token.text || '◌'} data-path={token.path.join('.')} data-vs={vs?.tag} class:missing={!token.text} class:custom={isCustom(token.text)} class:varied={Boolean(vs)} class:tinted={editor.isTinted(token.path)} class:hovered={editor.isHovered(token.path)} class:selected={editor.isSelected(token.path)} style:--tint={tint(token.path, operatorToken(token))}>{token.text || '◌'}</span>{/each}{:else}{editor.draft}{/if}{#if paintedScopes.length}<svg class="sequence-scopes" width="100%" height={scopeHeight} aria-hidden="true">{#each paintedScopes as scope}<g data-path={scope.path.join('.')}><path class="scope-lead" class:scope-tinted={scope.tinted} class:scope-hovered={scope.hovered} class:scope-selected={scope.selected} style:--tint={tint(scope.path, true)} data-path={scope.path.join('.')} d={scope.lead}/>{#each scope.segments as segment}<path class="scope-segment" class:scope-missing={segment.missing} class:scope-tinted={segment.tinted} class:scope-hovered={segment.hovered} class:scope-selected={segment.selected} style:--tint={tint(segment.path)} data-path={segment.path.join('.')} d={segment.d}/>{/each}</g>{/each}</svg>{/if}</div></div></div>
+    <div class="sequence-paint" bind:this={paint} style={metrics} aria-hidden="true"><div class="sequence-viewport"><div class="sequence-run" bind:this={textRun} style:transform={`translateX(${-scroll}px)`}>{#if spans.length}{#each spans as token}{@const vs = variationSelector(token.text)}{@const spelling = variationOf(token.text)}{@const glyph = bundledIvsForm(spelling) === spelling && componentDrawing(spelling, editor.adapter.fontStyle)}<span class:bundled={Boolean(glyph)} data-marks={glyph && token.text !== spelling ? token.text.slice(spelling.length) : undefined} data-character={token.text || '◌'} data-path={token.path.join('.')} data-vs={vs?.tag} class:missing={!token.text} class:custom={isCustom(token.text)} class:varied={Boolean(vs)} class:tinted={editor.isTinted(token.path)} class:hovered={editor.isHovered(token.path)} class:selected={editor.isSelected(token.path)} style:--tint={tint(token.path, operatorToken(token))}>{#if glyph}<i>{token.text}</i><svg viewBox="0 0 1000 1000" fill="currentColor"><path d={glyph.d} /></svg>{:else}{token.text || '◌'}{/if}</span>{/each}{:else}{editor.draft}{/if}{#if paintedScopes.length}<svg class="sequence-scopes" width="100%" height={scopeHeight} aria-hidden="true">{#each paintedScopes as scope}<g data-path={scope.path.join('.')}><path class="scope-lead" class:scope-tinted={scope.tinted} class:scope-hovered={scope.hovered} class:scope-selected={scope.selected} style:--tint={tint(scope.path, true)} data-path={scope.path.join('.')} d={scope.lead}/>{#each scope.segments as segment}<path class="scope-segment" class:scope-missing={segment.missing} class:scope-tinted={segment.tinted} class:scope-hovered={segment.hovered} class:scope-selected={segment.selected} style:--tint={tint(segment.path)} data-path={segment.path.join('.')} d={segment.d}/>{/each}</g>{/each}</svg>{/if}</div></div></div>
   <input bind:this={field} value={editor.draft} style:padding-right={`calc(10px + ${drawnSlots + 8}px)`} disabled={editor.disabled} lang="ja" spellcheck="false" autocomplete="off"
     aria-label={label ? undefined : t('ids.label')} {placeholder} aria-invalid={Boolean(editor.problem)}
     onselect={select} onkeyup={select} onclick={select} onbeforeinput={beforeInput} onpaste={paste} onpointermove={hover} onpointerleave={() => editor.hover(null)} onscroll={() => scroll = field?.scrollLeft ?? 0} oninput={edit} oncompositionstart={startComposition} oncompositionend={endComposition} onblur={() => editor.settle()} onfocusout={leaveSelection}
@@ -332,7 +336,7 @@
       <span class="ids-selection-title">{t('ids.swaps.label', { part: editor.sequenceAt(editor.chosen ?? []) })}</span>
       <button type="button" class="ids-selection-close" aria-label={t('ids.swaps.close')} title={t('ids.swaps.close')} onclick={dismiss}>×</button>
     </div>
-    <IdsAlternatives {editor} onchoose={() => field?.focus()} onspent={() => panel?.querySelector('button')?.focus()} />
+    <IdsAlternatives {editor} {variations} {variationsHref} onchoose={() => field?.focus()} onspent={() => panel?.querySelector('button')?.focus()} />
   </div>
 {/if}
 
@@ -360,6 +364,12 @@
   @media (pointer: coarse){ .ids-selection-close{width:44px;height:44px;font-size:20px} }
   .sequence-wrap{position:relative;min-width:0}
   .sequence-paint{position:absolute;inset:1px;padding:6px 10px;overflow:hidden;pointer-events:none;border-radius:7px;font:22px var(--_font);white-space:pre}
+  /* Measure the original text so the drawn form follows the input caret. */
+  .bundled{position:relative}
+  .bundled i{font:inherit;opacity:0}
+  .bundled svg{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;height:1em}
+  .bundled[data-marks] svg{width:1em}
+  .bundled[data-marks]::before{content:attr(data-marks);position:absolute;left:1em}
   /* A character carrying a variation selector shows which selector it uses above the glyph,
      keeping its horizontal advance identical to the input beneath. Placed before `.tinted` so
      layer tints and hover/selection highlights override the subtle default wash. */

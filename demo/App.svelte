@@ -17,7 +17,7 @@
   import { variationSequences } from '@han-compose/composer/variants'
   import engineOutlines from 'ids-engine-outlines'
   import { FONT_STYLES } from '@han-compose/composer/font-mix'
-  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, drawnText, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, unalias } from '../src/core/index.js'
+  import { EMPTY_MARKS, OPERATORS, characterStrokes, componentQuery, describedCharacters, drawnText, idsLevels, isJurchen, isSelector, isShuishu, parse, selectorInfo, substituteSequences, crossedSequences, unalias } from '../src/core/index.js'
   import { loadStrokeRecords } from '../src/svelte/strokes.js'
   import { createDocumentSession, DOCUMENT_FACES, layerAtPath, sessionRecord, toSequence } from '../src/document/index.js'
   import { documentFile, readDocumentFile } from './lib/documents.js'
@@ -28,7 +28,7 @@
   import variationOutlinesSans from '../data/ucv-outlines-sans.json.gz?url'
   import { LOCALES, appMessages } from './lib/locales.js'
   import { EXAMPLES, EXAMPLE_GROUPS } from './lib/examples.js'
-  import { matchRcc, rccCode, rccUrl } from './lib/rcc.js'
+  import { encodedRcc, matchRcc, rccCode, rccUrl } from './lib/rcc.js'
   import { createIconDrawings } from './lib/icons.js'
   import { createSampleDrawings } from './lib/sample-drawings.js'
   import { createDrawingOrder } from './lib/drawing-order.js'
@@ -45,6 +45,7 @@
   import AboutDialog from './ui/AboutDialog.svelte'
   import SponsorDialog from './ui/SponsorDialog.svelte'
   import ExportPanel from './ui/ExportPanel.svelte'
+  import AssimilationStrip from './ui/AssimilationStrip.svelte'
   import PartFills from './ui/PartFills.svelte'
   import FaceSample from './ui/FaceSample.svelte'
   import FontSwitch from './ui/FontSwitch.svelte'
@@ -224,10 +225,10 @@
   // host's own outlines: drawn in Gothic for Sans, in Mincho for every other face.
   /** @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
   const bundlesFor = style => ({ ...engineOutlines, 'host/outlines.json.gz': style === 'sans' ? variationOutlinesSans : variationOutlines })
-  /** @param {string} at @param {boolean} split @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {string} [owner] A view whose drawings the others must not cancel. */
-  const previewAt = (at, split, style, owner = '', preferExport = false) => {
-    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${preferExport ? '1' : '0'}`
-    if (!previews.has(key)) previews.set(key, composerPreview({ base: at, separate: split, fontStyle: style, preferExport, loaders: bundlesFor(style) }))
+  /** @param {string} at @param {boolean} split @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {string} [owner] A view whose drawings the others must not cancel. @param {boolean} [preferExport] @param {'matched' | 'native'} [styleRendition] */
+  const previewAt = (at, split, style, owner = '', preferExport = false, styleRendition = 'matched') => {
+    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${preferExport ? '1' : '0'}\0${styleRendition}`
+    if (!previews.has(key)) previews.set(key, composerPreview({ base: at, separate: split, fontStyle: style, rendition: styleRendition, preferExport, loaders: bundlesFor(style) }))
     return /** @type {ReturnType<typeof composerPreview>} */ (previews.get(key))
   }
   // The drawings demo/scripts/build-example-drawings.mjs prepares for this export, one per example.
@@ -317,12 +318,14 @@
    * character draws that character when the face has it. @param {string} at @param {boolean} split
    * @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style
    * @param {string} [owner] A view with its own worker, so the editor's drawings do not cancel its own.
+   * @param {boolean} [preferExport]
+   * @param {'matched' | 'native'} [styleRendition]
    */
-  function previewFor(at, split, style, owner = '', preferExport = false) {
-    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}`
+  function previewFor(at, split, style, owner = '', preferExport = false, styleRendition = 'matched') {
+    const key = `${at}\0${split ? '1' : '0'}\0${style}\0${owner}\0${styleRendition}`
     const known = previewsWithExamples.get(key)
     if (known) return known
-    const composed = previewAt(at, split, style, owner, preferExport)
+    const composed = previewAt(at, split, style, owner, preferExport, styleRendition)
     const serif = previewAt(COMPOSER_BASES.serif, split, 'serif', owner, preferExport)
     const sans = sansPreviewAt(split)
     const defaultFace = !owner && exportUrl(at) === preparedBase && style === 'sans'
@@ -403,10 +406,10 @@
   // Tab icons need their own drawer so their requests cannot cancel the main preview.
   /** @type {Map<string, ReturnType<typeof createIconDrawings>>} */
   const iconDrawings = new Map()
-  /** A face's drawer for tabs and the tree, falling back to the default export. @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
-  const drawerAt = (at, style) => {
-    const composed = composerPreview({ base: at, fontStyle: style, loaders: bundlesFor(style) })
-    if (exportUrl(at) === preparedBase && style === 'sans') return composed
+  /** A face's drawer for tabs and the tree, falling back to the default export. @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
+  const drawerAt = (at, style, styleRendition = 'matched') => {
+    const composed = composerPreview({ base: at, fontStyle: style, rendition: styleRendition, loaders: bundlesFor(style) })
+    if (exportUrl(at) === preparedBase && style === 'sans' && styleRendition === 'matched') return composed
     const sans = composerPreview({ base: COMPOSER_BASE, fontStyle: 'sans', loaders: bundlesFor('sans') })
     return async (/** @type {string} */ sequence) => {
       const adapted = await babel.overwrite?.(sequence).catch(() => []) ?? []
@@ -420,14 +423,14 @@
       }
     }
   }
-  /** @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
-  const iconsAt = (at, style) => {
-    const key = `${at}\0${style}`
+  /** @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
+  const iconsAt = (at, style, styleRendition = 'matched') => {
+    const key = `${at}\0${style}\0${styleRendition}`
     if (!iconDrawings.has(key)) {
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
-      const composed = createIconDrawings(order.after(drawerAt(at, style)))
+      const composed = createIconDrawings(order.after(drawerAt(at, style, styleRendition)))
       iconDrawings.set(key, async sequence =>
-        (style === 'sans' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence))
+        (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence))
     }
     return /** @type {ReturnType<typeof createIconDrawings>} */ (iconDrawings.get(key))
   }
@@ -468,7 +471,12 @@
   }
   const componentStyle = $derived(FONT_FACES.find(option => option.key === face)?.style ?? 'sans')
   // The blend the font mixer page keeps: with it on, the previews are drawn in that blend of the
-  // five faces. The chosen face still names the text face and the layers' own adjustments.
+  // six faces. The chosen face still names the text face and the layers' own adjustments.
+  const WEIGHT_MIN = 65, WEIGHT_MAX = 150, WEIGHT_DEFAULT = 100
+  /** @param {unknown} value */
+  const clampWeight = value => Number.isFinite(Number(value))
+    ? Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, Math.round(Number(value))))
+    : WEIGHT_DEFAULT
   let mixed = $state(load('font-mixed', false) === true)
   $effect(() => save('font-mixed', mixed || undefined))
   /** The shares and weight the mixer page saved, or an even blend. */
@@ -477,15 +485,32 @@
     const even = Object.fromEntries(FONT_STYLES.map(style => [style, 1]))
     const shares = FONT_STYLES.every(style => Number.isFinite(kept?.shares?.[style]) && kept.shares[style] >= 0) && FONT_STYLES.some(style => kept.shares[style] > 0)
       ? Object.fromEntries(FONT_STYLES.map(style => [style, kept.shares[style]])) : even
-    const weight = Number.isFinite(kept?.weight) ? Math.min(1.5, Math.max(0.65, kept.weight)) : 1
-    return { shares, weight }
+    const mixWeight = Number.isFinite(kept?.weight) ? Math.min(1.5, Math.max(0.65, kept.weight)) : 1
+    return { shares, weight: mixWeight }
   }
   let mix = $state.raw(storedMix())
+  let weight = $state(mixed ? clampWeight(mix.weight * 100) : clampWeight(load('font-weight', WEIGHT_DEFAULT)))
+  $effect(() => { if (!mixed) save('font-weight', weight === WEIGHT_DEFAULT ? undefined : weight) })
+  const weightFill = $derived(`${((weight - WEIGHT_MIN) / (WEIGHT_MAX - WEIGHT_MIN)) * 100}%`)
+  const keepWeight = () => {
+    if (!mixed) return
+    const next = { shares: mix.shares, weight: weight / 100 }
+    mix = next
+    save('font-mix', next)
+  }
+  const resetWeight = () => {
+    weight = WEIGHT_DEFAULT
+    keepWeight()
+  }
   onMount(() => {
     // The mixer page in another tab changes the blend.
     const reread = () => {
       const next = storedMix()
-      if (JSON.stringify(next) !== JSON.stringify(mix)) mix = next
+      if (JSON.stringify(next) !== JSON.stringify(mix)) {
+        const weightChanged = next.weight !== mix.weight
+        mix = next
+        if (mixed && weightChanged) weight = clampWeight(next.weight * 100)
+      }
     }
     const changed = (/** @type {StorageEvent} */ event) => { if (event.key === 'ids-input:font-mix') reread() }
     // Coming back from the mixer page in this tab restores the editor without a storage event.
@@ -494,34 +519,45 @@
     window.addEventListener('pageshow', shown)
     return () => { window.removeEventListener('storage', changed); window.removeEventListener('pageshow', shown) }
   })
-  /** One composer of the blend per layout, whatever the shares. @type {Map<boolean, ReturnType<typeof composerPreview>>} */
+  /** One composer of the blend per layout, export set, and style, whatever the shares or weight. @type {Map<string, ReturnType<typeof composerPreview>>} */
   const blenders = new Map()
-  /** @param {boolean} split */
-  const blender = split => {
-    if (!blenders.has(split)) blenders.set(split, composerPreview({
-      base: readFrom(COMPOSER_BASE),
-      faceBases: Object.fromEntries(FONT_STYLES.map(style => [style, readFrom(COMPOSER_BASES[style])])),
+  /** @param {boolean} split @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style */
+  const blender = (split, at, style) => {
+    const faceBases = Object.fromEntries(FONT_STYLES.map(s => [s, readFrom(faceExport(s))]))
+    const key = `${split ? '1' : '0'}\0${at}\0${style}\0${JSON.stringify(faceBases)}`
+    if (!blenders.has(key)) blenders.set(key, composerPreview({
+      base: readFrom(at),
+      faceBases,
       separate: split,
-      loaders: bundlesFor('sans'),
+      fontStyle: style,
+      loaders: bundlesFor(style),
     }))
-    return /** @type {ReturnType<typeof composerPreview>} */ (blenders.get(split))
+    return /** @type {ReturnType<typeof composerPreview>} */ (blenders.get(key))
   }
-  /** The last blended preview, kept so the same face gives the same function whatever the blend:
-   *  the editor's tools hold on to the adapter, and a new blend only needs a new drawing.
-   *  @type {{ inner: unknown, split: boolean, preview: ReturnType<typeof composerPreview> } | null} */
+  /** The last weighted or blended preview, cached by its mix parameters so dragging the weight
+   *  slider reuses the same worker while letting IdsPreview refresh smoothly without remounting.
+   *  @type {{ inner: unknown, split: boolean, at: string, style: string, key: string, preview: ReturnType<typeof composerPreview> } | null} */
   let blend = null
-  /** A preview drawn in the current blend. The face's own preview draws what the blend cannot: a
-   *  description the face resolves to a character it names, one with missing glyphs, and one whose
-   *  faces split it into different parts, which the layers could not adjust.
-   *  @param {ReturnType<typeof composerPreview>} inner @param {boolean} split */
-  const blended = (inner, split) => {
-    if (blend && blend.inner === inner && blend.split === split) return blend.preview
-    const draw = blender(split)
+  /** A preview drawn in the current blend or stroke weight. The face's own preview draws what the
+   *  blend cannot: a description the face resolves to a character it names, one with missing
+   *  glyphs, and one whose faces split it into different parts, which the layers could not adjust.
+   *  @param {ReturnType<typeof composerPreview>} inner @param {boolean} split @param {string} at
+   *  @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style
+   *  @param {{ shares: Record<string, number>, weight: number }} currentMix */
+  const blended = (inner, split, at, style, currentMix) => {
+    const key = JSON.stringify(currentMix)
+    if (blend && blend.inner === inner && blend.split === split && blend.at === at && blend.style === style && blend.key === key) return blend.preview
+    const draw = blender(split, at, style)
     /** @type {ReturnType<typeof composerPreview>} */
     const preview = Object.assign(async (sequence, options) => {
-      if (!sequence.includes('[') && !APPROXIMATE.some(operator => sequence.includes(operator))) {
+      const indirect = sequence.includes('[') || APPROXIMATE.some(operator => sequence.includes(operator))
+      const target = indirect
+        ? (EXAMPLE_CHARACTERS.has(sequence) ? EXAMPLE_CHARACTERS.get(sequence) || undefined
+            : (await tables.encoded(sequence).catch(() => []))[0])
+        : sequence
+      if (target && (!indirect || [...target].length === 1)) {
         try {
-          const drawn = await draw(sequence, { ...options, mix: untrack(() => mix) })
+          const drawn = await draw(target, { ...options, mix: currentMix })
           if (!drawn?.missing?.length && (drawn?.parts?.length || !drawn?.d)) return drawn
         } catch (error) {
           if (options?.signal?.aborted || stopping(error)) throw error
@@ -529,10 +565,11 @@
       }
       return inner(sequence, options)
     }, { warm: inner.warm })
-    blend = { inner, split, preview }
+    blend = { inner, split, at, style, key, preview }
     return preview
   }
-  const icons = $derived(iconsAt(base, componentStyle))
+  let rendition = $state(/** @type {'matched' | 'native'} */ ('matched'))
+  const icons = $derived(iconsAt(base, componentStyle, rendition))
   // One function for each export, so a tree asks again only when the face changes.
   /** @type {Map<string, () => Promise<Map<string, string[]>>>} */
   const sequenceLists = new Map()
@@ -541,8 +578,14 @@
     if (!sequenceLists.has(at)) sequenceLists.set(at, () => variationSequences(readFrom(at)))
     return /** @type {() => Promise<Map<string, string[]>>} */ (sequenceLists.get(at))
   }
-  const facePreview = $derived(previewFor(base, separate, componentStyle))
-  const adapter = $derived({ ...babel, preview: mixed ? blended(facePreview, separate) : facePreview, icon: icons, fontStyle: componentStyle, variationSequences: sequencesAt(base) })
+  const facePreview = $derived(previewFor(base, separate, componentStyle, '', false, rendition))
+  const activeMix = $derived(mixed || weight !== WEIGHT_DEFAULT
+    ? { shares: mixed ? mix.shares : { [componentStyle]: 1 }, weight: weight / 100 }
+    : null)
+  const adapter = $derived({ ...babel, preview: facePreview, icon: icons, fontStyle: componentStyle, variationSequences: sequencesAt(base) })
+  const previewAdapter = $derived(activeMix
+    ? { ...adapter, preview: blended(facePreview, separate, base, componentStyle, activeMix) }
+    : adapter)
   const wanted = String(params.get('lang') ?? load('locale', null) ?? navigator.language ?? '')
   // A browser asking for Traditional Chinese names its region or script, never the catalogue's code.
   const traditional = /^zh-(?:Hant|TW|HK|MO)\b/i
@@ -785,6 +828,18 @@
     )
     return () => { live = false }
   })
+  // The character the tree describes, with its components read as the characters they spell, so a
+  // level 2 UCV entry such as 東/柬 still holds in 煉 opened to ⿰火⿻木日.
+  let described = $state('')
+  $effect(() => {
+    const tree = editor.tree, ask = adapter.encoded
+    if (encoded.length) { described = encoded[0]; return }
+    described = ''
+    if (!ask || tree === null || encodedState !== 'ok') return
+    let live = true
+    describedCharacters(tree, text => ask(text)).then(chars => { if (live) described = chars[0] ?? '' })
+    return () => { live = false }
+  })
   // A description written with a visual substitute names the character its canonical description
   // does: ⿰彳ヱ is ⿰彳𠀄, and that is 𭛝. The typed sequence stays as written; the character and
   // code point are shown beside it.
@@ -796,7 +851,8 @@
     const ask = adapter.encoded
     substituted = null
     if (!editor.usable || !text || !ask || encoded.length) { substitutedState = 'ok'; return }
-    const candidates = substituteSequences(text).slice(0, 8)
+    // A crossed shape (X, ㄨ, メ) is matched to the characters spelled with 㐅 or 乂.
+    const candidates = [...new Set([...substituteSequences(text), ...crossedSequences(text)])].slice(0, 8)
     if (!candidates.length) { substitutedState = 'ok'; return }
     substitutedState = 'idle'
     let live = true
@@ -817,20 +873,29 @@
   // records describing the same sequence. Wait for the local Unicode lookups to succeed first so
   // encoded characters, visual substitutes, and failed local lookups never trigger a remote check.
   let rccMatches = $state(/** @type {import('./lib/rcc.js').RccMatch[]} */ ([]))
+  // A description with a crossed shape also lists the records spelled with 㐅 or 乂, after the
+  // character, leaving out the records that are that character.
   $effect(() => {
     const text = editor.tree === null ? '' : editor.whole
-    if (!editor.usable || !text || [...text].length < 2 || encodedState !== 'ok' || substitutedState !== 'ok' || encoded.length || substituted) {
+    const crossed = text ? crossedSequences(text) : []
+    if (!editor.usable || !text || [...text].length < 2 || encodedState !== 'ok' || substitutedState !== 'ok' || ((encoded.length || substituted) && !crossed.length)) {
       rccMatches = []
       return
     }
     const example = EXAMPLES.find(example => example.sequence === text)
     const known = example && !example.char && example.rcc ? [{ id: example.rcc }] : []
     rccMatches = known
-    const controller = new AbortController()
+    const chars = [...new Set([...(substituted ? [substituted.char] : []), ...encoded])]
+    const controller = new AbortController(), signal = controller.signal
     let live = true
-    matchRcc(text, { signal: controller.signal }).then(found => {
-      if (!live || !found.length) return
-      const byId = new Map([...known, ...found].map(entry => [entry.id, entry]))
+    Promise.all([
+      Promise.all([text, ...crossed].map(sequence => matchRcc(sequence, { signal }))),
+      Promise.all(chars.map(char => encodedRcc(char, { signal }))),
+    ]).then(([matched, own]) => {
+      if (!live) return
+      const found = matched.flat()
+      const repeated = new Set(own.flat().map(entry => entry.id))
+      const byId = new Map([...known, ...found].filter(entry => !repeated.has(entry.id)).map(entry => [entry.id, entry]))
       rccMatches = [...byId.values()].sort((a, b) => a.id - b.id)
     })
     return () => { live = false; controller.abort() }
@@ -927,6 +992,16 @@
     footerCopied = ok ? t('app.copied', { text: '' }).trim() : t('app.copyFailed')
     clearTimeout(footerTimer)
     footerTimer = setTimeout(() => { footerCopied = '' }, 2000)
+  }
+  let copiedLevel = $state('')
+  let copiedLevelTimer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined)
+  /** @param {'plain' | 'structure'} kind @param {string} text */
+  async function copyLevel(kind, text) {
+    const ok = await copy(text)
+    if (!ok) return
+    copiedLevel = kind
+    clearTimeout(copiedLevelTimer)
+    copiedLevelTimer = setTimeout(() => { copiedLevel = '' }, 1800)
   }
 
   // The tabs: choose one, open a new one, open a sequence in one, and close one. One tab always stays
@@ -1633,6 +1708,20 @@
   const setTheme = next => { theme = next; applyTheme(next) }
 </script>
 
+{#snippet weightControl(id)}
+  <div class="weight-bar" ondblclick={event => event.stopPropagation()}>
+    <label class="weight-label" for={id}>{t('fontMixer.weight')}</label>
+    <input {id} class="ui-range weight-range" type="range" min={WEIGHT_MIN} max={WEIGHT_MAX} step="1"
+      bind:value={weight} style:--fill={weightFill} aria-valuetext={`${weight}%`}
+      onchange={keepWeight} ondblclick={resetWeight} />
+    <output class="weight-value" for={id} ondblclick={resetWeight}>{weight}%</output>
+    <button type="button" class="weight-reset" disabled={weight === WEIGHT_DEFAULT} aria-hidden={weight === WEIGHT_DEFAULT}
+      tabindex={weight === WEIGHT_DEFAULT ? -1 : undefined} title={t('ids.adjust.reset')} aria-label={t('ids.adjust.reset')} onclick={resetWeight}>
+      <Icon name="close" size={12} />
+    </button>
+  </div>
+{/snippet}
+
 {#snippet fontSwitch(wait)}
   <FontSwitch faces={FONT_FACES} {face} onchange={key => face = key} label={t('app.font.label')} {t}>
     {#snippet sample(option)}
@@ -1641,7 +1730,17 @@
       </FaceSample>
     {/snippet}
     {#snippet children()}
-      <button type="button" class="font-choice" aria-pressed={mixed} aria-label={t('app.font.mix')} title={t('app.font.mix')} onclick={() => { mix = storedMix(); mixed = !mixed }}>
+      <button type="button" class="font-choice" aria-pressed={mixed} aria-label={t('app.font.mix')} title={t('app.font.mix')} onclick={() => {
+        const nextMixed = !mixed
+        if (nextMixed) {
+          const nextMix = storedMix()
+          mix = nextMix
+          weight = clampWeight(nextMix.weight * 100)
+        } else {
+          weight = clampWeight(load('font-weight', WEIGHT_DEFAULT))
+        }
+        mixed = nextMixed
+      }}>
         <Icon name="blend" size={16} />
         <span class="wide">{t('app.font.mix')}</span>
       </button>
@@ -1730,7 +1829,7 @@
             {/if}
           </div>
           <div class="seq-line">
-            <IdsSequence {editor} label={false} />
+            <IdsSequence {editor} label={false} variations variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`} />
             <button type="button" class="ui-button seq-copy" disabled={!editor.whole} title={t('app.copySequence')} aria-label={t('app.copySequence')} onclick={() => copy(editor.whole)}><Icon name="copy" /></button>
           </div>
           {#if activeSealReconstructed}
@@ -1752,6 +1851,33 @@
             </div>
           {/if}
           <IdsDidYouMean {editor} />
+          {#if editor.usable}
+            {@const levels = idsLevels(editor.whole)}
+            {#if levels.plain !== levels.detailed || levels.structure !== levels.detailed}
+              <div class="ids-levels">
+                {#if levels.plain !== levels.detailed}
+                  <div class="ids-level-pill">
+                    <span class="ids-level-name">{t('app.levels.plain')}</span>
+                    <span class="ids-level-seq">{levels.plain}</span>
+                    <button type="button" class="ids-level-copy" class:copied={copiedLevel === 'plain'} title={`${t('app.copy')}: ${levels.plain}`} aria-label={`${t('app.copy')} ${t('app.levels.plain')}: ${levels.plain}`} onclick={() => copyLevel('plain', levels.plain)}>
+                      <Icon name={copiedLevel === 'plain' ? 'check' : 'copy'} size={13} />
+                      <span>{copiedLevel === 'plain' ? t('app.copied', { text: '' }).trim() : t('app.copy')}</span>
+                    </button>
+                  </div>
+                {/if}
+                {#if levels.structure !== levels.detailed && levels.structure !== levels.plain}
+                  <div class="ids-level-pill">
+                    <span class="ids-level-name">{t('app.levels.structure')}</span>
+                    <span class="ids-level-seq">{levels.structure}</span>
+                    <button type="button" class="ids-level-copy" class:copied={copiedLevel === 'structure'} title={`${t('app.copy')}: ${levels.structure}`} aria-label={`${t('app.copy')} ${t('app.levels.structure')}: ${levels.structure}`} onclick={() => copyLevel('structure', levels.structure)}>
+                      <Icon name={copiedLevel === 'structure' ? 'check' : 'copy'} size={13} />
+                      <span>{copiedLevel === 'structure' ? t('app.copied', { text: '' }).trim() : t('app.copy')}</span>
+                    </button>
+                  </div>
+                {/if}
+              </div>
+            {/if}
+          {/if}
           <button type="button" class="replacement-link" onclick={() => replacementOpen = true}>{t('app.replacement.title')}</button>
           {#if editor.problem}<p class="status fault" role="status">{editor.problem}</p>
           {:else if editor.pending}<p class="status" role="status">{wholeComponentLookup ? t('ids.search.emptyHint') : editor.pending}</p>{/if}
@@ -1791,7 +1917,7 @@
           </div>
           {#if view === 'shape'}
             <div class="tree-stage" data-character-info-avoid role="tabpanel" id="shape-panel" aria-labelledby="shape-tab">
-              <div class="tree-box"><IdsTree {editor} {keyHints} variations /></div>
+              <div class="tree-box"><IdsTree {editor} {keyHints} variations char={described} /></div>
             </div>
           {:else}
             {#key activeId}
@@ -1840,8 +1966,8 @@
       <section class="pane output" class:phone-active={phonePane === 'output'} class:adjusting={adjusting} id="output-panel" aria-label={t('app.output')}>
         <div class="preview" data-character-info-avoid ondblclick={startAdjust}>
           {#if !large}
-            {#key `${activeId}:${face}:${mixed ? JSON.stringify(mix) : ''}`}
-              <IdsPreview {adapter} {face} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false}
+            {#key `${activeId}:${face}:${rendition}:${mixed ? JSON.stringify(mix.shares) : ''}`}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.previewTree} chosen={editor.chosen} highlightPath={editor.previewPath} {messages} {locale} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} bind:scopes bind:slots
                 editable={adjusting} onchoose={path => editor.choose(path, { toggle: false })} onedit={layerChanged} bind:drawing bind:emoji bind:cut bind:cutLeaf bind:step={previewStep}>
                 {#snippet detailContent()}
@@ -1898,8 +2024,10 @@
               <span class="adjust-hint">{t('ids.adjust.hint')}</span>
             {/if}
           </div>
+          {@render weightControl('output-font-weight')}
         </div>
         {#if !embed}
+        <AssimilationStrip sequence={editor.whole} fontStyle={componentStyle} {rendition} onrendition={next => { rendition = next }} draw={icons} {t} onpick={seq => editor.open(seq)} />
         <PartFills session={currentSession()} version={documentTick} chosen={editor.chosen} disabled={!scopes} draw={icons} {t}
           onchoose={path => editor.choose(path, { toggle: false })} onchange={layerChanged} />
         {/if}
@@ -1931,8 +2059,9 @@
             </div>
           </div>
           {#if large}
-            {#key `${face}:${mixed ? JSON.stringify(mix) : ''}`}
-              <IdsPreview {adapter} {face} tree={editor.tree} {messages} {locale} small={false} notes={false}
+            {@render weightControl('large-font-weight')}
+            {#key `${face}:${mixed ? JSON.stringify(mix.shares) : ''}`}
+              <IdsPreview adapter={previewAdapter} {face} tree={editor.previewTree} highlightPath={editor.previewPath} {messages} {locale} small={false} notes={false}
                 document={currentSession()?.document} session={currentSession()} version={documentTick} editable={false} bind:step={previewStep} />
             {/key}
           {/if}
@@ -1945,7 +2074,7 @@
       </section>
     </div>
   </main>
-  <IdsCharacterInfo root={work} {adapter} {messages} {locale} disabled={editor.disabled} onpick={(part, path) => editor.take(part, path)} customHref={id => `/unencoded?q=${id}`}>
+  <IdsCharacterInfo root={work} {adapter} tree={editor.tree} {messages} {locale} disabled={editor.disabled} onpick={(part, path) => editor.take(part, path)} customHref={id => `/unencoded?q=${id}`}>
     <!-- A part chosen by selecting its text lists what can stand in its place under its card. -->
     {#snippet extra({ path, close, hasFamilies })}
       {#if path && editor.chosenInField && path.join('.') === editor.chosen?.join('.')}<IdsAlternatives {editor} showFamilies={!hasFamilies} variations variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`} onchoose={close} />{/if}
@@ -2134,7 +2263,9 @@
   .large-rcc:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .component-counts{display:inline-flex;align-items:center;gap:4px;color:var(--ui-color-ink-muted);font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
   .component-counts .strokes-sep{opacity:.55}
-  .preview :global(.ids-preview-meta){position:absolute;top:10px;left:10px;z-index:1}
+  .preview :global(.ids-preview-meta){order:-1;align-self:stretch;justify-content:flex-start}
+  /* The row keeps its place while the layout is adjusted, so the drawing under it stays where it was. */
+  .preview :global(.ids-preview[data-adjusting] .ids-preview-meta){display:flex;visibility:hidden}
   .preview :global(.ids-preview-large){border-radius:var(--ui-radius-xl);background:var(--ui-color-surface-sunken)}
   .adjust{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:8px}
   .adjust button{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--ui-color-border);border-radius:8px;background:var(--ui-color-surface);color:var(--ui-color-ink);font:inherit;font-size:12px;cursor:pointer}
@@ -2143,8 +2274,28 @@
   .adjust button:disabled{opacity:.45;cursor:default}
   .adjust button:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .adjust-hint{font-size:11px;color:var(--ui-color-ink-muted)}
+  .weight-bar{display:flex;align-items:center;gap:8px;padding-top:8px}
+  .weight-label{flex:none;font-size:12px;color:var(--ui-color-ink-muted);white-space:nowrap}
+  .weight-range{flex:1;min-inline-size:96px;--fill:41.18%;--slider-dir:to right;touch-action:pan-y}
+  .weight-range:dir(rtl){--slider-dir:to left}
+  .weight-range::-webkit-slider-runnable-track{background:linear-gradient(var(--slider-dir),var(--ui-color-accent) var(--fill),var(--ui-color-border-strong) var(--fill))}
+  .weight-range::-moz-range-progress{block-size:4px;border-radius:var(--ui-radius-pill);background:var(--ui-color-accent)}
+  .weight-range:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:3px}
+  .weight-value{flex:none;width:3.2em;text-align:end;color:var(--ui-color-ink-muted);font:11px ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .weight-reset{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:1px solid var(--ui-color-border);border-radius:6px;background:var(--ui-color-surface);color:var(--ui-color-ink-muted);cursor:pointer}
+  .weight-reset:disabled{visibility:hidden;pointer-events:none}
+  .weight-reset:hover{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .weight-reset:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .details{display:flex;flex-direction:column;gap:16px;min-width:0}
   .replacement-link{align-self:flex-start;padding:2px 0;border:0;background:transparent;color:var(--ui-color-accent);font:inherit;font-size:12px;cursor:pointer}
+  .ids-levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .ids-level-pill{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 3px 2px 8px;border:1px solid var(--ui-color-border);border-radius:8px;background:var(--ui-color-surface-sunken,var(--ui-color-surface));color:var(--ui-color-ink)}
+  .ids-level-name{font-size:11px;color:var(--ui-color-ink-muted);white-space:nowrap}
+  .ids-level-seq{font-family:var(--ids-font);font-size:15px;line-height:1.35;overflow-wrap:anywhere;user-select:text}
+  .ids-level-copy{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid var(--ui-color-border);border-radius:6px;background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:11px;line-height:1.3;white-space:nowrap;cursor:pointer}
+  .ids-level-copy:hover{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .ids-level-copy.copied{border-color:var(--ui-color-accent);color:var(--ui-color-accent)}
+  .ids-level-copy:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:1px}
   .replacement-link:hover{text-decoration:underline}
   .replacement-link:focus-visible{outline:2px solid var(--ui-color-focus);outline-offset:2px}
   .points-btn{height:24px;padding:0 8px;border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);background:var(--ui-color-surface);color:var(--ui-color-ink-muted);font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}

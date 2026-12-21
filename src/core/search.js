@@ -16,6 +16,7 @@
 // spans of it the terms matched, for highlighting.
 import { EMPTY_MARKS, UNKNOWN, arity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, parse, partAt, replaceAt, splitDescription, write } from './ids.js'
 
+import { assimilationEquivalents } from '@han-compose/composer/assimilation-forms'
 import { unalias } from './aliases.js'
 import { lookupChar, tokens, unencoded } from './decompose.js'
 import { createStructuralSearch } from './structural-search.js'
@@ -151,7 +152,9 @@ export function parseQuery(text, { literal = false } = {}) {
     const matching = shape.replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     // Loose marks annotate a description; they are not parts of the shape to find.
     const source = isSequence(matching) ? splitDescription(matching).base : matching
-    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1]))
+    // A voicing mark after the last kana is among the loose marks, and still keeps that kana literal.
+    const after = matching.startsWith(source) ? matching.slice(source.length) : ''
+    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1] ?? after))
     if (isSequence(shape)) {
       const cursor = { at: 0 }
       /** @returns {Pattern} */
@@ -265,7 +268,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
   /** @param {string} c */
   const fold = c => forms.get(c) ?? forms.get([...c][0]) ?? c
   /** @param {QueryLeaf} leaf */
-  const choices = leaf => [...new Set((typeof leaf === 'string' ? [leaf] : [leaf.shape, ...leaf.anyOf]).map(fold))]
+  const choices = leaf => typeof leaf !== 'string' && leaf.literal ? [fold(leaf.shape)] : [...new Set((typeof leaf === 'string' ? [leaf, ...assimilationEquivalents(leaf)] : [leaf.shape, ...leaf.anyOf, ...assimilationEquivalents(leaf.shape)]).map(fold))]
   /** @type {Map<string, Tree[]>} */
   const trees = new Map()
   /** @param {string} char @returns {Tree[]} */

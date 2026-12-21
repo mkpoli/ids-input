@@ -277,7 +277,7 @@ export function parse(text, { open = false } = {}) {
 
 /** The other readings `text` may take when the first fails, in the order they are tried.
  * @param {string | null | undefined} text @returns {Reading[]} */
-const readings = text => [.../** @type {Reading[]} */ (/[{&#]/.test(text ?? '') ? ['literal'] : []),
+const readings = text => [.../** @type {Reading[]} */ (/[{&#(]/.test(text ?? '') ? ['literal'] : []),
   // Only a description takes the variant reading: 木A alone is two components, not 木 in form A.
   .../** @type {Reading[]} */ (VARIANT_AFTER.test(text ?? '') && isSequence(text) ? ['variant'] : [])]
 
@@ -582,7 +582,8 @@ export function reorderSiblings(tree, from, to) {
   if (!isNode(parent) || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < 0 || start >= parent.parts.length || end >= parent.parts.length) return tree
   const parts = [...parent.parts]
   parts.splice(end, 0, parts.splice(start, 1)[0])
-  return replaceAt(tree, parentPath, { ...parent, parts })
+  const next = replaceAt(tree, parentPath, { ...parent, parts })
+  return write(next) === write(tree) ? tree : next
 }
 
 /** Whether `path` names the part at `of` or one below it. @param {Path} path @param {Path} of */
@@ -626,12 +627,33 @@ export function unwrap(tree, path) {
   return normalizeMarks(replaceAt(tree, path, withMarks(kept, node.marks ?? '')))
 }
 
+const LINEAR_BINARY = new Set(['⿰', '⿱'])
+
+/**
+ * When swapping a nested 2-way linear chain (⿱⿱ABC, ⿱A⿱BC, ⿰⿰ABC, ⿰A⿰BC) to a 3-way
+ * operator (⿲, ⿳), flatten the nested same-operator child so its three parts fill the three slots
+ * directly instead of leaving a trailing empty slot.
+ * @param {Node} node
+ * @param {number} n
+ * @returns {Part[] | null}
+ */
+function flattenLinearTriple(node, n) {
+  if (n !== 3 || !LINEAR_BINARY.has(node.op) || node.parts.length !== 2) return null
+  const [first, second] = node.parts
+  const same = /** @param {Part} part */ part => isNode(part) && part.op === node.op && !part.marks && !part.note && part.parts.length === 2
+  const left = same(first), right = same(second)
+  if (left === right) return null
+  return left ? [/** @type {Node} */ (first).parts[0], /** @type {Node} */ (first).parts[1], second]
+    : [first, /** @type {Node} */ (second).parts[0], /** @type {Node} */ (second).parts[1]]
+}
+
 /**
  * `tree` with the node at `path` under the operator `op` instead, its parts kept in order. Answers
  * `{ tree }`, or `{ problem: 'drop' }` when `op` takes fewer parts and one it would drop is filled.
  * With `drop`, the filled parts move to the front and the ones past `op`'s count are dropped
- * (⿲亻⬚木 as ⿰ is ⿰亻木, ⿲亻木口 as ⿰ is ⿰亻木). Parts it takes beyond the old ones are empty
- * slots (⿰亻木 as ⿲ is ⿲亻木⬚).
+ * (⿲亻⬚木 as ⿰ is ⿰亻木, ⿲亻木口 as ⿰ is ⿰亻木). A nested same-axis binary chain swapped to a
+ * ternary operator flattens into its three parts (⿱⿱木人口 as ⿳ is ⿳木人口). Other parts it
+ * takes beyond the old ones are empty slots (⿰亻木 as ⿲ is ⿲亻木⬚).
  * @param {Part} tree
  * @param {Path} path
  * @param {string} op
@@ -641,6 +663,10 @@ export function unwrap(tree, path) {
 export function swapOp(tree, path, op, { drop = false } = {}) {
   const node = partAt(tree, path), n = arity(op)
   if (!isNode(node) || !n) return { tree }
+  const flattened = flattenLinearTriple(node, n)
+  if (flattened) {
+    return { tree: normalizeMarks(replaceAt(tree, path, { op, parts: flattened, ...(node.marks ? { marks: node.marks } : {}) })) }
+  }
   const surplus = node.parts.slice(n).some(part => part !== null)
   if (surplus && !drop) return { problem: 'drop' }
   const kept = surplus ? node.parts.filter(part => part !== null) : node.parts

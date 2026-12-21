@@ -477,7 +477,7 @@
     </div>
 
     <div class="reader-controls">
-      <RangeField label={t('app.fromImage.margin')} bind:value={margin} min={0} max={20} step={1} oninput={marginChanged}>
+      <RangeField label={t('app.fromImage.margin')} bind:value={margin} defaultValue={2} min={0} max={20} step={1} oninput={marginChanged}>
         {#snippet valueLabel()}<span class="margin-value">{margin}%</span>{/snippet}
       </RangeField>
       <div class="reader-actions">
@@ -527,7 +527,7 @@
         </div>
 
         {#if binarize === 'manual'}
-          <RangeField label={t('app.fromImage.threshold')} bind:value={threshold} min={0} max={255} step={1}>
+          <RangeField label={t('app.fromImage.threshold')} bind:value={threshold} defaultValue={127} min={0} max={255} step={1}>
             {#snippet valueLabel()}<span class="margin-value">{threshold}</span>{/snippet}
           </RangeField>
         {/if}

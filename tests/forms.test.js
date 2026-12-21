@@ -1,7 +1,7 @@
 // The forms a component may be written as: sequences, sibling encodings and named variants.
 import { expect, it } from 'bun:test'
 import { readFile } from 'node:fs/promises'
-import { componentForms, ucvFormOf, ucvIdentifier, writtenForm } from '../src/core/forms.js'
+import { componentForms, bundledIvsForm, ucvFormOf, ucvIdentifier, writtenForm } from '../src/core/forms.js'
 import { createUcvIndex } from '../src/core/ucv.js'
 import { parse, variantIdentifier, write } from '../src/core/ids.js'
 
@@ -172,4 +172,20 @@ it('reads a text as a composer draws it when no form is known', async () => {
   // An entry is drawn as its description, whether or not it holds a letter to ask about.
   expect(await drawnText('{士}⿱士口', async () => { throw new Error('never asked') })).toBe('⿱士口')
   expect(plainText('{士}⿱士口')).toBe('⿱士口')
+})
+
+it('offers plain 天 and VS17 once each, even without exported variation data', () => {
+  const long = '天\u{E0100}'
+  const expected = [{ write: '天', kind: 'plain' }, { write: long, kind: 'sequence' }]
+  const sequences = new Map([['天', [long]]])
+  expect(bundledIvsForm('天\u{E0101}')).toBeUndefined()
+  expect(bundledIvsForm('天q0081')).toBeUndefined()
+  expect(bundledIvsForm('&GW-u5929-g;')).toBe('天')
+  expect(componentForms('&GW-u5929-g;')).toEqual(expected)
+  expect(writtenForm(expected, '&GW-u5929-g;')).toEqual(expected[0])
+  for (const part of ['天', long, '天\u0301', long + '\u0301']) {
+    expect(componentForms(part)).toEqual(expected)
+    expect(componentForms(part, { sequences })).toEqual(expected)
+    expect(componentForms(part, { ucv }).map(form => form.write)).toEqual(['天', long, '夭'])
+  }
 })

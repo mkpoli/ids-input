@@ -1,8 +1,8 @@
 // @ts-check
 // The dictionary of components no code point names (`data/custom-components.json.gz`), looked up:
 // what a component is, and a description with each of them written as something a composer draws.
-import { isCustom } from './custom.js'
-import { customsOf, isNode, leaves, parse, write } from './ids.js'
+import { codedCharacter, customKind, isCustom } from './custom.js'
+import { customsOf, isComponent, isNode, leaves, parse, write } from './ids.js'
 
 /**
  * @typedef {{ in: string, text: string, count: number, characters: string[], status: 'verified' | 'candidate', basis: 'difference' | 'inverse' }} CustomEquivalent
@@ -27,7 +27,10 @@ export function createCustomComponents(data) {
   // first of its names that draws, else an expression no source names.
   /** @type {Map<string, string>} */
   const formDraw = new Map()
-  for (const row of data.components) if (row.id && row.draw && !formDraw.has(`&${row.id};`)) formDraw.set(`&${row.id};`, row.draw)
+  // A component read only as ？ is drawn as a character less its other parts, where one is known.
+  /** @param {CustomComponent} row */
+  const drawOf = row => row.draw === '？' ? row.subtractions?.[0] ?? row.draw : row.draw
+  for (const row of data.components) if (row.id && row.draw && !formDraw.has(`&${row.id};`)) formDraw.set(`&${row.id};`, drawOf(row) ?? row.draw)
   /** @type {Map<string, string[]>} */
   const formNames = new Map((data.forms ?? []).map(form => [`&${form.id};`, form.names]))
   /** @type {Map<string, import('./ids.js').Part>} */
@@ -35,7 +38,8 @@ export function createCustomComponents(data) {
   /** @param {string} text @returns {import('./ids.js').Part | undefined} */
   const drawTree = text => {
     if (drawn.has(text)) return drawn.get(text)
-    let draw = by.get(text)?.draw ?? formDraw.get(text)
+    const row = by.get(text)
+    let draw = (row && drawOf(row)) ?? formDraw.get(text)
     if (draw === undefined && formNames.has(text)) {
       // An unnamed form is its expression, where every component of that draws in turn.
       const expression = formNames.get(text)?.find(name => !by.has(name))
@@ -66,7 +70,7 @@ export function createCustomComponents(data) {
   const loose = new Set(data.components.filter(row => row.drawApproximate).flatMap(row => [row.text, ...(row.id && formDraw.get(`&${row.id};`) === row.draw ? [`&${row.id};`] : [])]))
   /** @param {string} text @returns {{ text: string, leaves: number[], approximate?: string[] }} */
   const swapped = text => {
-    const read = /[{&#㇯]/.test(text) ? parse(text, { open: true }) : null
+    const read = /[{&#(㇯]/.test(text) ? parse(text, { open: true }) : null
     if (!read || read.problem) return { text, leaves: [] }
     /** @type {number[]} */
     const from = []
@@ -81,7 +85,8 @@ export function createCustomComponents(data) {
       const form = isNode(part) && part.op === '㇯' ? subtracted.get(write(part)) : undefined
       if (form !== undefined && isNode(part)) {
         const drawn = drawTree(form)
-        if (drawn !== undefined) {
+        // A form with no shape of its own, only another subtraction or ？, is drawn as it is typed.
+        if (drawn !== undefined && !/[㇯？]/.test(write(drawn))) {
           noted(form)
           for (let k = leaves(drawn).length; k > 0; k--) from.push(place)
           place += leaves(part).length
@@ -89,7 +94,9 @@ export function createCustomComponents(data) {
         }
       }
       if (isNode(part)) return { ...part, parts: part.parts.map(swap) }
-      const drawn = part !== null && isCustom(part) ? drawTree(part) ?? part : part
+      // A code point with a character draws as that character; a code with none leaves its place empty.
+      const coded = part !== null && customKind(part) === 'coded' ? codedCharacter(part, isComponent) || '⬚' : null
+      const drawn = part !== null && isCustom(part) ? drawTree(part) ?? coded ?? part : part
       if (part !== null && drawn !== part) noted(part)
       for (let k = leaves(drawn).length; k > 0; k--) from.push(place)
       place++

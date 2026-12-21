@@ -1,7 +1,7 @@
 <script>
   // Draw compound palette entries only when their cells enter the scroll area.
   import { componentDrawing } from '@han-compose/composer/component-forms'
-  import { parse } from '../core/ids.js'
+  import { codedCharacter, isComponent, parse } from '../core/ids.js'
   import { askDrawable, roughLayout, runPreview } from '../core/preview.js'
 
   /** @type {{ sequence: string, adapter: import('../adapter/types.js').IdsAdapter }} */
@@ -24,7 +24,8 @@
   }
 
   $effect(() => {
-    const text = sequence, { icon, drawing } = adapter
+    // A part written by its code point shows as the character there.
+    const text = codedCharacter(sequence, isComponent) || sequence, { icon, drawing } = adapter
     const localDrawing = componentDrawing(text, adapter.fontStyle)
     drawn = localDrawing
     url = null

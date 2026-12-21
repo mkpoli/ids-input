@@ -122,4 +122,30 @@ describe('Dialectical IDS export', () => {
       }
     }
   })
+  it('keeps the shape of a compatibility ideograph NFC would fold', () => {
+    // 䕃 U+4543 U+E0103 (MJ004167) is described with 艹 U+FA5E, the grass head split into 十十.
+    const yin = '⿱\uFA5E隂\u{E0100}'
+    expect(exportIds(yin, 'written', index).text).toBe(yin)
+    expect(exportIds(yin, 'ivs', index).text).toBe('⿱艹\u{E0102}隂\u{E0100}')
+    expect(exportIds(yin, 'unicode', index).text).toBe('⿱⺿隂\u{E0100}')
+    // A compatibility ideograph the part index does not hold: 既 U+FA42.
+    const kai = exportIds('⿰口\uFA42', 'ivs', index)
+    expect(kai.text).toBe('⿰口既\uFE00')
+    expect(kai.lossy).toHaveLength(0)
+    expect(exportIds(kai.text, 'ivs', index).text).toBe(kai.text)
+    const plain = exportIds('⿰口\uFA42', 'unicode', index)
+    expect(plain.text).toBe('⿰口既')
+    expect(plain.lossy.map(loss => [loss.written, loss.reason])).toEqual([['\uFA42', 'compatibility-ideograph']])
+    for (const dialect of ['unicode', 'ivs', 'babelstone']) {
+      const { text } = exportIds('⿰口\uFA42', dialect, index)
+      expect(text).toBe(text.normalize('NFC'))
+    }
+  })
+
+  it('leaves text with no compatibility ideograph as before', () => {
+    for (const dialect of ['unicode', 'ivs', 'babelstone']) {
+      expect(exportIds('⿰口か\u3099', dialect, index).text).toBe('⿰口か\u3099')
+      expect(exportIds('⿰口既', dialect, index).lossy).toHaveLength(0)
+    }
+  })
 })

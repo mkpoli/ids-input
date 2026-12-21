@@ -4,6 +4,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { loadRetryScript } from './lib/load-retry.js'
 import { entryProblem, parseEntries, withEntry, withoutEntry } from '../src/core/stroke-entry.js'
 
 // The recognizer's WebAssembly runtime is read from the package at serve and build time, so no
@@ -18,6 +19,21 @@ const ORT_ALIAS = fileURLToPath(new URL('../node_modules/onnxruntime-web/dist/or
 // `@font-face` rules out of the stylesheet and writes a list of the published shards the app reads,
 // so the page asks for only the ranges it shows. The dev server serves the files as they are.
 const CSS_FACE = /@font-face\{[^}]*IDS Fallback[^}]*\}/g
+
+/** Every built page recovers from an entry module that fails to load (`lib/load-retry.js`). The
+ *  script follows the charset, which a browser looks for in the first 1,024 bytes. */
+function loadRetry() {
+  return {
+    name: 'load-retry',
+    apply: 'build',
+    /** @param {string} html @param {{ path: string }} page */
+    transformIndexHtml(html, { path }) {
+      const charset = '<meta charset="utf-8">'
+      if (!html.includes(charset)) throw new Error(`${path} names no charset`)
+      return html.replace(charset, () => `${charset}\n  <script>${loadRetryScript()}</script>`)
+    },
+  }
+}
 
 function lazyFallbackFont() {
   return {
@@ -309,16 +325,17 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(VERSION),
     __BUILD_COMMIT__: JSON.stringify(process.env.GITHUB_SHA || process.env.VITE_BUILD_COMMIT || 'dev'),
   },
-  plugins: [lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
+  plugins: [loadRetry(), lazyFallbackFont(), svelte(), ortAssets(), han2idsModels(), engineOutlines(), openData(), strokeEntries()],
   resolve: { alias: { 'onnxruntime-web/wasm': ORT_ALIAS } },
   // The drawing engine starts its Worker from `new URL('./worker.js', import.meta.url)`, which Vite
-  // resolves from source; pre-bundled, that URL points nowhere.
-  optimizeDeps: { exclude: ['@han-compose/composer'] },
+  // resolves from source; pre-bundled, that URL points nowhere. Its polygon clipper is CommonJS, which
+  // a browser cannot import until Vite has bundled it.
+  optimizeDeps: { exclude: ['@han-compose/composer'], include: ['@han-compose/composer > clipper-lib'] },
   build: { outDir: '../dist', emptyOutDir: true, target: 'es2022',
     // A fallback shard is fetched when a character needs it; inlined, the small ones would ride in
     // the first scripts as base64, which hardly compresses.
     assetsInlineLimit: file => file.endsWith('.woff2') ? false : undefined,
-    rollupOptions: { input: { index: `${import.meta.dirname}/index.html`, compare: `${import.meta.dirname}/compare.html`, 'font-compare': `${import.meta.dirname}/font-compare.html`, 'font-inventory': `${import.meta.dirname}/font-inventory.html`, 'font-mixer': `${import.meta.dirname}/font-mixer.html`, engines: `${import.meta.dirname}/engines.html`, 'ids-databases': `${import.meta.dirname}/ids-databases.html`, sources: `${import.meta.dirname}/sources.html`, embed: `${import.meta.dirname}/embed.html`, editor: `${import.meta.dirname}/editor.html`, design: `${import.meta.dirname}/design.html`, 'open-data': `${import.meta.dirname}/open-data.html`, unencoded: `${import.meta.dirname}/unencoded.html`, ucv: `${import.meta.dirname}/ucv.html`, normalization: `${import.meta.dirname}/normalization.html`, baishi: `${import.meta.dirname}/baishi.html`, 'baishi-cheatsheet': `${import.meta.dirname}/baishi-cheatsheet.html`, 'baishi-railroad': `${import.meta.dirname}/baishi-railroad.html`, 'component-atlas': `${import.meta.dirname}/component-atlas.html`, components: `${import.meta.dirname}/components.html`, history: `${import.meta.dirname}/history.html` } } },
+    rollupOptions: { input: { index: `${import.meta.dirname}/index.html`, compare: `${import.meta.dirname}/compare.html`, 'font-compare': `${import.meta.dirname}/font-compare.html`, 'font-inventory': `${import.meta.dirname}/font-inventory.html`, 'font-mixer': `${import.meta.dirname}/font-mixer.html`, typeset: `${import.meta.dirname}/typeset.html`, engines: `${import.meta.dirname}/engines.html`, 'ids-databases': `${import.meta.dirname}/ids-databases.html`, sources: `${import.meta.dirname}/sources.html`, embed: `${import.meta.dirname}/embed.html`, editor: `${import.meta.dirname}/editor.html`, design: `${import.meta.dirname}/design.html`, 'open-data': `${import.meta.dirname}/open-data.html`, unencoded: `${import.meta.dirname}/unencoded.html`, ucv: `${import.meta.dirname}/ucv.html`, normalization: `${import.meta.dirname}/normalization.html`, baishi: `${import.meta.dirname}/baishi.html`, 'baishi-cheatsheet': `${import.meta.dirname}/baishi-cheatsheet.html`, 'baishi-railroad': `${import.meta.dirname}/baishi-railroad.html`, 'component-atlas': `${import.meta.dirname}/component-atlas.html`, components: `${import.meta.dirname}/components.html`, history: `${import.meta.dirname}/history.html` } } },
   // The drawing engine's files, outside this checkout's root: a dependency that is a directory is
   // read where it stands, and its Worker is a `file:` module the page asks for by that path.
   server: { fs: { strict: false, allow: ['..', join(import.meta.dirname, '..', 'node_modules', '@han-compose', 'composer')] } },

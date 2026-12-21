@@ -70,8 +70,10 @@
   // What the workshop is, what it runs on, and what shaped it.
   import Dialog from './Dialog.svelte'
   import { pages } from '../lib/pages.js'
-  /** @type {{ open: boolean, t: (key: string, params?: Record<string, string | number>) => string }} */
-  let { open = $bindable(false), locale, t } = $props()
+  /** @type {{ open: boolean, locale?: string, t: (key: string, params?: Record<string, string | number>) => string }} */
+  let { open = $bindable(false), locale = 'en', t } = $props()
+  const ATLAS_LOCALES = new Set(['en', 'ja', 'zh-Hans', 'zh-Hant', 'ko', 'vi'])
+  const communityUrl = $derived(`https://glyphatlas.org/${ATLAS_LOCALES.has(locale) ? locale : 'en'}/contact`)
   const groups = $derived([
     { label: t('app.about.reported'), people: reported },
     { label: t('app.about.quoted'), people: quoted },
@@ -82,7 +84,7 @@
 <Dialog bind:open title={t('app.about.title')} closeLabel={t('app.close')} wide>
   <div class="about">
     <p class="lead">{t('app.about.lead')}</p>
-    <p class="links"><a href="https://github.com/mkpoli/ids-input" target="_blank" rel="noreferrer">ids-input</a> · <a href="https://github.com/mkpoli/han-compose" target="_blank" rel="noreferrer">han-compose</a> · <a href="https://mkpo.li" rel="me">mkpoli</a></p>
+    <p class="links"><a href="https://github.com/mkpoli/ids-input" target="_blank" rel="noreferrer">ids-input</a> · <a href="https://github.com/mkpoli/han-compose" target="_blank" rel="noreferrer">han-compose</a> · <a href="https://mkpo.li" rel="me">mkpoli</a> · <a href={communityUrl} target="_blank" rel="noreferrer">集字淵藪｜Glyphotheca</a></p>
     <h3>{t('app.about.pages')}</h3>
     <ul class="list">
       {#each pages(t) as page (page.id)}

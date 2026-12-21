@@ -1659,4 +1659,4 @@ missing records can fall through to other sources.
 
 ## `seal-extra-parts.json`
 
-Keys from the bundled Small Seal outlines absent from its curated palette. Regenerate with `node scripts/build_seal_extra_parts.mjs` when the source data changes.
+Seal descriptions the composer draws wholly from Small Seal outlines, absent from the curated palette. The list is edited by hand; `tests/seal-extra-parts.test.js` checks that every component has a seal outline.
