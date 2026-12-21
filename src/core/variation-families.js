@@ -15,6 +15,13 @@ import { ABSORBED, crossedFamily } from './crossed.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
+const HU_FORMS = /** @type {readonly import('../adapter/types.js').VariationChoice[]} */ ([
+  { id: 'u6236', text: '戶', glyph: '戶' },
+  { id: 'u6237', text: '户', glyph: '户' },
+  { id: 'u6238', text: '戸', glyph: '戸' },
+])
+/** @type {Record<string, string>} */
+const HU_ID_BY_CHAR = { '戶': 'u6236', '户': 'u6237', '戸': 'u6238' }
 
 /** Positional plain-character families indexed by `${place}\t${char}` for both the full component
  * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
@@ -140,7 +147,42 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
+  const huSites = part != null
+    ? leaves(withoutMarks(part)).filter(leaf => leaf.char != null && Object.hasOwn(HU_ID_BY_CHAR, leaf.char))
+    : []
+  for (const [index, leaf] of huSites.entries()) {
+    available.push({
+      id: 'VR/6236@' + leaf.path.join('.'),
+      label: '戶 · UCV 7',
+      ucv: '7',
+      subjects: ['戶', '户', '戸'],
+      forms: HU_FORMS,
+      occurrence: { kind: 'hu', path: leaf.path, form: HU_ID_BY_CHAR[/** @type {string} */ (leaf.char)], index, count: huSites.length },
+    })
+  }
   return available
+}
+
+/** Build the 3-button UCV 7 (戶 / 户 / 戸) variation family for an encoded host whose UCV 7 occurrences supply `ucv7Forms`.
+ * @param {string} baseSpelling @param {readonly { write: string, glyph?: string }[]} ucv7Forms
+ * @returns {import('../adapter/types.js').VariationFamily} */
+export function ucv7FamilyFor(baseSpelling, ucv7Forms) {
+  /** @type {Map<string, string>} */
+  const byGlyph = new Map()
+  for (const form of ucv7Forms) {
+    if (form.glyph) byGlyph.set(form.glyph, form.write)
+  }
+  return {
+    id: 'ucv-grid/7',
+    label: '戶 · UCV 7',
+    ucv: '7',
+    subjects: [baseSpelling],
+    forms: HU_FORMS.map(choice => ({
+      id: choice.id,
+      text: byGlyph.get(choice.id) ?? baseSpelling,
+      glyph: choice.glyph,
+    })),
+  }
 }
 
 /** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
@@ -173,6 +215,12 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
+    if (family.occurrence.kind === 'hu') {
+      if (part == null) return null
+      const nextChar = HU_FORMS.find(choice => choice.id === form)?.text ?? '戶'
+      const replaced = replaceAt(withoutMarks(part), [...family.occurrence.path], nextChar)
+      return replaced == null ? null : withMarks(replaced, marksOf(part))
+    }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
     }
