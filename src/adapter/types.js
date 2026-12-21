@@ -82,7 +82,7 @@
  *
  * @typedef {Options & { onSketch?: (leaves: SketchLeaf[]) => void }} PreviewOptions
  *
- * @typedef {{id:string, text:string, outline?:{d:string, viewBox?:string}}} VariationChoice
+ * @typedef {{id:string, text:string, glyph?:string, outline?:{d:string, viewBox?:string}}} VariationChoice
  * @typedef {{id:string, subjects:readonly string[], forms:readonly VariationChoice[], label?:string, ucv?:string, evidenceOnly?:boolean, occurrence?:{kind?:'yao'|'silk', path:readonly number[], form:string|null,index:number,count:number}}} VariationFamily
  *
  * @typedef {object} IdsAdapter

@@ -4,8 +4,8 @@
   import { codedCharacter, isComponent, parse } from '../core/ids.js'
   import { askDrawable, roughLayout, runPreview } from '../core/preview.js'
 
-  /** @type {{ sequence: string, adapter: import('../adapter/types.js').IdsAdapter }} */
-  let { sequence, adapter } = $props()
+  /** @type {{ sequence: string, adapter: import('../adapter/types.js').IdsAdapter, fallbackOutline?: { d: string, viewBox?: string } | null }} */
+  let { sequence, adapter, fallbackOutline = null } = $props()
   const uid = $props.id()
   const tree = $derived(parse(sequence, { open: true }).tree ?? null)
   const fallback = $derived(roughLayout(tree))
@@ -51,12 +51,14 @@
   {#if url}
     <img src={url} alt="" draggable="false" />
   {:else}
-    <svg viewBox="0 0 1000 1000" fill="currentColor" focusable="false">
+    <svg viewBox={!drawn && fallbackOutline?.viewBox ? fallbackOutline.viewBox : '0 0 1000 1000'} fill="currentColor" focusable="false">
       {#if drawn}
         {#if drawn.cut}
           <defs><mask id={`${uid}-cut`}><rect width="1000" height="1000" fill="white" /><path d={drawn.cut} fill="black" /></mask></defs>
         {/if}
         <path d={drawn.d} mask={drawn.cut ? `url(#${uid}-cut)` : undefined} />
+      {:else if fallbackOutline}
+        <path d={fallbackOutline.d} />
       {:else}
         <defs>
           <mask id={`${uid}-fallback-cut`}>
