@@ -8,6 +8,7 @@
   "ids.adjust.title": "Laras reka letak",
   "ids.adjust.unavailable": "Lukisan ini tidak dapat dipecahkan kepada bahagian.",
   "ids.alternatives.both": "Pecah dan gabung",
+  "ids.alternatives.layout": "Susun semula",
   "ids.alternatives.merge": "Gabung",
   "ids.alternatives.more": "Tunjukkan lagi",
   "ids.grass.head": "Radikal rumput",
@@ -15,6 +16,7 @@
   "ids.grass.inward": "Tegak ke dalam",
   "ids.grass.split": "Terpisah",
   "ids.alternatives.replace": "Ganti",
+  "ids.suggestion.label": "Adakah maksud anda",
   "ids.alternatives.show": "Alternatif",
   "ids.alternatives.split": "Pecah",
   "ids.choose": "Pilih {part}",
@@ -73,6 +75,7 @@
   "ids.source.babelstone": "BabelStone",
   "ids.source.zitools": "zi.tools",
   "ids.source.chise": "CHISE",
+  "ids.source.sealie": "Sealie",
   "ids.source.project": "Projek ini",
   "ids.from.retry": "Cuba lagi",
   "ids.from.searchFailed": "Carian gagal.",
@@ -433,5 +436,11 @@
   "ids.ucv.failed": "Senarai tidak dapat dimuatkan.",
   "ids.ucv.kind": "Senarai",
   "ids.ucv.form": "Bentuk {name}",
-  "ids.alternatives.unifiable": "Bentuk boleh disatukan"
+  "ids.alternatives.unifiable": "Bentuk boleh disatukan",
+  "info.vs.title": "Pemilih variasi",
+  "info.vs.ivs": "Pemilih Variasi Ideograf",
+  "info.vs.svs": "Pemilih Variasi Piawai",
+  "info.vs.plain": "Asas",
+  "info.vs.input": "Pemilih variasi lain",
+  "info.vs.use": "Gunakan {form}"
 }

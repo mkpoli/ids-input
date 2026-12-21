@@ -50,9 +50,9 @@ anyone may use, copy and modify the glyph data freely, with no attribution requi
 ## `yi-bai-ids.tsv.gz`
 
 Standard IDS descriptions from Yi Bai's level-1 IDS dataset at commit
-`da1e9f8a09e2ec8faaf176bac99203f978282041`, <https://github.com/yi-bai/ids>.
-The source file's SHA-256 is `51f78d7d84f52fd73e5bc155c2239b737c58ce627d446894a809f1a36547ae18`.
-The compiled table contains 64,110 entries, in the same format as `babelstone-ids.tsv.gz` but
+`2f5edf58fe49e4a0dcaba73097756c5f0172da07`, <https://github.com/yi-bai/ids>.
+The source file's SHA-256 is `7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0`.
+The compiled table contains 64,102 entries, in the same format as `babelstone-ids.tsv.gz` but
 without region tags. Rebuild it with `bun scripts/build_yi_bai_ids.mjs`.
 
 Descriptions carrying an operator modifier are kept: `⿻[1:]丨日` for 甲 reads and writes back with
@@ -69,8 +69,8 @@ Licence: MIT, Copyright (c) 2021 Yi Bai; see `data/licences/yi-bai-ids-MIT.txt`.
 ## `zi-tools-chains.tsv.gz`
 
 zi.tools descriptions that carry a stroke chain this package cannot draw, and the character each
-names, one per line: `description<TAB>character` (乌 for `⿱丿⿹#(-𠃌㇉)一`). 839 descriptions from
-Yi Bai's level-1 dataset at commit `da1e9f8a09e2ec8faaf176bac99203f978282041`, the same source as
+names, one per line: `description<TAB>character` (乌 for `⿱丿⿹#(-𠃌㇉)一`). 210 descriptions from
+Yi Bai's level-1 dataset at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07`, the same source as
 `yi-bai-ids.tsv.gz`, both with and without their trailing glyph-variant note. The workshop passes it
 as `chains`; a pasted description that fails to parse and matches resolves to its character. Rebuild
 it with `bun scripts/build_zi_tools_chains.mjs`.
@@ -82,7 +82,7 @@ Licence: MIT, Copyright (c) 2021 Yi Bai; see `data/licences/yi-bai-ids-MIT.txt`.
 The grammar of the zi.tools IDS Extension (白式 in its documents) in ISO/IEC 14977 EBNF: the EBNF of （白式）IDS
 延展语法导论 (2026-03-20) with two corrections, a third column that may be left out and CJK strokes
 through U+31E5. It accepts every row of `ids_lv0.txt`, `ids_lv1.txt` and `ids_lv2.txt` of Yi Bai's
-data at commit `2597437b928e8d530b7ae09cf53fe5ec7868569c` (2026-10-31) except 4 malformed rows.
+data at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07` (2026-12-01) except 4 malformed rows.
 The three files hold the same rules under the same ASCII rule names; the comments are in English,
 Simplified and Traditional Chinese. The appendix at <https://ids.mkpo.li/baishi> draws the grammar as one
 railroad diagram that opens rule by rule and offers the files for download; `tests/baishi-grammar.test.js`
@@ -93,14 +93,14 @@ Licence: MIT, as this package's code. The notation is the work of the zi.tools a
 
 ## `zi-tools-rows.tsv.gz`
 
-The rows of Yi Bai's three IDS levels at commit `2597437b928e8d530b7ae09cf53fe5ec7868569c`
-(2026-10-31), <https://github.com/yi-bai/ids>, for the parser on the zi.tools IDS Extension appendix.
+The rows of Yi Bai's three IDS levels at commit `2f5edf58fe49e4a0dcaba73097756c5f0172da07`
+(2026-12-01), <https://github.com/yi-bai/ids>, for the parser on the zi.tools IDS Extension appendix.
 Each line is a level, a TAB and that level's row: `0` for every line of `ids_lv0.txt`, then `1` and `2`
 only where `ids_lv1.txt` or `ids_lv2.txt` writes the line differently from the level before. A header
 line names the commit and the source hashes (SHA-256): `ids_lv0.txt`
-`af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474`, `ids_lv1.txt`
-`aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf`, `ids_lv2.txt`
-`b728e92679a9cb18a8f67f55f654f03875791dc34f6bab41ed1d4b4116bea7d6`. `tests/baishi-parser.test.js`
+`46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052`, `ids_lv1.txt`
+`7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0`, `ids_lv2.txt`
+`67e940ff9f0463a5b8d45bb6391f95ee94280d09f96bd882c3d7ff39644cd3c1`. `tests/baishi-parser.test.js`
 rebuilds the three files from it byte for byte and parses every row with `data/baishi-ids.ebnf`. Rebuild
 it with `bun scripts/build_zi_tools_rows.mjs`.
 
@@ -430,6 +430,19 @@ SHA-256 of this copy `7e12d79da41b18f5fbf8fb0eae2adc31aa9f57e6e2eabe79836804c072
 (Unicode License v3, <https://www.unicode.org/license.txt>; 348 rows) and cjkvi-variants'
 `radical-variants.txt` at e4f1da2 (public domain, <https://github.com/cjkvi/cjkvi-variants>; 219
 rows), each row naming its source.
+
+## positional-forms.tsv
+
+The components a description spells in full in a place where characters write a positional form of
+them: 竹 on top, written 𥫗 in 1,796 characters and 竹 in 2. `IdsDidYouMean` offers the description
+respelled with the form; what was typed is not changed. Each row gives the place, the component,
+the form, and how many characters BabelStone IDS describes with each in that place.
+
+`uv run scripts/build_positional_forms.py` writes it from `component-forms.tsv` (its
+`radical-variant <place>` rows) and `babelstone-ids.tsv.gz`. A pair is listed when the form is
+written there in at least 3 characters, and the component itself in at least one and at most one
+for every 20: where no character writes the component in full, the full spelling can only mean the
+form (言 on the left) and nothing is offered. 12 rows.
 
 ## `ucv.json`, `ucv-forms.json.gz`, `ucv-outlines.json.gz`, `ucv-strokes.json.gz` and `ucv-outlines-sans.json.gz`
 
@@ -1256,6 +1269,29 @@ exact-description mappings. The glyph sources depict the Chen Changzhi edition; 
 for the Jiguge descriptions. See [the font notes](../fonts/README.md#ids-seal) for source
 quality, licensing and rebuilding.
 
+## `seal-component-associations.json.gz`
+
+Many-to-many correspondences between Small Seal components (keyed by seal identity: `u:3Dxxx` for
+the 11,328 Unicode 18.0 Small Seal characters and `seal:<id>` for Sealie's reviewed shared
+templates from `han-decompose`) and modern (隸定) Han components, with provenance tiers (`source`,
+`editorial`, `derived`). Bridges Shuowen `kSEAL_MCJK` head forms through grapheme families (such as
+`𠙵→口` and `𨸏→阜`) and Han positional forms (`data/component-forms.tsv`). Rebuild with
+`python3 scripts/build_seal_associations.py`; see
+[docs/seal-component-associations.md](../docs/seal-component-associations.md).
+
+Licence: Unicode-3.0 (`SealSources.txt`), Unicode-3.0 / public domain (`component-forms.tsv`), and
+OFL-1.1 / MIT (`han-decompose` Sealie export). Contains no GPL CHISE rows.
+
+## `seal-ids.tsv.gz`
+
+Recursive all-Small-Seal IDS descriptions (8,230 rows) derived from `han-decompose`'s Sealie
+centerline cuts (`sealie_parts.sqlite`) and `data/seal-component-associations.json.gz`. Every leaf
+is strictly in `U+3D000–U+3FC3F` with no self-references, and each row records `tier`, `basis`,
+`min_sim`, and `modern`. Rebuild with `python3 scripts/build_seal_ids.py`; see
+[docs/seal-ids.md](../docs/seal-ids.md).
+
+Licence: Unicode-3.0 / public domain / OFL-1.1 / MIT. Contains no GPL CHISE rows.
+
 ## Unicode fallback outlines
 
 The engine's `data/unicode/outlines/*.json.gz` contains 56,657 glyph outlines in 590 chunks, each covering at most
@@ -1623,4 +1659,4 @@ missing records can fall through to other sources.
 
 ## `seal-extra-parts.json`
 
-Keys from the bundled Small Seal outlines absent from its curated palette. Regenerate with `node scripts/build_seal_extra_parts.mjs` when the source data changes.
+Seal descriptions the composer draws wholly from Small Seal outlines, absent from the curated palette. The list is edited by hand; `tests/seal-extra-parts.test.js` checks that every component has a seal outline.

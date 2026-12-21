@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
+import { parseEntries } from '../src/core/stroke-entry.js'
 
 // The revision `scripts/build_ids_parts.py` pins, so a part's first stroke reads the same in both.
 const RIME = {
@@ -35,6 +36,13 @@ for (const line of rime.toString().split('\n')) {
   const known = codes.get(char)
   if (!known) codes.set(char, [code])
   else if (!known.includes(code)) known.push(code)
+}
+for (const entry of parseEntries(readFileSync(new URL('../data/stroke-orders-entered.tsv', import.meta.url), 'utf8'))) {
+  if (entry.source !== 'rime-stroke') continue
+  const list = entry.orders.trim().split(/\s+/).filter(Boolean)
+  const known = codes.get(entry.char)
+  if (!known) codes.set(entry.char, list)
+  else for (const code of list) if (!known.includes(code)) known.push(code)
 }
 
 const palette = JSON.parse(readFileSync(new URL('../data/ids-parts.json', import.meta.url), 'utf8'))

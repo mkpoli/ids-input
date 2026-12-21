@@ -8,6 +8,7 @@
   "ids.adjust.title": "Ajustar disposición",
   "ids.adjust.unavailable": "Este dibujo no se puede dividir en partes.",
   "ids.alternatives.both": "Dividir y fusionar",
+  "ids.alternatives.layout": "Reordenar",
   "ids.alternatives.merge": "Fusionar",
   "ids.alternatives.more": "Mostrar más",
   "ids.grass.head": "Radical de hierba",
@@ -15,6 +16,7 @@
   "ids.grass.inward": "Verticales hacia dentro",
   "ids.grass.split": "Separado",
   "ids.alternatives.replace": "Reemplazar",
+  "ids.suggestion.label": "Quizás quisiste decir",
   "ids.alternatives.show": "Alternativas",
   "ids.alternatives.split": "Dividir",
   "ids.choose": "Elegir {part}",
@@ -73,6 +75,7 @@
   "ids.source.babelstone": "BabelStone",
   "ids.source.zitools": "zi.tools",
   "ids.source.chise": "CHISE",
+  "ids.source.sealie": "Sealie",
   "ids.source.project": "Este proyecto",
   "ids.from.retry": "Intentar de nuevo",
   "ids.from.searchFailed": "La búsqueda falló.",
@@ -433,5 +436,11 @@
   "ids.ucv.failed": "No se pudo cargar la lista.",
   "ids.ucv.kind": "Lista",
   "ids.ucv.form": "Forma {name}",
-  "ids.alternatives.unifiable": "Formas unificables"
+  "ids.alternatives.unifiable": "Formas unificables",
+  "info.vs.title": "Selector de variación",
+  "info.vs.ivs": "Selector de variación ideográfica",
+  "info.vs.svs": "Selector de variación estandarizada",
+  "info.vs.plain": "Base",
+  "info.vs.input": "Otro selector de variación",
+  "info.vs.use": "Usar {form}"
 }

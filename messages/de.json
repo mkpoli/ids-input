@@ -8,6 +8,7 @@
   "ids.adjust.title": "Layout anpassen",
   "ids.adjust.unavailable": "Diese Zeichnung lässt sich nicht in Teile zerlegen.",
   "ids.alternatives.both": "Zerlegen und zusammenführen",
+  "ids.alternatives.layout": "Umordnen",
   "ids.alternatives.merge": "Zusammenführen",
   "ids.alternatives.more": "Mehr anzeigen",
   "ids.grass.head": "Grasradikal",
@@ -15,6 +16,7 @@
   "ids.grass.inward": "Nach innen geneigte Senkrechte",
   "ids.grass.split": "Getrennt",
   "ids.alternatives.replace": "Ersetzen",
+  "ids.suggestion.label": "Meinten Sie",
   "ids.alternatives.show": "Alternativen",
   "ids.alternatives.split": "Zerlegen",
   "ids.choose": "{part} auswählen",
@@ -73,6 +75,7 @@
   "ids.source.babelstone": "BabelStone",
   "ids.source.zitools": "zi.tools",
   "ids.source.chise": "CHISE",
+  "ids.source.sealie": "Sealie",
   "ids.source.project": "Dieses Projekt",
   "ids.from.retry": "Erneut versuchen",
   "ids.from.searchFailed": "Die Suche ist fehlgeschlagen.",
@@ -433,5 +436,11 @@
   "ids.ucv.failed": "Die Liste konnte nicht geladen werden.",
   "ids.ucv.kind": "Liste",
   "ids.ucv.form": "Form {name}",
-  "ids.alternatives.unifiable": "Vereinheitlichbare Formen"
+  "ids.alternatives.unifiable": "Vereinheitlichbare Formen",
+  "info.vs.title": "Variantenselektor",
+  "info.vs.ivs": "Ideografischer Variantenselektor",
+  "info.vs.svs": "Standardisierter Variantenselektor",
+  "info.vs.plain": "Basis",
+  "info.vs.input": "Anderer Variantenselektor",
+  "info.vs.use": "{form} verwenden"
 }

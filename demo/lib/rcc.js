@@ -76,3 +76,32 @@ export async function matchRcc(sequence, options = {}) {
     return []
   }
 }
+
+/**
+ * The records the Rare Character Compendium files as this encoded character, for leaving out of
+ * matches that would repeat it. Errors and aborts resolve to an empty list, uncached.
+ * @param {string} char
+ * @param {{ signal?: AbortSignal, fetch?: typeof globalThis.fetch, origin?: string, cache?: Map<string, RccMatch[]> }} [options]
+ * @returns {Promise<RccMatch[]>}
+ */
+export async function encodedRcc(char, options = {}) {
+  const point = char.codePointAt(0)
+  if (point === undefined || [...char].length !== 1) return []
+  const code = `U+${point.toString(16).toUpperCase().padStart(4, '0')}`
+  const store = options.cache ?? cache
+  const origin = options.origin ?? RCC_ORIGIN
+  const key = `${origin}\0${code}`
+  const cached = store.get(key)
+  if (cached) return cached
+  const fetcher = options.fetch ?? globalThis.fetch
+  if (!fetcher) return []
+  try {
+    const response = await fetcher(`${origin}/api/match?code=${encodeURIComponent(code)}`, { signal: options.signal })
+    if (!response.ok) return []
+    const matches = parseRccMatches(await response.json())
+    store.set(key, matches)
+    return matches
+  } catch {
+    return []
+  }
+}

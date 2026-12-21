@@ -64,7 +64,7 @@ describe('template frequency generation', () => {
     const expected = JSON.parse(readFileSync(new URL('../src/core/structure-templates.json', import.meta.url), 'utf8'))
     expect(actual).toEqual(expected)
     expect(actual.statistics.addedTemplates).toBe(44)
-    expect(actual.statistics.eligibleCharacters).toBe(100824)
+    expect(actual.statistics.eligibleCharacters).toBe(100825)
     expect(sources.every(source => source.version && /^[a-f0-9]{64}$/.test(source.compressedSha256) && /^[a-f0-9]{64}$/.test(source.textSha256))).toBe(true)
   })
 })

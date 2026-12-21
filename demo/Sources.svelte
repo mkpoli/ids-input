@@ -80,7 +80,7 @@
 </script>
 
 <div class="page">
-  <PageHeader page="sources" title={t('sources.title')} {t} bind:locale />
+  <PageHeader page="sources" title={t('sources.title')} {t} bind:locale links={[{ href: './ids-databases.html', label: t('app.idsDatabases') }]} />
 
   <main>
     <p class="lead">{t('sources.lead')}</p>
