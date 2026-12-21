@@ -10,9 +10,9 @@
   import Icon from './Icon.svelte'
   import StarterMenu from './StarterMenu.svelte'
   import TabIcon from './TabIcon.svelte'
-  import { tabName } from '../lib/tabs.js'
+  import { tabName, tabRenderPriority } from '../lib/tabs.js'
   /**
-   * @type {{ tabs: import('../lib/tabs.js').Tab[], activeId: string, panelId: string, draw: (sequence: string) => Promise<any>,
+   * @type {{ tabs: import('../lib/tabs.js').Tab[], activeId: string, panelId: string, draw: (sequence: string, options?: import('../lib/icons.js').IconDrawOptions) => Promise<any>,
    *   t: (key: string, params?: Record<string, string | number>) => string,
    *   onselect: (id: string) => void, onclose: (id: string) => void, onnew: () => void, onduplicate: (id: string) => void,
    *   oncloseothers: (id: string) => void, oncloseleft: (id: string) => void, oncloseright: (id: string) => void, oncloseall: () => void,
@@ -23,6 +23,7 @@
   let { tabs, activeId, panelId, draw, t, onselect, onclose, onnew, onduplicate, oncloseothers, oncloseleft, oncloseright, oncloseall, onreopen, canreopen, onmove, oncommit, starter } = $props()
   /** @type {HTMLElement | null} */ let strip = $state(null)
   /** @type {{ openAt: (tab?: 'templates' | 'examples' | 'recent') => void } | null} */ let starterMenu = $state(null)
+  const activeIndex = $derived(Math.max(0, tabs.findIndex(tab => tab.id === activeId)))
   /** @param {import('../lib/tabs.js').Tab} tab */
   const label = tab => tabName(tab) || t('app.tabs.untitled')
   /** @param {import('../lib/tabs.js').Tab} tab */
@@ -302,7 +303,7 @@
             dropped = null
             if (!ended) onselect(tab.id)
           }}>
-          <span class="tab-icon"><TabIcon sequence={tab.whole || tab.sequence} {draw} />
+          <span class="tab-icon"><TabIcon sequence={tab.whole || tab.sequence} {draw} priority={tabRenderPriority(at, activeIndex)} />
             {#if marked}<span class="tab-dot" title={t('app.tabs.edited')} aria-hidden="true"></span>{/if}
           </span>
         </button>
