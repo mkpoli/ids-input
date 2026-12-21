@@ -97,10 +97,10 @@
           onfocus={() => preview(null)} onblur={() => onpreview?.(null)}>{host}</button>
       {/if}
     </div>
-    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3}>
+    <div class="rate-grid" class:three={family.forms.length === 3}>
       {#each family.forms as form (form.id)}
         {@const label = spelling(form.text)}
-        {@const note = form.outline || family.occurrence ? '' : caption(form.text)}
+        {@const note = form.outline || form.glyph || family.occurrence ? '' : caption(form.text)}
         <button type="button" data-form-id={form.id} data-rate-form={exactRateForm(form.text)?.id} role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === form.id : current === form.text) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === form.id : current === form.text)}
           {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}

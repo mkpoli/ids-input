@@ -10,11 +10,38 @@ import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
 import { isNode, leaves, parse, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
+import { variationBase } from './variation.js'
 import { characterScript, partScript } from './scripts.js'
 import { ABSORBED, crossedFamily } from './crossed.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
+const HU_FORMS = /** @type {readonly import('../adapter/types.js').VariationChoice[]} */ ([
+  { id: 'u6236', text: '戶', glyph: '戶' },
+  { id: 'u6237', text: '户', glyph: '户' },
+  { id: 'u6238', text: '戸', glyph: '戸' },
+])
+/** @type {Record<string, string>} */
+const HU_ID_BY_CHAR = { '戶': 'u6236', '户': 'u6237', '戸': 'u6238' }
+/** Verified pure-UCV-7 (戶/户/戸) native IVS mappings on Noto/AJ1 hosts (戸 horizontal ↔ 戶 slanted).
+ * Hosts whose IVS also alters another component (遍 辶, 扇 羽, 戻/捩 大→犬, 扉 VS19 非) are omitted.
+ * @type {Record<string, { plain: 'u6236' | 'u6237' | 'u6238', ivs: Partial<Record<'u6236' | 'u6237' | 'u6238', string>> }>} */
+const UCV7_IVS = {
+  '房': { plain: 'u6238', ivs: { u6236: '房\u{E0101}' } },
+  '扁': { plain: 'u6236', ivs: { u6238: '扁\u{E0100}' } },
+  '篇': { plain: 'u6236', ivs: { u6238: '篇\u{E0100}' } },
+  '偏': { plain: 'u6238', ivs: { u6236: '偏\u{E0101}' } },
+  '編': { plain: 'u6238', ivs: { u6236: '編\u{E0101}' } },
+  '翩': { plain: 'u6238', ivs: { u6236: '翩\u{E0101}' } },
+  '所': { plain: 'u6238', ivs: { u6236: '所\u{E0101}' } },
+  '扉': { plain: 'u6238', ivs: { u6236: '扉\u{E0101}' } },
+  '雇': { plain: 'u6238', ivs: { u6236: '雇\u{E0101}' } },
+  '顧': { plain: 'u6238', ivs: { u6236: '顧\u{E0101}' } },
+  '肩': { plain: 'u6238', ivs: { u6236: '肩\u{E0101}' } },
+  '啓': { plain: 'u6238', ivs: { u6236: '啓\u{E0101}' } },
+  '扈': { plain: 'u6238', ivs: { u6236: '扈\u{E0101}' } },
+  '滬': { plain: 'u6238', ivs: { u6236: '滬\u{E0101}' } },
+}
 
 /** Positional plain-character families indexed by `${place}\t${char}` for both the full component
  * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
@@ -140,7 +167,64 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
+  const huSites = part != null
+    ? leaves(withoutMarks(part)).filter(leaf => leaf.char != null && Object.hasOwn(HU_ID_BY_CHAR, leaf.char))
+    : []
+  for (const [index, leaf] of huSites.entries()) {
+    available.push({
+      id: 'VR/6236@' + leaf.path.join('.'),
+      label: '戶 · UCV 7',
+      ucv: '7',
+      subjects: ['戶', '户', '戸'],
+      forms: HU_FORMS,
+      occurrence: { kind: 'hu', path: leaf.path, form: HU_ID_BY_CHAR[/** @type {string} */ (leaf.char)], index, count: huSites.length },
+    })
+  }
   return available
+}
+
+/** Build the 3-button UCV 7 (戶 / 户 / 戸) variation family for an encoded host whose UCV 7 occurrences supply `ucv7Forms`,
+ * merging any pure-UCV-7 native IVS sequences (e.g. `房󠄁` VS18, `扁󠄀` VS17) into the same 3-tile grid.
+ * @param {string} baseSpelling
+ * @param {readonly { write: string, glyph?: string }[]} ucv7Forms
+ * @param {readonly string[]} [availableSequences]
+ * @returns {{ family: import('../adapter/types.js').VariationFamily, absorbed: Set<string> } | null} */
+export function ucv7FamilyFor(baseSpelling, ucv7Forms, availableSequences = []) {
+  const base = variationBase(baseSpelling) ?? baseSpelling
+  const ivsInfo = Object.hasOwn(UCV7_IVS, base) ? UCV7_IVS[base] : null
+  if (!ucv7Forms.length && !ivsInfo) return null
+  /** @type {Map<string, string>} */
+  const byGlyph = new Map()
+  for (const form of ucv7Forms) {
+    if (form.glyph) byGlyph.set(form.glyph, form.write)
+  }
+  const available = new Set(availableSequences)
+  /** @type {Set<string>} */
+  const absorbed = new Set()
+  if (ivsInfo) {
+    byGlyph.set(ivsInfo.plain, base)
+    for (const [id, seq] of Object.entries(ivsInfo.ivs)) {
+      if (seq && (!available.size || available.has(seq) || baseSpelling === seq)) {
+        byGlyph.set(id, seq)
+        absorbed.add(seq)
+      }
+    }
+  }
+  const forms = HU_FORMS.flatMap(choice => {
+    const text = byGlyph.get(choice.id) ?? (ucv7Forms.length ? base : null)
+    return text ? [{ id: choice.id, text, glyph: choice.glyph }] : []
+  })
+  if (forms.length < 2) return null
+  return {
+    family: {
+      id: 'ucv-grid/7',
+      label: '戶 · UCV 7',
+      ucv: '7',
+      subjects: [base],
+      forms,
+    },
+    absorbed,
+  }
 }
 
 /** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
@@ -173,6 +257,12 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
+    if (family.occurrence.kind === 'hu') {
+      if (part == null) return null
+      const nextChar = HU_FORMS.find(choice => choice.id === form)?.text ?? '戶'
+      const replaced = replaceAt(withoutMarks(part), [...family.occurrence.path], nextChar)
+      return replaced == null ? null : withMarks(replaced, marksOf(part))
+    }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
     }
