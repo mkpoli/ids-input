@@ -31,21 +31,27 @@ const HANGUL = [
   ['ㅅᄉᆺ', '人'], ['ㅆᄊᆻ', '从'], ['스', '亼'], ['ㅁᄆᆷ', '口'], ['ㅇᄋᆼ', '〇'],
   ['ㅣᅵ', '丨'], ['ㅡᅳ', '一'], ['ㄱᄀᆨ', '𠃍'], ['ㄴᄂᆫ', '𠃊'], ['ㄷᄃᆮ', '匚'],
 ]
+/** Latin and digit visual lookalikes (Unicode confusables for 〇). */
+const LATIN = [
+  ['Oo0', '〇'],
+]
 /** @type {Readonly<Record<string, string[]>>} */
 const SHAPES = {
   ...Object.fromEntries(Object.entries(KANA).map(([kana, components]) => [kana, [...components]])),
-  ...Object.fromEntries(HANGUL.flatMap(([shapes, component]) => [...shapes].map(shape => [shape, [component]]))),
+  ...Object.fromEntries([...HANGUL, ...LATIN].flatMap(([shapes, component]) => [...shapes].map(shape => [shape, [component]]))),
 }
 /** Query runs accept named targets such as 〇 without changing the renderer's component grammar. */
 export const SHAPE_COMPONENTS = new Set(Object.values(SHAPES).flat())
 
 /** A written shape and the components it may stand for. Search matches the shape itself first and
- * its lookalikes after; the description keeps the shape as written.
- * @typedef {{ shape: string, anyOf: string[] }} Shape */
+ * its lookalikes after; the description keeps the shape as written. A `literal` shape stands for
+ * itself only.
+ * @typedef {{ shape: string, anyOf: string[], literal?: boolean }} Shape */
 
 /** @param {string} token @param {string | undefined} next @returns {string | Shape} */
 export function searchShape(token, next) {
-  if (/^[\u3099-\u309C\uFF9E\uFF9F]/u.test(next ?? '')) return token
+  // A kana with a voicing mark after it is that kana alone, and stands for no lookalike.
+  if (/^[\u3099-\u309C\uFF9E\uFF9F]/u.test(next ?? '') && /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test([...token][0])) return { shape: token, anyOf: [token], literal: true }
   const base = [...token][0]
   const lookup = /^[\uFF66-\uFF9D\uFFA0-\uFFDC]$/u.test(base) ? base.normalize('NFKC') : base
   const choices = SHAPES[lookup]

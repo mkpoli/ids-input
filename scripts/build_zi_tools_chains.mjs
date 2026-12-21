@@ -5,8 +5,8 @@ import { writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { isDescription } from '../src/core/ids.js'
 
-const revision = 'da1e9f8a09e2ec8faaf176bac99203f978282041'
-const expected = '51f78d7d84f52fd73e5bc155c2239b737c58ce627d446894a809f1a36547ae18'
+const revision = '2f5edf58fe49e4a0dcaba73097756c5f0172da07'
+const expected = '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0'
 const response = await fetch(`https://raw.githubusercontent.com/yi-bai/ids/${revision}/ids_lv1.txt`)
 if (!response.ok) throw new Error(`Yi Bai IDS: HTTP ${response.status}`)
 const bytes = Buffer.from(await response.arrayBuffer())

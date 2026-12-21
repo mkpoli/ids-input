@@ -9,7 +9,6 @@ import { hasUnicodeGlyph } from '@han-compose/composer/unicode'
 import { paletteRows } from '../src/adapter/babelstone.js'
 import { GONGCHE_PARTS } from '../src/core/gongche.js'
 import { isNode, parse, write } from '../src/core/ids.js'
-import { COMPOSER_BASE } from '../demo/lib/composer.js'
 
 const read = name => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url)))
 const gz = url => JSON.parse(gunzipSync(readFileSync(url)))
@@ -35,7 +34,6 @@ it('draws every palette fallback as an editable component', async () => {
 it('accounts for the leaves of every shipped palette entry', () => {
   const rows = [...GONGCHE_PARTS, ...paletteRows(read('ids-parts.json')), ...gz(new URL('../data/small-seal.json.gz', import.meta.url)).parts]
   const remote = read('palette-remote-glyphs.json')
-  expect(remote.base).toBe(COMPOSER_BASE)
   const remoteKeys = new Set(remote.keys)
   const local = ['tangut', 'small-seal', 'bopomofo'].map(name => gz(engine(name)).records)
   const missing = new Set()

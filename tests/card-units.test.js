@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'bun:test'
 import { cardSvg } from '../worker/card.js'
-import { cardParts, characterFor, firstDrawn, namedFor, unitsFor } from '../worker/render.js'
+import { cardParts, characterFor, characterOf, firstDrawn, namedFor, outlineEmoji, unitsFor, waysToDraw } from '../worker/render.js'
 
 const env = { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }
 const drawing = { d: 'M0 0L100 0L100 100Z' }
@@ -47,5 +49,61 @@ describe('the ways a card may draw a sequence', () => {
     expect(asked).toEqual(['formed', 'plain'])
     expect(await firstDrawn(['plain', 'never asked'], draw)).toBe('drawing')
     await expect(firstDrawn(['formed', 'other'], draw)).rejects.toThrow('no outline for other')
+  })
+  it('rewrites custom components and their subtractions to what draws them', async () => {
+    expect(await waysToDraw(env, '㇯雋隹')).toEqual([{ sequence: '㇯雋隹', forms: false }])
+    const bytes = readFileSync(join(import.meta.dirname, '../data/custom-components.json.gz'))
+    const withCustom = {
+      ASSETS: {
+        fetch: async url => String(url).endsWith('/og/data/custom-components.json.gz')
+          ? new Response(bytes, { headers: { 'content-type': 'application/gzip' } })
+          : new Response(null, { status: 404 }),
+      },
+    }
+    for (const seq of ['㇯雋隹', '{33}', '&CDP-8DDF;', '&X-00033;']) {
+      expect(await waysToDraw(withCustom, seq)).toEqual([{ sequence: '\uF2C1', forms: false }])
+    }
+  })
+  it('resolves custom component aliases against ids-index (e.g. ⿹&X-00047;灬 -> 鳥)', async () => {
+    const { gzipSync } = await import('node:zlib')
+    const customBytes = readFileSync(join(import.meta.dirname, '../data/custom-components.json.gz'))
+    const indexBytes = gzipSync(JSON.stringify({ '⿹{47}灬': '鳥', '⿹{47}山': '島' }))
+    const withData = {
+      ASSETS: {
+        fetch: async url => {
+          const href = String(url)
+          if (href.endsWith('/og/data/custom-components.json.gz')) return new Response(customBytes, { headers: { 'content-type': 'application/gzip' } })
+          if (href.endsWith('/og/data/ids-index.json.gz')) return new Response(indexBytes, { headers: { 'content-type': 'application/gzip' } })
+          return new Response(null, { status: 404 })
+        },
+      },
+    }
+    expect(await characterOf(withData, '⿹&X-00047;灬')).toBe('鳥')
+    expect(await characterOf(withData, '⿹&CDP-8CBB;灬')).toBe('鳥')
+    expect(await characterOf(withData, '⿹&X-00047;山')).toBe('島')
+  })
+  it('normalizes multi-codepoint emoji clusters (VS16, skin tone, ZWJ) to their outlineable base glyph, preserving UCV forms', async () => {
+    expect(outlineEmoji('⿰木🍽️')).toBe('⿰木🍽')
+    expect(outlineEmoji('⿱山⿰石🤷‍♂️')).toBe('⿱山⿰石🤷')
+    expect(outlineEmoji('⿱山⿰石👩🏽‍💻')).toBe('⿱山⿰石👩')
+    expect(outlineEmoji('⿰木❤️')).toBe('⿰木❤')
+    expect(outlineEmoji('⿰木🐱')).toBe('⿰木🐱')
+    expect(await waysToDraw(env, '⿰木🍽️')).toEqual([{ sequence: '⿰木🍽', forms: false }])
+    expect(await waysToDraw(env, '⿱山⿰石🤷‍♂️')).toEqual([{ sequence: '⿱山⿰石🤷', forms: false }])
+    expect(await waysToDraw(env, '⿰木🐱')).toEqual([{ sequence: '⿰木🐱', forms: false }])
+    const { gzipSync } = await import('node:zlib')
+    const ucvBytes = gzipSync(readFileSync(join(import.meta.dirname, '../data/ucv.json')))
+    const withUcv = {
+      ASSETS: {
+        fetch: async url => String(url).endsWith('/og/data/ucv.json.gz')
+          ? new Response(ucvBytes, { headers: { 'content-type': 'application/gzip' } })
+          : new Response(null, { status: 404 }),
+      },
+    }
+    const ways = await waysToDraw(withUcv, '⿰壬q0012🍽️')
+    expect(ways).toHaveLength(2)
+    expect(ways[0].forms).toBe(true)
+    expect(ways[0].sequence.includes('\uFE0F')).toBe(false)
+    expect(ways[1]).toEqual({ sequence: '⿰壬🍽', forms: false })
   })
 })

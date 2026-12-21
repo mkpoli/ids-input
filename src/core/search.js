@@ -16,9 +16,11 @@
 // spans of it the terms matched, for highlighting.
 import { EMPTY_MARKS, UNKNOWN, arity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, parse, partAt, replaceAt, splitDescription, write } from './ids.js'
 
+import { assimilationEquivalents } from '@han-compose/composer/assimilation-forms'
 import { unalias } from './aliases.js'
 import { lookupChar, tokens, unencoded } from './decompose.js'
 import { createStructuralSearch } from './structural-search.js'
+import { reassociateTrees } from './reassociate.js'
 import { normalizeSubtractionText } from './subtraction.js'
 import { searchShape, SHAPE_COMPONENTS } from './search-shapes.js'
 
@@ -150,7 +152,9 @@ export function parseQuery(text, { literal = false } = {}) {
     const matching = shape.replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     // Loose marks annotate a description; they are not parts of the shape to find.
     const source = isSequence(matching) ? splitDescription(matching).base : matching
-    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1]))
+    // A voicing mark after the last kana is among the loose marks, and still keeps that kana literal.
+    const after = matching.startsWith(source) ? matching.slice(source.length) : ''
+    const typed = tokens(source), list = literal ? typed : typed.map((token, i) => searchShape(token, typed[i + 1] ?? after))
     if (isSequence(shape)) {
       const cursor = { at: 0 }
       /** @returns {Pattern} */
@@ -264,7 +268,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
   /** @param {string} c */
   const fold = c => forms.get(c) ?? forms.get([...c][0]) ?? c
   /** @param {QueryLeaf} leaf */
-  const choices = leaf => [...new Set((typeof leaf === 'string' ? [leaf] : [leaf.shape, ...leaf.anyOf]).map(fold))]
+  const choices = leaf => typeof leaf !== 'string' && leaf.literal ? [fold(leaf.shape)] : [...new Set((typeof leaf === 'string' ? [leaf, ...assimilationEquivalents(leaf)] : [leaf.shape, ...leaf.anyOf, ...assimilationEquivalents(leaf.shape)]).map(fold))]
   /** @type {Map<string, Tree[]>} */
   const trees = new Map()
   /** @param {string} char @returns {Tree[]} */
@@ -909,10 +913,10 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
    * The characters `query` finds, closest first, at most `limit`, and how many there are. With
    * `all`, every matching character is also returned in order, however few hits are written.
    * @param {string} query
-   * @param {{ limit?: number, literal?: boolean, componentLookup?: boolean, all?: boolean }} [options]
+   * @param {{ limit?: number, literal?: boolean, componentLookup?: boolean, all?: boolean, reassociate?: boolean }} [options]
    * @returns {{ hits: Hit[], total: number, characters?: string, problem?: 'empty' | 'extra' | 'terms' }}
    */
-  function search(query, { limit = 60, literal = false, componentLookup = true, all = false } = {}) {
+  function search(query, { limit = 60, literal = false, componentLookup = true, all = false, reassociate = true } = {}) {
     // zi.tools uses a wildcard on one side of ㇯ for component lookup. An empty editor slot
     // means the same thing for search, while ？ remains accepted in imported expressions.
     const special = componentLookup ? componentQuery(query) : null
@@ -921,6 +925,45 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
     const normalized = (query ?? '').split(/[\s\u3000]+/).map(term => term ? normalizeTerm(term) : term).join(' ')
     const { terms, problem } = parseQuery(normalized, { literal })
     if (problem) return { hits: [], total: 0, problem }
+    /** Fallback for single-structure queries whose grouping differs from the table's (e.g. ⿸尼日 → ⿸尸⿱匕日 → 㞓). */
+    const tryReassociated = () => {
+      if (!reassociate || terms.length !== 1 || terms[0].kind !== 'structure') return null
+      const parsed = parse(terms[0].text, { open: true })
+      if (parsed.problem || !isNode(parsed.tree)) return null
+      /** @param {string} char @returns {import('./ids.js').Node[]} */
+      const expand = char => {
+        /** @type {import('./ids.js').Node[]} */
+        const out = []
+        for (const text of table.get(char) ?? []) {
+          const p = parse(text).tree
+          if (p && typeof p !== 'string') out.push(p)
+        }
+        return out
+      }
+      const variants = reassociateTrees(parsed.tree, expand)
+      if (!variants.length) return null
+      /** @type {Map<string, Hit>} */
+      const byChar = new Map()
+      /** @type {Set<string>} */
+      const allChars = new Set()
+      for (const variant of variants) {
+        const res = search(write(variant), { limit: Infinity, literal, componentLookup: false, all, reassociate: false })
+        if (res.problem) continue
+        for (const hit of res.hits) {
+          const prior = byChar.get(hit.char)
+          if (!prior || hit.score < prior.score) byChar.set(hit.char, hit)
+        }
+        if (all && res.characters) for (const c of res.characters) allChars.add(c)
+      }
+      if (!byChar.size) return null
+      const sorted = [...byChar.values()]
+        .sort((a, b) => a.score - b.score || tier(a.char) - tier(b.char) || /** @type {number} */ (a.char.codePointAt(0)) - /** @type {number} */ (b.char.codePointAt(0)))
+      const hits = sorted.slice(0, limit)
+      const characters = all ? [...allChars]
+        .sort((a, b) => tier(a) - tier(b) || /** @type {number} */ (a.codePointAt(0)) - /** @type {number} */ (b.codePointAt(0)))
+        .join('') : undefined
+      return { hits, total: all ? allChars.size : byChar.size, ...(all ? { characters } : {}) }
+    }
     const by = index()
     // Each leaf needs one of its alternatives. Keep the descriptions' keys separate: an イ
     // query may find 人 or 井, but a literal 人 query must never start finding 井.
@@ -937,7 +980,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
       }
       return all
     })
-    if (required.some(needs => needs.some(ids => !ids.length))) return { hits: [], total: 0 }
+    if (required.some(needs => needs.some(ids => !ids.length))) return tryReassociated() ?? { hits: [], total: 0 }
     // Literal target tokens requested by component-run terms, so matches using exact characters as
     // typed rank ahead of characters reached only through form equivalents.
     /** @type {Map<string, number>} */
@@ -1098,6 +1141,10 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
         && literally(terms[0].tree, best.tree)
         && !EMPTY_MARKS.some(mark => terms[0].text.includes(mark)) && !terms[0].text.includes(UNKNOWN)
       found.push({ char, tree: best.tree, paths: best.paths, score: (exact ? -EXACT : 0) + best.lookalikes * LOOKALIKE + best.folded * FOLD_PENALTY + best.score + tier(char) * 15 })
+    }
+    if (!found.length) {
+      const fallback = tryReassociated()
+      if (fallback) return fallback
     }
     found.sort((a, b) => a.score - b.score || tier(a.char) - tier(b.char) || /** @type {number} */ (a.char.codePointAt(0)) - /** @type {number} */ (b.char.codePointAt(0)))
     // Only the hits handed back are written out, with their spans.

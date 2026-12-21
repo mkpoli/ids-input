@@ -515,7 +515,7 @@
       <div class="grid">
         <div class="ui-card">
           <h3>Range and colour</h3>
-          <RangeField label="Margin" min={0} max={0.25} step={0.01} bind:value={range}
+          <RangeField label="Margin" min={0} max={0.25} step={0.01} defaultValue={0.06} bind:value={range}
             hint="The control is 24 px tall; the track is not the target.">
             {#snippet valueLabel()}<span class="value">{Math.round(range * 100)}%</span>{/snippet}
           </RangeField>

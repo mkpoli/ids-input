@@ -1,15 +1,38 @@
 <script module>
   import { variationOf, withVariation } from '../core/variation.js'
-  import { grassIVS, grassShape } from '@han-compose/composer/variants'
+  import { placeAt } from '../core/positional.js'
+  import { variationFamiliesOfPart } from '../core/variation-families.js'
+  import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
   import { isNode, partAt, write } from '../core/ids.js'
 
   /** @param {import('./editor.svelte.js').Editor} editor */
   export function grassForm(editor) {
     const { picked: part, chosen, tree } = editor
-    if (typeof part === 'string') return grassShape(variationOf(part))
+    if (typeof part === 'string') {
+      const varied = variationOf(part)
+      return grassShape(varied) ?? grassShape(partKey(varied)) ?? null
+    }
     if (!isNode(part) || write(part) !== '⿰十十' || chosen?.at(-1) !== 0) return null
     const parent = partAt(tree, chosen.slice(0, -1))
     return isNode(parent) && ['⿱', '⿳'].includes(parent.op) ? '⺿' : null
+  }
+
+  /** Variation families for the chosen part, plus any non-occurrence families of characters it merges to.
+   * @param {import('./editor.svelte.js').Editor} editor */
+  function familiesFor(editor) {
+    const place = editor.chosen ? placeAt(editor.tree, editor.chosen) : null
+    const direct = variationFamiliesOfPart(editor.picked, editor.adapter.variationFamilies, { place })
+    if (!isNode(editor.picked) || !editor.merges.length) return direct
+    const seen = new Set(direct.map(family => family.id))
+    const merged = [...direct]
+    for (const char of editor.merges) {
+      for (const family of variationFamiliesOfPart(char, editor.adapter.variationFamilies, { place })) {
+        if (family.occurrence || seen.has(family.id)) continue
+        seen.add(family.id)
+        merged.push(family)
+      }
+    }
+    return merged
   }
 
   /** What can stand in place of the editor's chosen part, in groups by how it was found.
@@ -17,12 +40,13 @@
   export function alternativeGroups(editor) {
     const picked = editor.picked, found = editor.alternatives.found
     const part = typeof picked === 'string' ? picked : ''
-    const swaps = part ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
+    const swaps = part || isNode(picked) ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
     const extra = found.filter(({ text }) => !splits.includes(text) && !merges.includes(text) && !swaps.some(swap => swap.char === text))
     return {
       swaps, splits, merges,
       merged: extra.filter(option => option.operation === 'merge'),
       split: extra.filter(option => option.operation === 'expand'),
+      layout: extra.filter(option => option.operation === 'layout'),
       both: extra.filter(option => option.operation === 'both'),
     }
   }
@@ -31,7 +55,7 @@
    * @param {import('./editor.svelte.js').Editor} editor @param {number} [unifiable] how many UCV entries offer a form */
   export function hasAlternatives(editor, unifiable = 0) {
     const groups = alternativeGroups(editor), search = editor.alternatives
-    return Boolean(grassForm(editor)) || (typeof editor.picked === 'string' && unifiable > 0) || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.both.length > 0
+    return familiesFor(editor).length > 0 || Boolean(grassForm(editor)) || unifiable > 0 || groups.swaps.length + groups.splits.length + groups.merges.length + groups.merged.length + groups.split.length + groups.layout.length + groups.both.length > 0
       || search.truncated || search.failed
   }
 </script>
@@ -42,18 +66,21 @@
   // splitting and merging, and with `variations` the forms the IRG unifies with it (its UCV entries),
   // each under its own heading. `onchoose` hears an alternative being used; `onspent`, the search
   // asked for more having found everything. With nothing to offer it shows nothing.
+  import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { createUnifiable } from './unifiable.svelte.js'
 
-  /** @type {{ editor: import('./editor.svelte.js').Editor, variations?: boolean, variationsHref?: ((entry: string) => string) | null, onchoose?: () => void, onspent?: () => void }} */
-  let { editor, variations = false, variationsHref = null, onchoose, onspent } = $props()
+  /** @type {{ editor: import('./editor.svelte.js').Editor, variations?: boolean, showFamilies?: boolean, variationsHref?: ((entry: string) => string) | null, onchoose?: () => void, onspent?: () => void }} */
+  let { editor, showFamilies = true, variations = false, variationsHref = null, onchoose, onspent } = $props()
   const t = $derived(editor.t)
   const uid = $props.id()
   const search = $derived(editor.alternatives)
   const groups = $derived(alternativeGroups(editor))
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
+  const families = $derived(familiesFor(editor))
   const grass = $derived(grassForm(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
+  const subject = $derived(part || written)
   const unifiable = createUnifiable(() => editor, () => variations)
   $effect(() => { search.load() })
 
@@ -71,6 +98,7 @@
 
 {#if hasAlternatives(editor, unifiable.entries.length)}
 <div class="ids-options">
+  {#if showFamilies && editor.chosen}{#each families as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={picked} {t} {family} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => choose(() => editor.put(replacement, editor.chosen))} onpreview={replacement => { if (replacement !== null && editor.chosen) editor.previewReplacement(replacement, editor.chosen); else editor.clearPreview() }} />{/each}{/if}
   {#if grass}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-grass`}>
       <span class="ids-option-label" id={`${uid}-grass`}>{t('ids.grass.head')}</span>
@@ -89,13 +117,13 @@
       <span class="ids-option-label" id={`${uid}-replace`}>{t('ids.alternatives.replace')}</span>
       <div class="ids-option-items">
         {#each groups.swaps as item (item.char)}
-          <button type="button" class="ids-swap" disabled={editor.disabled} title={item.count ? `${part} → ${item.char} · ${item.count}` : `${part} → ${item.char}`}
+          <button type="button" class="ids-swap" disabled={editor.disabled} title={item.count ? `${subject} → ${item.char} · ${item.count}` : `${subject} → ${item.char}`}
             draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', item.char)} onclick={() => choose(() => editor.take(item.char))}>{item.char}</button>
         {/each}
       </div>
     </div>
   {/if}
-  {#if part && unifiable.entries.length}
+  {#if unifiable.entries.length}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-unified`}>
       <span class="ids-option-label" id={`${uid}-unified`}>{t('ids.alternatives.unifiable')}</span>
       {#each unifiable.entries as entry (entry.id)}
@@ -107,7 +135,7 @@
             {#if form.write}
               {@const text = form.write}
               <!-- A component with an identifier is put as written: `take` would read its letters as typed operators. -->
-              <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${part} → ${text}`} aria-label={`${part} → ${text}`}
+              <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${subject} → ${text}`} aria-label={`${subject} → ${text}`}
                 draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', text)} onclick={() => choose(() => form.text ? editor.take(text) : editor.put(text, editor.chosen))}>
                 {#if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
               </button>
@@ -144,6 +172,16 @@
             onclick={() => choose(() => editor.take(sequence))}>{sequence}</button>
         {/each}
         {#each groups.split as option (option.text)}
+          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  {#if groups.layout.length}
+    <div class="ids-option-group" role="group" aria-labelledby={`${uid}-layout`}>
+      <span class="ids-option-label" id={`${uid}-layout`}>{t('ids.alternatives.layout')}</span>
+      <div class="ids-option-items">
+        {#each groups.layout as option (option.text)}
           <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
         {/each}
       </div>

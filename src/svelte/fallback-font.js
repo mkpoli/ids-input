@@ -16,6 +16,19 @@ const STYLE = 'oblique 0deg'
 const SHARDS = new Set()
 /** @type {Record<string, string>} */
 let published = {}
+/** The dev server's addresses for the shards, the fonts directory's files as URL imports.
+ * @type {Record<string, string>} */
+const DEV_SHARDS = {}
+/** Each published shard's range, from the stylesheet the builder wrote. @type {Map<string, string>} */
+const RANGES = new Map()
+for (const [, name, range] of (await import('../../fonts/unicode.css?raw')).default.matchAll(/url\("\.\/unicode\/([0-9a-f]{3})\.woff2"\)[^}]*unicode-range:([^}]*)\}/g)) RANGES.set(name, range)
+// Each shard as a module URL the dev server serves; the build hashes them into its asset folder and
+// names them in `unicode.json` instead.
+const DEV = import.meta.glob('../../fonts/unicode/*.woff2', { query: '?url', import: 'default', eager: true })
+for (const [path, url] of Object.entries(DEV)) DEV_SHARDS[/\/([0-9a-f]{3})\.woff2$/.exec(path)?.[1] ?? path] = url
+
+// The shards are known before `unicode.json` is asked for: its answer can come while this module still
+// awaits the stylesheet, and a callback reading them then would throw, leaving every shard unloaded.
 // While developing, the sheet names the shards; the build writes `unicode.json` with their names.
 // A dev server answers a file it does not have with the page itself, so only JSON is read.
 const ready = download(new URL('unicode.json', new URL('./', document.baseURI)))
@@ -27,17 +40,6 @@ const ready = download(new URL('unicode.json', new URL('./', document.baseURI)))
     for (const name of Object.keys(DEV_SHARDS)) SHARDS.add(name)
   })
   .catch(() => { for (const name of Object.keys(DEV_SHARDS)) SHARDS.add(name) })
-
-/** The dev server's addresses for the shards, the fonts directory's files as URL imports.
- * @type {Record<string, string>} */
-const DEV_SHARDS = {}
-/** Each published shard's range, from the stylesheet the builder wrote. @type {Map<string, string>} */
-const RANGES = new Map()
-for (const [, name, range] of (await import('../../fonts/unicode.css?raw')).default.matchAll(/url\("\.\/unicode\/([0-9a-f]{3})\.woff2"\)[^}]*unicode-range:([^}]*)\}/g)) RANGES.set(name, range)
-// Each shard as a module URL the dev server serves; the build hashes them into its asset folder and
-// names them in `unicode.json` instead.
-const DEV = import.meta.glob('../../fonts/unicode/*.woff2', { query: '?url', import: 'default', eager: true })
-for (const [path, url] of Object.entries(DEV)) DEV_SHARDS[/\/([0-9a-f]{3})\.woff2$/.exec(path)?.[1] ?? path] = url
 
 /** @type {Map<string, Promise<FontFace>>} */
 const faces = new Map()

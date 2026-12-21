@@ -207,6 +207,29 @@ descriptions of the IRG component variation entries the component is a form of (
 UCV #1, 間 for 閒 in NUCV #325), each under its entry; choosing one writes it in the component's
 place. `componentForms(part, { sequences, ucv })` in the core gives that list.
 
+An entry also reaches a part in which two of its forms differ: 黑 ⿱&X-00067;灬 and 黒 ⿱里灬 differ
+in &X-00067; and 里 above 灬, so the 里 of 黙 ⿱⿰里犬灬 is offered as &X-00067; under UCV #184.
+`data/ucv-parts.json` (`bun scripts/build_ucv_parts.mjs`, from `data/ucv.json` and the BabelStone
+descriptions) lists each such part with its frame, and `partChoices(tree, path, host)` in the core
+finds them. An entry of level 2 holds only in the characters it lists, so its parts are offered only
+for such a `host` (UCV #186 東/柬 in 煉); `IdsTree` takes it as `char`.
+`describedCharacters(tree, adapter.encoded)` finds the host of a tree opened down to its strokes:
+⿰火⿻木日 is ⿰火東, which is 煉. Inside a character, an entry of one of its components is offered
+too, one component at a time (嚜 → 墨 → 黑): an entry of level 1 at any depth, one of level 2 where
+it lists the character.
+
+An embedded editor can supply its own catalogue through `adapter.variationFamilies(text)`.
+The lookup receives the exact spelling of the selected character, custom component or IDS subtree and returns its families, including when reopened from a saved form.
+Hosts with a registry can pass its lookup directly:
+
+```js
+const adapter = { ...baseAdapter, variationFamilies: registry.familiesFor }
+```
+
+Each family has an `id`, `subjects` (the spellings it describes), and `forms` with an `id` and exact `text`.
+Give a form an optional `outline: { d, viewBox }` to supply its drawing, or use the adapter's `icon` and `drawing` as elsewhere in the editor.
+The tree menu and selected-part panel offer each family's shapes independently. Set `evidenceOnly: true` to reserve a family for source evidence.
+
 A form of an entry that no code point names is written with zi.tools' variant identifier after the
 component: `壬q0012` is the second form of UCV #1. An adapter that answers `formed(sequence)`
 (`babelStoneAdapter({ variations })` over `data/ucv.json`) has the menu offer those forms too, and
@@ -912,8 +935,8 @@ recognition falls back to them.
 
 A description is drawn by [han-compose](https://github.com/mkpoli/han-compose)'s composing engine,
 the package `@han-compose/composer` (MIT): the same engine that draws it in the terminal and in the
-static files its `export-web` writes. The package is not on npm yet, so `package.json` reads it from
-`../composer`, which has to be a checkout of han-compose's `js/` folder. Han descriptions read that export — a manifest, the learned
+static files its `export-web` writes. `package.json` reads it from han-compose's `package` branch, and
+the `han-compose` workflow moves `bun.lock` to each package published there. Han descriptions read that export — a manifest, the learned
 layout, and the records of every character and the host lists of every (place, operand), packed into
 gzipped shards by the first three hex digits of their SHA-256 (`g/<hhh>.json`, `p/<hhh>.json`) — so a
 sequence loads only the shards its parts fall in. Tangut, Bopomofo, New Korean, Shuishu, Small Seal,
@@ -941,8 +964,8 @@ which are laid out as equal cells. Under Vite, keep both packages out of depende
 (`optimizeDeps: { exclude: ['ids-input', '@han-compose/composer'] }`) so the Worker's URL resolves;
 `composerPreview({ base, worker })` takes a function making the Worker for other bundlers.
 
-The demo draws Sans from `https://ids-input-composer.mkpoli.workers.dev/a83fc941166b-sans-compose-layout-v4-f7+variants/`,
-Serif from the serif export, Regular Kai from the TW-Kai export, Fangsong from the Zhuque Fangsong export, and Wen Kai from the Kureedo export; `?composer=<url>` or
+The demo draws Sans from `https://ids-input-composer.mkpoli.workers.dev/c66fb03ecbf9-sans-compose-layout-v4-f7/`,
+Serif from the serif export, Woodblock from the Nôm Na Tống export, Regular Kai from the TW-Kai export, Fangsong from the Zhuque Fangsong export, and Wen Kai from the Kureedo export; `?composer=<url>` or
 `VITE_COMPOSER_BASE` points every face at another copy of one export. A face that cannot draw a
 description draws the encoded character it names in that face, else the Sans export's drawing.
 
@@ -1041,9 +1064,10 @@ letters such as L and R side by side go in from the part field, one slot at a ti
 - `data/ids-parts.json`: its first-stroke column adapts Rime’s five-stroke dictionary (LGPL-3.0);
   source notices and licence texts are in `data/licences/`.
 - `fonts/`: Plangothic, Noto Sans CJK JP and BabelStone Han PUA subsets (about 490 KB together),
-  Noto Serif Tangut (1 MB), Zhuque Fangsong (4.8 MB), Zhuque Label (10 KB), Kureedo (2.8 MB), Kureedo
+  Noto Serif Tangut (1 MB), Nôm Na Tống (6.8 MB), NomNaTong Label (10 KB), Zhuque Fangsong (4.8 MB), Zhuque Label (10 KB), Kureedo (2.8 MB), Kureedo
   Label (23 KB) and GenZui Sans (2.3 MB); the
-  BabelStone subset is under the Arphic Public License, the rest SIL Open Font License 1.1.
+  BabelStone subset is under the Arphic Public License, Nôm Na Tống under the MIT License, the rest
+  SIL Open Font License 1.1.
 - `@han-compose/composer`: han-compose's composing engine, MIT, with its own outlines of Noto Serif
   Tangut (SIL OFL 1.1, `fonts/OFL-NotoSerifTangut.txt`), Noto Sans CJK JP and Plangothic (SIL OFL
   1.1, texts in `fonts/OFL-NotoSansCJK.txt` and `fonts/OFL-Plangothic.txt`) and its Unicode fallback.
@@ -1309,6 +1333,10 @@ the kana and Hangul shapes the search reads as component spellings. The files li
 `data/open-data/`, are built by `bun scripts/build_open_ids.mjs`, and are dedicated to the public
 domain (CC0 1.0). Read the files, starting from `manifest.json`; do not scrape the rendered pages.
 
+`data/open-data/ivd/` describes each of the 29,642 sequences of the Ideographic Variation Database by
+an IDS read from GlyphWiki, Noto CJK and IPAmj明朝, its descriptions also under CC0 1.0; its README
+gives the method, the status of each description and its limits. `scripts/build_ivd_ids.py` builds it.
+
 ## The workshop
 
 The demo is a full-width workshop with one tab for each description being edited, in a strip below
@@ -1483,6 +1511,22 @@ and writes, how it composes, which controls it has, coverage, deployment, measur
 licences, with sources for every claim. Cells say "—" where no public source documents a value.
 The About dialog and the comparison page link it.
 
+### Typesetting
+
+`/typeset.html` sets a passage in one of the six faces. A description written in the text
+(`會⿰禾⿱尤旨山`) is one character: the composer draws it in the face, and the browser builds a
+TrueType font for the passage with that drawing at a Private Use Area code point (U+E000 on) and the
+other characters' outlines from the face's own font (TW-Kai, Nôm Na Tống, Zhuque Fangsong, Kureedo
+and GenZui Sans, read with fontkit in a Worker). Sans and Serif draw their ideographs, kana and Hangul
+from the export as well. The page lays the passage out horizontally or vertically in that font and
+saves it as PNG or SVG outlines, as the font, or as the text in the font's code points. Each character
+on the page opens the IDS input on it (click, or Enter after moving with the arrow keys), with a
+drawing in the face; Use writes the sequence in its place, and an unchanged character stays as it was. The Typst view
+compiles a document in the same font with [typst.ts](https://github.com/Myriad-Dreamin/typst.ts)
+and saves a PDF, an SVG or the `.typ` source; its compiler's WebAssembly (28 MB) is read from
+jsDelivr at the pinned version, as the site serves no file over 25 MiB. The downloaded font carries
+its face font's copyright and licence records.
+
 ## Inspired by
 
 The editor's operator palette, split, swap and unwrap follow 字統网 (zi.tools) and 字海网 (yedict);
@@ -1535,7 +1579,7 @@ bun run dev             # the demo on a dev server
 bun run build:demo      # the demo into dist/
 bun run build:site      # assets into dist/, share-card Worker into dist-worker/
 bun run dev:worker      # the worker and dist/ locally, on port 8787
-bun run build:example-drawings   # the examples' drawings, after COMPOSER_BASE changes
+bun run build:example-drawings   # the examples' drawings and cards, after a composer export changes
 bun run build:baishi-cheatsheet  # the cheatsheet's outlines, after COMPOSER_BASE or its cards change
 bun run build:sketch-parts       # the drawing search's glyph masks, after a font change
 ```
@@ -1598,9 +1642,11 @@ the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The w
 reads the sequence out of the path, writes the tags a link preview needs, and leaves every other
 request to the assets.
 
-The prepared drawings in `demo/lib/example-drawings.json` are composed once from the export at
-`demo/lib/composer.js`'s `COMPOSER_BASE`; `bun run build:example-drawings` rebuilds them, and
-`tests/example-drawings.test.js` fails while the file and the export disagree.
+The prepared drawings in `demo/lib/example-drawings.json` are composed once from the Sans export at
+`demo/lib/composer.js`'s `COMPOSER_BASE`. The other faces' example cards read their paths from
+`demo/lib/example-art-<face>.json`, composed from each face's export and loaded when that face is
+chosen. `bun run build:example-drawings` rebuilds both, and `tests/example-drawings.test.js` and
+`tests/example-art.test.js` fail while the files and the exports disagree.
 
 The zi.tools IDS cheatsheet (`demo/lib/baishi-cheatsheet.js`) quotes Yi Bai's data at one commit and
 colours the contours of real outlines. `bun run build:baishi-cheatsheet` looks every quotation up in
@@ -1610,13 +1656,21 @@ composer's drawing of each sequence no outline has, and each written component's
 tooltips; `tests/baishi-cheatsheet.test.js` fails while the cards and the file disagree. The sheet's
 anchors are those of `demo/lib/baishi-sections.js`, shared with the specification page.
 
-The font menu selects the Serif illustrations at `?face=serif`. Rebuild the Serif export with
+The font switch selects the Serif illustrations at `?face=serif`. Rebuild the Serif export with
 `bun run build:baishi-serif [export-folder]`. Review changed contours against
 `demo/lib/baishi-serif-layers.json` before accepting a redraw with `--redrawn`.
-For the separately cited shapes, run `node scripts/build_baishi_ten.mjs`, then
+For the separately cited shapes, run `node scripts/build_baishi_ten.mjs`,
+`uv run scripts/build_baishi_variant_glyphs.py FONT_DIR`,
+`uv run scripts/build_baishi_spec_glyphs.py FONT_DIR`,
 `uv run scripts/build_baishi_font_glyphs.py FONT_DIR` and
 `uv run scripts/build_baishi_serif_glyphs.py FONT_DIR`. The sheets retain the guide's
 illustration for 父 (qq222). An unillustrated tooltip entry gives its original IDS.
+
+The `口y` specimen follows the upper enclosure of the KP form of 𢡌 in
+[Yi Bai’s row 37913](https://github.com/yi-bai/ids/blob/2597437b928e8d530b7ae09cf53fe5ec7868569c/ids_lv0.txt#L37913).
+The lower `口.` has the same lower-left serif in
+[KP1-43EE (Unicode 18.0, p. 187)](https://www.unicode.org/Public/18.0.0/charts/PDF/U20000.pdf#page=187).
+The illustration takes the upper frame from [GlyphWiki’s KP variant of 𡞔](https://glyphwiki.org/wiki/u21794-var-004@1).
 
 `data/sketch-parts.json.gz` is built by `scripts/build_sketch_parts.py` from the bundled faces and
 the system Noto Sans CJK JP (`NOTO_SANS_CJK` overrides its path). `tests/sketch-data.test.js` reads

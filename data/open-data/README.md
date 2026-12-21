@@ -9,7 +9,7 @@ The format is `ids-input/open-ids`, version 1.
 ## Scope
 
 The records are the workshop's curated examples, not a complete IDS corpus. A row whose `ids` is a
-character alone is not a description and is left out: 76 such rows stay in the workshop's examples,
+character alone is not a description and is left out: 77 such rows stay in the workshop's examples,
 including the single-character Geba forms and their abbreviations.
 
 The 8 Small Seal descriptions come from CHISE's GPL-2.0-or-later data. They stay in
@@ -25,6 +25,8 @@ The 8 Small Seal descriptions come from CHISE's GPL-2.0-or-later data. They stay
 | `equivalences.json` | The 48 kana and 10 Hangul shapes the search reads as component spellings. |
 | `equivalences.tsv` | The same table, one row per shape family. |
 | `manifest.json` | Counts and file sizes, read by the site page. |
+
+The IDS of the Ideographic Variation Database's sequences are a dataset of their own, in `ivd/`.
 
 ## Use the files
 

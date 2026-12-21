@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { chainStrokes } from '../src/core/chain-shape.js'
-import { COMPOSER_BASE } from '../demo/lib/composer.js'
 import { LOCALES, appMessages } from '../demo/lib/locales.js'
 import { readGrammar } from '../demo/lib/railroad.js'
 import {
@@ -126,8 +125,8 @@ describe('the cheatsheet\'s cards', () => {
       ...SHEET.map(section => `cheatsheet.section.${section.label}`), ...Object.values(GROUP_LABELS).map(name => `cheatsheet.${name}`),
       ...cards.flatMap(card => [card.label && `cheatsheet.label.${card.label}`, card.hint && `cheatsheet.hint.${card.hint}`]),
       ...SHEET.flatMap(section => (section.groups ?? []).flatMap(group => (group.legends ?? []).flatMap(legend => [`cheatsheet.label.${legend.id}`, `cheatsheet.hint.${legend.id}`]))),
-      ...['default', 'source', 'style', 'position', 'ucv', 'analogy', 'mirror', 'other'].filter(kind => kind !== 'default').map(kind => `cheatsheet.tip.list.${kind}`),
-      'cheatsheet.tip.operator.1', 'cheatsheet.tip.operator.2', 'cheatsheet.tip.operator.3', 'cheatsheet.tip.tag.source', 'cheatsheet.tip.tag.style', 'cheatsheet.tip.tag.other',
+      ...['default', 'source', 'style', 'position', 'ucv', 'analogy', 'mirror', 'misc'].filter(kind => kind !== 'default').map(kind => `cheatsheet.tip.list.${kind}`),
+      'cheatsheet.tip.operator.1', 'cheatsheet.tip.operator.2', 'cheatsheet.tip.operator.3', 'cheatsheet.tip.tag.source', 'cheatsheet.tip.tag.style', 'cheatsheet.tip.tag.misc',
     ].filter(Boolean)
     for (const [code] of LOCALES) for (const key of keys) expect(appMessages(code)[key], `${code} ${key}`).toBeString()
   })
@@ -165,9 +164,7 @@ describe('the links between the cheatsheet and the specification', () => {
 })
 
 describe('the prepared outlines', () => {
-  it('come from the composer export the demo uses and the data the cards quote', () => {
-    expect(outlines.base).toBe(COMPOSER_BASE)
-    expect(outlines.composer.style).toBe('sans')
+  it('come from the data the cards quote', () => {
     expect(outlines.data).toEqual({ commit: SOURCE.commit, sha256: SOURCE.sha256 })
   })
   it('were built from the quotations the cards make now', () => {
@@ -211,8 +208,6 @@ describe('the prepared outlines', () => {
 describe('the Serif cheatsheet', () => {
   it('assigns every contour of each Serif drawing to the quoted parts', async () => {
     const serif = await import('../demo/lib/baishi-serif.js')
-    const { COMPOSER_BASES } = await import('../demo/lib/composer.js')
-    expect(serif.base).toBe(COMPOSER_BASES.serif)
     for (const card of cards) for (const quote of card.quotes) {
       for (const [entry, original] of quote.glyphs.entries()) {
         if (!original || original === 'composed') continue

@@ -1,17 +1,15 @@
 name: Desktop
 # The desktop app for Windows, macOS and Linux. A `desktop-v*` tag publishes a release with the
-# installers; a pull request that changes the app, or a manual run, builds them as artifacts only.
+# installers; a manual run builds them as artifacts only.
 on:
   push:
     tags: ['desktop-v*']
-  pull_request:
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 jobs:
   build:
     strategy:
@@ -53,7 +51,6 @@ jobs:
         run: |
           version=$(jq -r .version package.json)
           [ "$GITHUB_REF_NAME" = "desktop-v$version" ] || { echo "::error::$GITHUB_REF_NAME does not match package.json $version"; exit 1; }
-      - uses: ./.github/actions/composer
       - run: bun install --frozen-lockfile
       # The export changes only with COMPOSER_BASE; the fetch fills in whatever the cache lacks.
       - uses: actions/cache@v4

@@ -66,11 +66,11 @@ const fu222 = {
 /** The data every sequence is quoted from. */
 export const SOURCE = {
   repository: 'https://github.com/yi-bai/ids',
-  commit: '2597437b928e8d530b7ae09cf53fe5ec7868569c',
-  date: '2026-10-31',
+  commit: '2f5edf58fe49e4a0dcaba73097756c5f0172da07',
+  date: '2026-12-01',
   sha256: {
-    'ids_lv0.txt': 'af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474',
-    'ids_lv1.txt': 'aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf',
+    'ids_lv0.txt': '46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052',
+    'ids_lv1.txt': '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0',
   },
 }
 /** The document the notation is read from. */

@@ -1,7 +1,7 @@
 (* zi.tools IDS Extension：zi.tools数据库的延展IDS（其文档称“白式”）语法，采用ISO/IEC 14977 EBNF格式。
 
    数据范围：接受https://github.com/yi-bai/ids在提交
-   2597437b928e8d530b7ae09cf53fe5ec7868569c（2026-10-31）下
+   2f5edf58fe49e4a0dcaba73097756c5f0172da07（2026-12-01）下
    ids_lv0.txt、ids_lv1.txt与ids_lv2.txt共306,102行中的全部行（4行格式错误者除外）。
 
    参考来源：《（白式）IDS 延展语法导论》（2026-11-16，下文简称“I26”）§9的EBNF，

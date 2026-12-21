@@ -3,14 +3,18 @@
 // laid out by `card.js`, rasterized, and kept in the cache. A sequence the composer cannot draw
 // still gets a card, with the empty frame.
 import { compose, dataUrls, sketch as composerSketch, unpack } from '@han-compose/composer'
+import { emojiPrefix } from '@han-compose/composer/emoji'
+import { hasUnicodeGlyph } from '@han-compose/composer/unicode'
 import { documentView } from '@han-compose/composer/document-view'
 import { boxCorners, documentForFace, documentRenderer } from '../src/document/index.js'
 import { sourceFor } from '@han-compose/composer/source'
 import { HOST_OUTLINES } from '@han-compose/composer/host'
 import { cardSvg, SIZE, codePoint } from './card.js'
+import { customLength } from '../src/core/custom.js'
 import { JURCHEN_VARIANT, OPERATORS } from '../src/core/ids.js'
 import { drawnText, plainText } from '../src/core/preview.js'
 import { formedText } from '../src/core/forms.js'
+import { createCustomComponents } from '../src/core/custom-components.js'
 import { createUcvIndex } from '../src/core/ucv.js'
 import { facesFor } from './fonts.js'
 import { COMPOSER_BASE } from '../demo/lib/composer.js'
@@ -42,7 +46,7 @@ const read = async (env, path) => {
  * @param {any} env @param {{ forms?: boolean }} [options]
  */
 const loadFor = (env, { forms = false } = {}) => {
-  const SERVED = /^sources\/([a-z-]+)\/outlines\.json\.gz$|^unicode\/outlines\/([0-9a-f]+\.json\.gz)$|^numbered-sans-outlines\.json\.gz$/
+  const SERVED = /^sources\/([a-z-]+)\/outlines\.json\.gz$|^unicode\/outlines\/([0-9a-f]+\.json\.gz)$|^(?:numbered-sans-outlines|custom-forms)\.json\.gz$/
   /** The deployment's name for a file the engine names; the numbered components' Sans cuts keep theirs. @param {string} path */
   const served = path => path === HOST_OUTLINES ? 'ucv-outlines-sans.json.gz'
     : path.replace(SERVED, (name, script, shard) => script ? `${script}-outlines.json.gz` : shard ? `unicode-outlines/${shard}` : name)
@@ -68,9 +72,11 @@ const loadFor = (env, { forms = false } = {}) => {
 /** @type {Promise<Record<string, string>> | null} */
 let index = null
 const idsIndex = env => index ??= read(env, 'data/ids-index.json.gz')
-  .then(bytes => bytes === null ? {} : unpack(bytes))
-  .then(text => JSON.parse(text))
-  .catch(() => ({}))
+  .then(async bytes => {
+    if (bytes === null) throw new Error('data/ids-index.json.gz is not served')
+    return JSON.parse(await unpack(bytes))
+  })
+  .catch(() => { index = null; return {} })
 
 /** @type {Promise<import('../src/core/ucv.js').UcvIndex | null> | null} */
 let variations = null
@@ -82,16 +88,55 @@ const ucvIndex = env => variations ??= read(env, 'data/ucv.json.gz')
   })
   .catch(() => { variations = null; return null })
 
+/** @type {Promise<ReturnType<typeof createCustomComponents> | null> | null} */
+let custom = null
+const customComponents = env => custom ??= read(env, 'data/custom-components.json.gz')
+  .then(async bytes => {
+    if (bytes === null) throw new Error('data/custom-components.json.gz is not served')
+    return createCustomComponents(JSON.parse(await unpack(bytes)))
+  })
+  .catch(() => { custom = null; return null })
+
 /**
- * The ways to draw a sequence, the first that the engine draws being the card's: with each component
- * written with a variant identifier (壬q0012) as the outline of the form it names, then plain. One
- * way where the sequence names no such form or the lists cannot be read.
+ * Rewrite multi-codepoint emoji clusters (VS16, skin tone, ZWJ) to their base code point when a
+ * bundled vector outline exists for it, so headless OG composition draws fitted outlines instead of
+ * leaving raw `<text>` emoji slots that `resvg` cannot shape without system emoji fonts.
+ * @param {string} sequence
+ */
+export function outlineEmoji(sequence) {
+  let out = ''
+  let changed = false
+  for (let at = 0; at < sequence.length;) {
+    const emoji = emojiPrefix(sequence.slice(at))
+    if (emoji && emoji.length > (emoji.codePointAt(0) > 0xffff ? 2 : 1)) {
+      const base = String.fromCodePoint(emoji.codePointAt(0))
+      if (hasUnicodeGlyph(base)) {
+        out += base
+        changed = true
+        at += emoji.length
+        continue
+      }
+    }
+    const cp = sequence.codePointAt(at) ?? 0
+    const ch = String.fromCodePoint(cp)
+    out += ch
+    at += ch.length
+  }
+  return changed ? out : sequence
+}
+
+/**
+ * The ways to draw a sequence, the first that the engine draws being the card's: custom components
+ * and subtractions that name one (㇯雋隹, {33}, &CDP-8DDF;, &X-00033;) are rewritten to what draws
+ * them, then each component with a variant identifier (壬q0012) is tried as its named form before
+ * plain. Multi-codepoint emoji sequences with a bundled base outline are normalized before composing.
  * @param {any} env @param {string} sequence
  * @returns {Promise<{ sequence: string, forms: boolean }[]>}
  */
-async function waysToDraw(env, sequence) {
-  const plain = plainText(sequence)
-  const formed = await drawnText(sequence, async text => formedText(text, await ucvIndex(env)))
+export async function waysToDraw(env, sequence) {
+  const resolved = /[{&#(㇯]/.test(sequence) ? (await customComponents(env))?.drawable(sequence) ?? sequence : sequence
+  const plain = outlineEmoji(plainText(resolved))
+  const formed = outlineEmoji(await drawnText(resolved, async text => formedText(text, await ucvIndex(env))))
   return formed === plain ? [{ sequence: plain, forms: false }] : [{ sequence: formed, forms: true }, { sequence: plain, forms: false }]
 }
 
@@ -111,13 +156,50 @@ export async function firstDrawn(ways, draw) {
 const isOneCharacter = text => [...text].length === 1 || JURCHEN_VARIANT.test(text)
 
 /**
+ * Rewrite every custom component in `sequence` to its BabelStone `{n}` alias (when known) so
+ * `ids-index.json.gz` (keyed by BabelStone IDS) recognizes `&X-00047;` and `&CDP-8CBB;` too.
+ * @param {string} sequence @param {ReturnType<typeof createCustomComponents> | null} dict
+ * @returns {string[]}
+ */
+function indexAliases(sequence, dict) {
+  if (!dict || !/[{&#]/.test(sequence)) return []
+  let babel = ''
+  let changed = false
+  for (let at = 0; at < sequence.length;) {
+    const len = customLength(sequence, at)
+    if (len > 0) {
+      const token = sequence.slice(at, at + len)
+      const names = dict.form(token)?.names ?? []
+      const numbered = names.find(name => name.startsWith('{'))
+      if (numbered && numbered !== token) { babel += numbered; changed = true } else babel += token
+      at += len
+    } else {
+      const cp = sequence.codePointAt(at) ?? 0
+      const ch = String.fromCodePoint(cp)
+      babel += ch
+      at += ch.length
+    }
+  }
+  return changed ? [babel] : []
+}
+
+/**
  * The character a sequence is, or describes: the sequence itself when it is one character or a
- * Jurchen variant sequence, else a character whose IDS it exactly is.
+ * Jurchen variant sequence, else a character whose IDS it exactly is (resolving custom-form
+ * aliases such as `&X-00047;` -> `{47}` against the index).
  * @param {any} env @param {string} sequence
  */
 export async function characterOf(env, sequence) {
   if (isOneCharacter(sequence) && !OPERATORS.some(([operator]) => operator === sequence)) return sequence
-  return (await idsIndex(env))[sequence] ?? null
+  const table = await idsIndex(env)
+  if (table[sequence]) return table[sequence]
+  if (/[{&#]/.test(sequence)) {
+    const dict = await customComponents(env)
+    for (const alias of indexAliases(sequence, dict)) {
+      if (table[alias]) return table[alias]
+    }
+  }
+  return null
 }
 
 /**
@@ -147,7 +229,7 @@ async function draw(env, sequence) {
  */
 async function drawDocument(env, sequence, document) {
   // A document's components carry no variant identifier (`assertDocument`).
-  sequence = plainText(sequence)
+  sequence = outlineEmoji(plainText(sequence))
   const { loaders, read } = loadFor(env)
   const source = sourceFor(sequence, { base: COMPOSER_BASE, separate: true, loaders, read })
   await source.ready()
@@ -157,20 +239,43 @@ async function drawDocument(env, sequence, document) {
 }
 
 /**
+ * Draw every distinct custom component token in `sequence` so the card can show its shape inline.
+ * @param {any} env @param {string} sequence @returns {Promise<Record<string, any>>}
+ */
+async function drawCustomTokens(env, sequence) {
+  /** @type {Set<string>} */
+  const tokens = new Set()
+  for (let at = 0; at < sequence.length;) {
+    const len = customLength(sequence, at)
+    if (len > 0) { tokens.add(sequence.slice(at, at + len)); at += len }
+    else at += (sequence.codePointAt(at) ?? 0) > 0xffff ? 2 : 1
+  }
+  if (!tokens.size) return {}
+  /** @type {Record<string, any>} */
+  const drawings = {}
+  await Promise.all([...tokens].map(async token => {
+    const made = await draw(env, token).catch(() => null)
+    if (made) drawings[token] = made
+  }))
+  return drawings
+}
+
+/**
  * What `cardSvg` is given for a card. The units are passed only where the card draws several, so a
  * card of one drawing is laid out and labelled as a sequence.
  * @param {string} sequence @param {any} drawing @param {string | null} char
  * @param {{ units: string[], drawings: (any | null)[], codepoint?: string } | null} [shown] @param {any} [document]
+ * @param {Record<string, any>} [customDrawings]
  */
-export const cardParts = (sequence, drawing, char, shown = null, document = null) =>
-  ({ sequence, drawing, char, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document })
+export const cardParts = (sequence, drawing, char, shown = null, document = null, customDrawings = {}) =>
+  ({ sequence, drawing, char, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document, customDrawings })
 
 /** Rasterized card PNG. @param {any} env @param {string} sequence @param {any} drawing @param {string | null} char */
-async function png(env, sequence, drawing, char, shown = null, document = null) {
+async function png(env, sequence, drawing, char, shown = null, document = null, customDrawings = {}) {
   const Resvg = await ready()
   const units = shown?.units ?? [sequence]
   const { buffers, familyOf } = await facesFor(env, units.join('') + (char ?? '') + (shown?.codepoint ?? '') + (document?.title ?? ''))
-  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document), familyOf }), {
+  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document, customDrawings), familyOf }), {
     font: { fontBuffers: buffers, defaultFontFamily: 'Noto Sans CJK JP', sansSerifFamily: 'Noto Sans CJK JP', loadSystemFonts: false },
     fitTo: { mode: 'original' },
   })
@@ -249,14 +354,18 @@ export async function cardResponse(env, ctx, sequence, document = null, token = 
   // scoped, the card falls back to the separated drawing and still says it is a document. The
   // plain drawing is only made when no document drawing answered.
   const made = document ? await drawDocument(env, sequence, document).catch(() => null) : null
-  const sequenceDrawing = made?.drawing ?? await draw(env, sequence).catch(() => null)
+  // When a custom-component sequence exactly composes an encoded character (e.g. ⿹&X-00047;灬 -> 鳥),
+  // draw that character's native glyph rather than a synthetic PUA fallback composition.
+  const drawTarget = !document && composed && /[{&#]/.test(sequence) ? composed : sequence
+  const sequenceDrawing = made?.drawing ?? await draw(env, drawTarget).catch(() => drawTarget === sequence ? null : draw(env, sequence).catch(() => null))
   const drawings = document ? [] : await drawUnits(env, units, sequenceDrawing)
   const shown = document ? null : units.length > 1 ? { units, drawings, codepoint: char ? codePoint(char) : undefined } : null
   const slots = made?.view ? [...made.view.frames.values()]
     .filter(frame => frame.node.kind === 'slot')
     .map(frame => boxCorners(frame.canvas, frame.box)) : []
   const drawn = document ? { scopes: made?.view.complete ? made.view.scopes : null, title: document.title ?? null, slots } : null
-  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn)
+  const customDrawings = await drawCustomTokens(env, sequence)
+  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings)
   const answer = new Response(body, { headers: {
     'content-type': 'image/png', 'content-length': String(body.length), 'cache-control': KEPT,
     'x-og-card': document ? drawn.scopes ? 'document' : 'document-fallback' : 'sequence',

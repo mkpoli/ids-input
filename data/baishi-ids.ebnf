@@ -2,8 +2,8 @@
    documents call 白式 (Bai-style), as a grammar in ISO/IEC 14977 EBNF.
 
    Data: accepts every row of ids_lv0.txt, ids_lv1.txt and ids_lv2.txt of
-   https://github.com/yi-bai/ids at commit 2597437b928e8d530b7ae09cf53fe5ec7868569c
-   (2026-10-31), 306,102 rows, except 4 malformed ones.
+   https://github.com/yi-bai/ids at commit 2f5edf58fe49e4a0dcaba73097756c5f0172da07
+   (2026-12-01), 306,102 rows, except 4 malformed ones.
 
    Source: the EBNF in §9 of （白式）IDS 延展语法导论, 2026-11-16 ("I26"),
    compiled by NightFurySL2001 from the design of 白易 (Yi Bai, zi.tools),

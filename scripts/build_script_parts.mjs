@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { parse, leaves, isLetter } from '../src/core/ids.js'
+import { parse, leaves, isLetter, isCustom } from '../src/core/ids.js'
 import { paletteRows } from '../src/adapter/babelstone.js'
 import { isOtherScript } from '../src/core/scripts.js'
 import { UNICODE_VERSION } from '../src/core/unicode.js'
@@ -51,7 +51,7 @@ for (const key of entries) {
   const scripts = new Set()
   for (const leaf of leaves(parsed.tree)) {
     if (!leaf.char) continue
-    if (!cache.has(leaf.char)) cache.set(leaf.char, script(leaf.char))
+    if (!cache.has(leaf.char)) cache.set(leaf.char, isCustom(leaf.char) ? 'han' : script(leaf.char))
     const name = cache.get(leaf.char)
     if (name) scripts.add(name)
   }

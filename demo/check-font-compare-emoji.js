@@ -20,28 +20,17 @@ try {
   await page.goto(`${process.env.IDS_URL ?? 'http://localhost:5199'}/font-compare.html?lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.locator('select.ui-select').waitFor({ timeout: 120000 })
   await page.locator('select.ui-select').selectOption('examples')
-  await page.waitForFunction(() => document.querySelectorAll('.row').length === 20, null, { timeout: 30000 })
+  await page.locator('.search input').fill('⿱車🚗')
   await page.addStyleTag({ content: 'header.bar,.head{display:none!important}' })
-  // The five faces draw through one queue each. Let a page finish before turning it, so a later
-  // page is not queued behind drawings nobody will see.
-  for (let i = 1; i < 6; i++) {
-    await page.waitForFunction(() => {
-      const cells = [...document.querySelectorAll('.row .cell')]
-      return cells.length === 100 && cells.every(cell => cell.querySelector('svg path') || cell.querySelector('svg text'))
-    }, null, { timeout: 300000 })
-    const before = await page.locator('.row .label b').first().textContent()
-    await page.locator('.controls .pager button').nth(1).click()
-    await page.waitForFunction(before => document.querySelector('.row .label b')?.textContent !== before, before, { timeout: 30000 })
-  }
   const row = page.locator('.row').filter({ has: page.locator('b', { hasText: '⿱車🚗' }) }).first()
   await row.waitFor({ timeout: 30000 })
   await row.scrollIntoViewIfNeeded()
-  const cell = row.locator('.cell').nth(4)
-  // Every face draws 車 and the car; the five workers finish at different times.
+  const cell = row.locator('.cell').nth(5)
+  // Every face draws 車 and the car; the six workers finish at different times.
   await page.waitForFunction(sequence => {
     const row = [...document.querySelectorAll('.row')].find(candidate => candidate.querySelector('b')?.textContent === sequence)
     const cells = [...(row?.querySelectorAll('.cell') ?? [])]
-    return cells.length === 5 && cells.every(candidate => candidate.querySelector('svg path') && candidate.querySelector('svg text'))
+    return cells.length === 6 && cells.every(candidate => candidate.querySelector('svg path') && candidate.querySelector('svg text'))
   }, '⿱車🚗', { timeout: 120000 })
   const emoji = cell.locator('svg text')
   assert.equal(await emoji.textContent(), '🚗', 'the WenKai cell draws the Emoji as text')

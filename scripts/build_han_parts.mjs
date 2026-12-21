@@ -51,28 +51,42 @@ const root = COMPOSER_BASE, manifest = await (await fetch(root + 'manifest.json'
 const SHARDS = 65536
 if (manifest.format !== 7) throw Error('Unexpected composer export')
 const keys = new Set(), errors = []; let next = 0, done = 0, held = 0
+const failed = []
+async function fetchShard(shard, maxAttempts) {
+  let rows
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const response = await fetch(`${root}g/${shard.slice(0, 2)}/${shard}.json`)
+      if (response.status === 404) { rows = {}; break }
+      if (!response.ok) throw Error(`${response.status}`)
+      rows = JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())))
+      held++
+      break
+    } catch (error) {
+      if (attempt === maxAttempts - 1) return error
+      await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)))
+    }
+  }
+  for (const [key, record] of Object.entries(rows ?? {})) {
+    if (!record.G && !record.s && !record.e) continue
+    if ([...key].length === 1 && characterScript(key) === 'han') keys.add(key)
+  }
+  return null
+}
 async function worker() {
   while (next < SHARDS) {
     const shard = (next++).toString(16).padStart(4, '0')
-    let rows
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const response = await fetch(`${root}g/${shard.slice(0, 2)}/${shard}.json`)
-        if (response.status === 404) { rows = {}; break }
-        if (!response.ok) throw Error(`${response.status}`)
-        rows = JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())))
-        held++
-        break
-      } catch (error) { if (attempt === 2) errors.push(`${shard}: ${error}`) }
-    }
-    for (const [key, record] of Object.entries(rows ?? {})) {
-      if (!record.G && !record.s && !record.e) continue
-      if ([...key].length === 1 && characterScript(key) === 'han') keys.add(key)
-    }
+    const error = await fetchShard(shard, 6)
+    if (error) failed.push(shard)
     if (++done % 8192 === 0) console.log(`${done}/${SHARDS} shards`)
   }
 }
 await Promise.all(Array.from({ length: 32 }, worker))
+for (const shard of failed) {
+  await new Promise(resolve => setTimeout(resolve, 200))
+  const error = await fetchShard(shard, 6)
+  if (error) errors.push(`${shard}: ${error}`)
+}
 if (held !== manifest.files.records.files) errors.push(`${held} record shards read, the manifest counts ${manifest.files.records.files}`)
 if (errors.length) throw Error(errors.join('\n'))
 

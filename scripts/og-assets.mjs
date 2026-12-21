@@ -6,7 +6,7 @@
 //   bun scripts/og-assets.mjs
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { buildIdsIndex } from './lib/ids-index.mjs'
@@ -108,31 +108,38 @@ console.log(`fonts general.otf, planes.ttf, ${pairs.length - Object.keys(FONTS).
 // The scripts with bundled outlines, and the glyphs of the parts beyond what an installed font draws.
 // They are the drawing engine's data, so they come from its package.
 const ENGINE = join(import.meta.dirname, '../node_modules/@han-compose/composer/data')
-const DATA = ['tangut', 'bopomofo', 'small-seal', 'new-korean', 'shuishu', 'jurchen', 'palette']
+const DATA = readdirSync(join(ENGINE, 'sources'))
+  .filter(name => existsSync(join(ENGINE, 'sources', name, 'outlines.json.gz')))
+  .sort()
 const NUMBERED = 'numbered-sans-outlines.json.gz'
+const CUSTOM_FORMS = 'custom-forms.json.gz'
 for (const name of DATA) {
   copyFileSync(join(ENGINE, `sources/${name}/outlines.json.gz`), join(out, `data/${name}-outlines.json.gz`))
   console.log(`data ${name}`)
 }
 // The Sans cuts of the numbered components, which the palette lays over its own outlines.
 copyFileSync(join(ENGINE, NUMBERED), join(out, `data/${NUMBERED}`))
-console.log(`data ${NUMBERED}`)
+copyFileSync(join(ENGINE, CUSTOM_FORMS), join(out, `data/${CUSTOM_FORMS}`))
+console.log(`data ${NUMBERED}, ${CUSTOM_FORMS}`)
 // The component variation lists, and the outlines of their forms no code point names, in Gothic
 // as the card is drawn in Sans: a card draws a component written with a variant identifier
 // (壬q0012) as the form it names.
 writeFileSync(join(out, 'data/ucv.json.gz'), gzipSync(readFileSync(join(import.meta.dirname, '../data/ucv.json'))))
 copyFileSync(join(import.meta.dirname, '../data/ucv-outlines-sans.json.gz'), join(out, 'data/ucv-outlines-sans.json.gz'))
-console.log('data ucv.json.gz, ucv-outlines-sans.json.gz')
+copyFileSync(join(ENGINE, 'custom-components.json.gz'), join(out, 'data/custom-components.json.gz'))
+console.log('data ucv.json.gz, ucv-outlines-sans.json.gz, custom-components.json.gz')
 const shards = join(ENGINE, 'unicode/outlines')
 for (const file of (await Array.fromAsync(new Bun.Glob('*.json.gz').scan(shards)))) {
   copyFileSync(join(shards, file), join(out, 'data/unicode-outlines', file))
 }
 console.log(`data ${(await Array.fromAsync(new Bun.Glob('*.json.gz').scan(shards))).length} unicode shards`)
 
-// An IDS to the character it describes, from BabelStone's table and the editorial descriptions.
+// An IDS to the character it describes, from BabelStone's table, the merged IDS corpus (CHISE
+// including Ext J, Yi Bai, curated project rows), and the editorial descriptions.
 const table = await new Response(Bun.file(join(import.meta.dirname, '../data/babelstone-ids.tsv.gz')).stream()
   .pipeThrough(new DecompressionStream('gzip'))).text()
+const corpus = JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, '../data/ids-corpus.json.gz'))).toString())
 const editorial = ['shuishu', 'jurchen'].map(name => JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, `../data/${name}.json.gz`)))))
-const { index, rows } = buildIdsIndex(table, editorial)
+const { index, rows } = buildIdsIndex(table, editorial, corpus)
 writeFileSync(join(out, 'data/ids-index.json.gz'), gzipSync(JSON.stringify(index)))
 console.log(`index ${Object.keys(index).length} descriptions of ${rows} rows`)

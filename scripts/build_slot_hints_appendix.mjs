@@ -35,7 +35,7 @@ export function renderAppendix(catalog) {
   lines.push('')
   lines.push('Headings give each operator’s zi.tools ASCII name, its symbol and its English name; 〾 has no ASCII name.')
   lines.push('')
-  lines.push('Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2025-06-27 (public domain), and [Yi Bai IDS](https://github.com/yi-bai/ids/blob/da1e9f8a09e2ec8faaf176bac99203f978282041/ids_lv1.txt), level 1 at `da1e9f8a09e2ec8faaf176bac99203f978282041` (MIT). Exact versions, hashes and headers are recorded in [`src/core/slot-hints.json`](../src/core/slot-hints.json). Regenerate this page with `bun run build:slot-hints`.')
+  lines.push('Sources: [BabelStone IDS](https://www.babelstone.co.uk/CJK/IDS.TXT), file date 2025-06-27 (public domain), and [Yi Bai IDS](https://github.com/yi-bai/ids/blob/2f5edf58fe49e4a0dcaba73097756c5f0172da07/ids_lv1.txt), level 1 at `2f5edf58fe49e4a0dcaba73097756c5f0172da07` (MIT). Exact versions, hashes and headers are recorded in [`src/core/slot-hints.json`](../src/core/slot-hints.json). Regenerate this page with `bun run build:slot-hints`.')
   lines.push('')
   lines.push('| Operator | Name | Slots |')
   lines.push('| --- | --- | --- |')

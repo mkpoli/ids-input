@@ -1,0 +1,2265 @@
+{
+  "shared_count": 97679,
+  "db_names": [
+    "CHISE-UCS",
+    "BabelStone",
+    "cjkvi-ids",
+    "hfhchan/ids",
+    "yibai-lv0",
+    "yibai-lv1",
+    "yibai-lv2",
+    "cjk-decomp",
+    "MakeMeAHanzi",
+    "KanjiVG"
+  ],
+  "totals": {
+    "CHISE-UCS": 102893,
+    "BabelStone": 103825,
+    "cjkvi-ids": 88908,
+    "hfhchan/ids": 47904,
+    "yibai-lv0": 102033,
+    "yibai-lv1": 102033,
+    "yibai-lv2": 102033,
+    "cjk-decomp": 74571,
+    "MakeMeAHanzi": 9574,
+    "KanjiVG": 6446
+  },
+  "coverage_blocks": {
+    "Basic": {
+      "CHISE-UCS": 20992,
+      "BabelStone": 20992,
+      "cjkvi-ids": 20976,
+      "hfhchan/ids": 20750,
+      "yibai-lv0": 20992,
+      "yibai-lv1": 20992,
+      "yibai-lv2": 20992,
+      "cjk-decomp": 20874,
+      "MakeMeAHanzi": 9534,
+      "KanjiVG": 6413
+    },
+    "Ext-A": {
+      "CHISE-UCS": 6592,
+      "BabelStone": 6592,
+      "cjkvi-ids": 6582,
+      "hfhchan/ids": 6278,
+      "yibai-lv0": 6592,
+      "yibai-lv1": 6592,
+      "yibai-lv2": 6592,
+      "cjk-decomp": 6569,
+      "MakeMeAHanzi": 31,
+      "KanjiVG": 3
+    },
+    "Ext-B": {
+      "CHISE-UCS": 42719,
+      "BabelStone": 42720,
+      "cjkvi-ids": 42711,
+      "hfhchan/ids": 15643,
+      "yibai-lv0": 42720,
+      "yibai-lv1": 42720,
+      "yibai-lv2": 42720,
+      "cjk-decomp": 42597,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 6
+    },
+    "Ext-C": {
+      "CHISE-UCS": 4160,
+      "BabelStone": 4154,
+      "cjkvi-ids": 4149,
+      "hfhchan/ids": 1137,
+      "yibai-lv0": 4160,
+      "yibai-lv1": 4160,
+      "yibai-lv2": 4160,
+      "cjk-decomp": 4146,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-D": {
+      "CHISE-UCS": 223,
+      "BabelStone": 222,
+      "cjkvi-ids": 222,
+      "hfhchan/ids": 131,
+      "yibai-lv0": 223,
+      "yibai-lv1": 223,
+      "yibai-lv2": 223,
+      "cjk-decomp": 222,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-E": {
+      "CHISE-UCS": 5774,
+      "BabelStone": 5762,
+      "cjkvi-ids": 5762,
+      "hfhchan/ids": 1709,
+      "yibai-lv0": 5774,
+      "yibai-lv1": 5774,
+      "yibai-lv2": 5774,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-F": {
+      "CHISE-UCS": 7473,
+      "BabelStone": 7473,
+      "cjkvi-ids": 7473,
+      "hfhchan/ids": 1116,
+      "yibai-lv0": 7473,
+      "yibai-lv1": 7473,
+      "yibai-lv2": 7473,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-G": {
+      "CHISE-UCS": 4939,
+      "BabelStone": 4939,
+      "cjkvi-ids": 0,
+      "hfhchan/ids": 1127,
+      "yibai-lv0": 4939,
+      "yibai-lv1": 4939,
+      "yibai-lv2": 4939,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-H": {
+      "CHISE-UCS": 4192,
+      "BabelStone": 4192,
+      "cjkvi-ids": 0,
+      "hfhchan/ids": 1,
+      "yibai-lv0": 4192,
+      "yibai-lv1": 4192,
+      "yibai-lv2": 4192,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-I": {
+      "CHISE-UCS": 622,
+      "BabelStone": 622,
+      "cjkvi-ids": 0,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 622,
+      "yibai-lv1": 622,
+      "yibai-lv2": 622,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Ext-J": {
+      "CHISE-UCS": 4298,
+      "BabelStone": 0,
+      "cjkvi-ids": 0,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 4298,
+      "yibai-lv1": 4298,
+      "yibai-lv2": 4298,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Compat": {
+      "CHISE-UCS": 367,
+      "BabelStone": 12,
+      "cjkvi-ids": 472,
+      "hfhchan/ids": 12,
+      "yibai-lv0": 12,
+      "yibai-lv1": 12,
+      "yibai-lv2": 12,
+      "cjk-decomp": 12,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 9
+    },
+    "Compat-Sup": {
+      "CHISE-UCS": 542,
+      "BabelStone": 0,
+      "cjkvi-ids": 542,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 0,
+      "yibai-lv1": 0,
+      "yibai-lv2": 0,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Radicals": {
+      "CHISE-UCS": 0,
+      "BabelStone": 0,
+      "cjkvi-ids": 8,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 9,
+      "yibai-lv1": 9,
+      "yibai-lv2": 9,
+      "cjk-decomp": 115,
+      "MakeMeAHanzi": 9,
+      "KanjiVG": 15
+    },
+    "Strokes": {
+      "CHISE-UCS": 0,
+      "BabelStone": 0,
+      "cjkvi-ids": 11,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 16,
+      "yibai-lv1": 16,
+      "yibai-lv2": 16,
+      "cjk-decomp": 36,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    },
+    "Other": {
+      "CHISE-UCS": 0,
+      "BabelStone": 6145,
+      "cjkvi-ids": 0,
+      "hfhchan/ids": 0,
+      "yibai-lv0": 11,
+      "yibai-lv1": 11,
+      "yibai-lv2": 11,
+      "cjk-decomp": 0,
+      "MakeMeAHanzi": 0,
+      "KanjiVG": 0
+    }
+  },
+  "chise_nonucs": {
+    "Daikanwa (Morohashi)": 50582,
+    "HZK (Hanyu Da Zidian)": 41061,
+    "CNS 11643": 19199,
+    "CBETA": 13363,
+    "Shuowen Jiguge": 11114,
+    "JIS X 0208": 6398,
+    "CDP (Academia Sinica)": 5371
+  },
+  "chise_entity_ns": {
+    "CDP": 2749,
+    "GT": 442,
+    "U": 373,
+    "AJ1": 264,
+    "A": 81,
+    "C1": 54,
+    "C3": 25,
+    "C4": 24,
+    "JSP": 15,
+    "HD": 12,
+    "C6": 12,
+    "JX2": 9
+  },
+  "babel_regions": {
+    "0": 782,
+    "2": 391,
+    "3": 391,
+    "G": 66575,
+    "T": 58604,
+    "P": 23985,
+    "K": 20889,
+    "H": 17669,
+    "J": 16160,
+    "V": 13316,
+    "S": 3886,
+    "Z": 2787,
+    "B": 2595,
+    "U": 1437,
+    "X": 966,
+    "C": 391,
+    "M": 364,
+    "[": 270,
+    "]": 270
+  },
+  "babel_brace_unique": 120,
+  "yibai_lv1_regions": {
+    ".": 38213,
+    "J": 24462,
+    "T": 19383,
+    "H": 6537,
+    "Q": 3220,
+    "P": 3015,
+    "V": 2808,
+    "K": 1839,
+    "e": 117,
+    "S": 110,
+    "y": 106,
+    "U": 100,
+    "x": 83,
+    "p": 64,
+    "d": 49
+  },
+  "yibai_lv1_ext": {
+    "#(...) stroke/component": 541,
+    "{...} variant/group": 203
+  },
+  "han_compose_drawn": [
+    {
+      "char": "㞙",
+      "drawn": "⿸尸⿱毛水",
+      "source": "⿸尾水",
+      "note": "水 sits under 毛 inside 尸, where 尾 would hold 毛 and 水 apart."
+    },
+    {
+      "char": "㐧",
+      "drawn": "㐧",
+      "source": "⿽⿹⿻乛亅㇒丶",
+      "note": "A single shape whose strokes the sequence lists one by one."
+    },
+    {
+      "char": "実",
+      "drawn": "⿱宀⿱一夫",
+      "source": "⿱宀𡗗",
+      "note": "The lower part is drawn as 一 over 夫, with spread legs; the 𡗗 glyph draws the narrower form atop 春."
+    },
+    {
+      "char": "承",
+      "drawn": "⿲㇇⿻了三⿱丿乀",
+      "source": "⿻氶三",
+      "note": "Three columns: the left hook, 了 crossed by 三 in the middle, and 丿 over 乀 on the right; 氶 is not drawn whole round 三."
+    },
+    {
+      "char": "丐",
+      "drawn": "丐",
+      "source": "⿱⿸丅一㇉",
+      "note": "A single shape whose strokes the sequence lists one by one."
+    },
+    {
+      "char": "窓",
+      "drawn": "⿱宀忩",
+      "source": "⿳⿱宀儿厶心",
+      "note": "Under 宀 the font draws 八, 厶 and 心 as the 忩 of 総 and 聡; cut apart, the parts take 厶 too wide."
+    },
+    {
+      "char": "腐",
+      "drawn": "⿸广⿱付肉",
+      "source": "⿸府肉",
+      "note": "付 stands over 肉 under 广; the 府 glyph draws 付 the full height of 广, leaving 肉 no room."
+    }
+  ],
+  "ids_input_custom": {
+    "x_components": 2058,
+    "glyph_ids": 634,
+    "overwrites": 2
+  },
+  "idc_counts": {
+    "CHISE-UCS": {
+      "⿱": 29032,
+      "⿹": 970,
+      "⿰": 69173,
+      "⿸": 4326,
+      "⿴": 1161,
+      "⿵": 1444,
+      "⿺": 3916,
+      "⿳": 2206,
+      "⿷": 313,
+      "⿶": 269,
+      "⿻": 524,
+      "⿲": 620,
+      "⿽": 83,
+      "⿼": 7
+    },
+    "BabelStone": {
+      "⿱": 31134,
+      "〾": 115,
+      "⿻": 2141,
+      "㇯": 137,
+      "⿸": 4208,
+      "⿰": 70340,
+      "⿹": 1023,
+      "⿴": 760,
+      "⿺": 4364,
+      "⿷": 382,
+      "⿲": 3395,
+      "⿵": 1508,
+      "⿽": 60,
+      "⿶": 147,
+      "⿳": 3651,
+      "⿾": 17,
+      "⿼": 19,
+      "⿿": 14
+    },
+    "cjkvi-ids": {
+      "⿱": 25598,
+      "⿵": 1192,
+      "⿻": 1511,
+      "⿰": 59783,
+      "⿹": 804,
+      "⿳": 3178,
+      "⿺": 3492,
+      "⿴": 657,
+      "⿶": 238,
+      "⿸": 3534,
+      "⿷": 298,
+      "⿲": 1154
+    },
+    "hfhchan/ids": {
+      "⿱": 8789,
+      "⿰": 34267,
+      "⿴": 117,
+      "⿺": 1379,
+      "⿳": 359,
+      "⿻": 32,
+      "⿸": 1435,
+      "⿵": 489,
+      "⿶": 12,
+      "⿹": 222,
+      "⿷": 83,
+      "⿲": 151
+    },
+    "yibai-lv0": {
+      "⿱": 32058,
+      "⿻": 2583,
+      "⿺": 4766,
+      "⿸": 5591,
+      "⿹": 1252,
+      "⿰": 69930,
+      "⿼": 78,
+      "⿴": 1658,
+      "⿵": 1838,
+      "⿲": 1364,
+      "⿳": 4466,
+      "⿽": 169,
+      "⿷": 580,
+      "⿶": 210,
+      "⿾": 18,
+      "⿿": 16
+    },
+    "yibai-lv1": {
+      "⿱": 29365,
+      "⿻": 2201,
+      "⿺": 4286,
+      "⿸": 5191,
+      "⿹": 1174,
+      "⿰": 69058,
+      "⿼": 75,
+      "⿴": 1307,
+      "⿵": 1584,
+      "⿲": 760,
+      "⿳": 3198,
+      "⿽": 141,
+      "⿷": 504,
+      "⿶": 207,
+      "⿾": 14,
+      "⿿": 16
+    },
+    "yibai-lv2": {
+      "⿱": 29083,
+      "⿻": 2090,
+      "⿺": 4258,
+      "⿸": 5118,
+      "⿹": 1126,
+      "⿰": 69024,
+      "⿼": 60,
+      "⿴": 1252,
+      "⿵": 1574,
+      "⿲": 726,
+      "⿳": 2967,
+      "⿽": 135,
+      "⿷": 488,
+      "⿶": 207,
+      "⿾": 14,
+      "⿿": 16
+    },
+    "cjk-decomp": {
+      "⿰": 48156,
+      "⿻": 845,
+      "⿸": 2539,
+      "⿱": 16792,
+      "⿵": 755,
+      "⿳": 1010,
+      "⿾": 13,
+      "⿺": 2642,
+      "⿲": 373,
+      "⿶": 78,
+      "⿹": 367,
+      "⿷": 150,
+      "⿴": 232,
+      "⿽": 20,
+      "⿿": 2,
+      "⿼": 1
+    },
+    "MakeMeAHanzi": {
+      "⿰": 6249,
+      "⿱": 2437,
+      "⿻": 248,
+      "⿳": 116,
+      "⿺": 222,
+      "⿸": 396,
+      "⿲": 43,
+      "⿹": 79,
+      "⿴": 54,
+      "⿵": 157,
+      "⿶": 12,
+      "⿷": 25
+    },
+    "KanjiVG": {
+      "⿱": 1809,
+      "⿻": 538,
+      "⿰": 4021,
+      "⿸": 228,
+      "⿳": 8,
+      "⿲": 9,
+      "⿴": 66,
+      "⿵": 60,
+      "⿺": 175,
+      "⿹": 20,
+      "⿷": 16,
+      "⿶": 1
+    }
+  },
+  "depth_dist": {
+    "CHISE-UCS": {
+      "0": 1073,
+      "1": 89897,
+      "2": 9748,
+      "3": 1905,
+      "4": 246,
+      "5": 21,
+      "6+": 3
+    },
+    "BabelStone": {
+      "0": 166,
+      "1": 89319,
+      "2": 11138,
+      "3": 2633,
+      "4": 470,
+      "5": 88,
+      "6+": 11
+    },
+    "cjkvi-ids": {
+      "0": 429,
+      "1": 77808,
+      "2": 8333,
+      "3": 1923,
+      "4": 358,
+      "5": 55,
+      "6+": 2
+    },
+    "hfhchan/ids": {
+      "0": 2395,
+      "1": 44675,
+      "2": 789,
+      "3": 44,
+      "4": 1
+    },
+    "yibai-lv0": {
+      "0": 152,
+      "1": 88565,
+      "2": 10225,
+      "3": 2346,
+      "4": 594,
+      "5": 121,
+      "6+": 30
+    },
+    "yibai-lv1": {
+      "0": 152,
+      "1": 91085,
+      "2": 8471,
+      "3": 1801,
+      "4": 426,
+      "5": 75,
+      "6+": 23
+    },
+    "yibai-lv2": {
+      "0": 152,
+      "1": 91696,
+      "2": 8102,
+      "3": 1621,
+      "4": 376,
+      "5": 67,
+      "6+": 19
+    },
+    "cjk-decomp": {
+      "0": 596,
+      "1": 73975
+    },
+    "MakeMeAHanzi": {
+      "0": 70,
+      "1": 8885,
+      "2": 559,
+      "3": 56,
+      "4": 4
+    },
+    "KanjiVG": {
+      "0": 235,
+      "1": 5495,
+      "2": 633,
+      "3": 79,
+      "4": 4
+    }
+  },
+  "multi_dist": {
+    "CHISE-UCS": {
+      "1": 102790,
+      "2": 101,
+      "3": 1,
+      "4+": 1
+    },
+    "BabelStone": {
+      "1": 93868,
+      "2": 9242,
+      "3": 645,
+      "4+": 70
+    },
+    "cjkvi-ids": {
+      "1": 85406,
+      "2": 3389,
+      "3": 106,
+      "4+": 7
+    },
+    "hfhchan/ids": {
+      "1": 46930,
+      "2": 974
+    },
+    "yibai-lv0": {
+      "1": 60254,
+      "2": 26246,
+      "3": 10632,
+      "4+": 4901
+    },
+    "yibai-lv1": {
+      "1": 88964,
+      "2": 11672,
+      "3": 1061,
+      "4+": 336
+    },
+    "yibai-lv2": {
+      "1": 89159,
+      "2": 11483,
+      "3": 1065,
+      "4+": 326
+    },
+    "cjk-decomp": {
+      "1": 74571
+    },
+    "MakeMeAHanzi": {
+      "1": 9574
+    },
+    "KanjiVG": {
+      "1": 6446
+    }
+  },
+  "disagree_chise_babel": {
+    "Exact match": 78590,
+    "Same top-level IDC, different leaves/depth": 11677,
+    "Unencoded / entity notation": 4613,
+    "Different top-level IDC": 1332,
+    "Ternary vs nested binary": 938,
+    "Atomic vs decomposed": 460,
+    "Unicode 15.1 IDC adoption": 69
+  },
+  "matrices": {
+    "exact": [
+      [
+        100,
+        80.46,
+        82.52,
+        83.54,
+        9.41,
+        81.4,
+        80.03,
+        58.92,
+        76.04,
+        71.23
+      ],
+      [
+        80.46,
+        100,
+        85.78,
+        82.26,
+        10.31,
+        86.1,
+        84.56,
+        62.37,
+        80.96,
+        66.33
+      ],
+      [
+        82.52,
+        85.78,
+        100,
+        88.68,
+        9.71,
+        87.19,
+        85.48,
+        66.29,
+        82.78,
+        75.06
+      ],
+      [
+        83.54,
+        82.26,
+        88.68,
+        100,
+        9.94,
+        86.54,
+        85.21,
+        67.05,
+        75.45,
+        69.97
+      ],
+      [
+        9.41,
+        10.31,
+        9.71,
+        9.94,
+        100,
+        11.98,
+        11.83,
+        7.64,
+        9.08,
+        6.6
+      ],
+      [
+        81.4,
+        86.1,
+        87.19,
+        86.54,
+        11.98,
+        100,
+        97.77,
+        65,
+        79.82,
+        69.5
+      ],
+      [
+        80.03,
+        84.56,
+        85.48,
+        85.21,
+        11.83,
+        97.77,
+        100,
+        64.08,
+        79.47,
+        69.1
+      ],
+      [
+        58.92,
+        62.37,
+        66.29,
+        67.05,
+        7.64,
+        65,
+        64.08,
+        100,
+        75.01,
+        60.71
+      ],
+      [
+        76.04,
+        80.96,
+        82.78,
+        75.45,
+        9.08,
+        79.82,
+        79.47,
+        75.01,
+        100,
+        66.03
+      ],
+      [
+        71.23,
+        66.33,
+        75.06,
+        69.97,
+        6.6,
+        69.5,
+        69.1,
+        60.71,
+        66.03,
+        100
+      ]
+    ],
+    "top_op": [
+      [
+        100,
+        95.95,
+        95.73,
+        93.8,
+        95.31,
+        95.35,
+        95.41,
+        94.26,
+        93.28,
+        92.91
+      ],
+      [
+        95.95,
+        100,
+        98.14,
+        93.34,
+        96.95,
+        96.9,
+        96.88,
+        95.54,
+        96,
+        93.15
+      ],
+      [
+        95.73,
+        98.14,
+        100,
+        93.78,
+        96.41,
+        96.37,
+        96.32,
+        95.47,
+        95.4,
+        93.95
+      ],
+      [
+        93.8,
+        93.34,
+        93.78,
+        100,
+        93.13,
+        93.04,
+        93.07,
+        92.44,
+        90.59,
+        90.13
+      ],
+      [
+        95.31,
+        96.95,
+        96.41,
+        93.13,
+        100,
+        99.14,
+        99,
+        95.22,
+        94.99,
+        92.36
+      ],
+      [
+        95.35,
+        96.9,
+        96.37,
+        93.04,
+        99.14,
+        100,
+        99.86,
+        95.23,
+        94.93,
+        92.56
+      ],
+      [
+        95.41,
+        96.88,
+        96.32,
+        93.07,
+        99,
+        99.86,
+        100,
+        95.23,
+        94.96,
+        92.57
+      ],
+      [
+        94.26,
+        95.54,
+        95.47,
+        92.44,
+        95.22,
+        95.23,
+        95.23,
+        100,
+        95.84,
+        92.86
+      ],
+      [
+        93.28,
+        96,
+        95.4,
+        90.59,
+        94.99,
+        94.93,
+        94.96,
+        95.84,
+        100,
+        92.12
+      ],
+      [
+        92.91,
+        93.15,
+        93.95,
+        90.13,
+        92.36,
+        92.56,
+        92.57,
+        92.86,
+        92.12,
+        100
+      ]
+    ],
+    "leaf_jaccard": [
+      [
+        100,
+        85.69,
+        88.05,
+        87.22,
+        84.5,
+        86.59,
+        85.67,
+        72.81,
+        83.01,
+        80.39
+      ],
+      [
+        85.69,
+        100,
+        89.65,
+        82.27,
+        88.53,
+        88.63,
+        87.44,
+        73.92,
+        85.51,
+        73.83
+      ],
+      [
+        88.05,
+        89.65,
+        100,
+        87.56,
+        89.94,
+        90.12,
+        88.94,
+        77.1,
+        86.75,
+        80.55
+      ],
+      [
+        87.22,
+        82.27,
+        87.56,
+        100,
+        84.81,
+        86.88,
+        86.35,
+        76.55,
+        81.14,
+        77.62
+      ],
+      [
+        84.5,
+        88.53,
+        89.94,
+        84.81,
+        100,
+        95.75,
+        94.23,
+        75.9,
+        85.39,
+        76.16
+      ],
+      [
+        86.59,
+        88.63,
+        90.12,
+        86.88,
+        95.75,
+        100,
+        98.25,
+        75.63,
+        84.42,
+        77.59
+      ],
+      [
+        85.67,
+        87.44,
+        88.94,
+        86.35,
+        94.23,
+        98.25,
+        100,
+        75.12,
+        84.17,
+        77.39
+      ],
+      [
+        72.81,
+        73.92,
+        77.1,
+        76.55,
+        75.9,
+        75.63,
+        75.12,
+        100,
+        82.77,
+        72.19
+      ],
+      [
+        83.01,
+        85.51,
+        86.75,
+        81.14,
+        85.39,
+        84.42,
+        84.17,
+        82.77,
+        100,
+        78.29
+      ],
+      [
+        80.39,
+        73.83,
+        80.55,
+        77.62,
+        76.16,
+        77.59,
+        77.39,
+        72.19,
+        78.29,
+        100
+      ]
+    ],
+    "overlap": [
+      [
+        102893,
+        97679,
+        88783,
+        47903,
+        101996,
+        101996,
+        101996,
+        74419,
+        9565,
+        6431
+      ],
+      [
+        97679,
+        103825,
+        87887,
+        47904,
+        97680,
+        97680,
+        97680,
+        74420,
+        9565,
+        6422
+      ],
+      [
+        88783,
+        87887,
+        88908,
+        46753,
+        87901,
+        87901,
+        87901,
+        74439,
+        9569,
+        6432
+      ],
+      [
+        47903,
+        47904,
+        46753,
+        47904,
+        47904,
+        47904,
+        47904,
+        43790,
+        9515,
+        6361
+      ],
+      [
+        101996,
+        97680,
+        87901,
+        47904,
+        102033,
+        102033,
+        102033,
+        74445,
+        9570,
+        6424
+      ],
+      [
+        101996,
+        97680,
+        87901,
+        47904,
+        102033,
+        102033,
+        102033,
+        74445,
+        9570,
+        6424
+      ],
+      [
+        101996,
+        97680,
+        87901,
+        47904,
+        102033,
+        102033,
+        102033,
+        74445,
+        9570,
+        6424
+      ],
+      [
+        74419,
+        74420,
+        74439,
+        43790,
+        74445,
+        74445,
+        74445,
+        74571,
+        9541,
+        6419
+      ],
+      [
+        9565,
+        9565,
+        9569,
+        9515,
+        9570,
+        9570,
+        9570,
+        9541,
+        9574,
+        5087
+      ],
+      [
+        6431,
+        6422,
+        6432,
+        6361,
+        6424,
+        6424,
+        6424,
+        6419,
+        5087,
+        6446
+      ]
+    ]
+  },
+  "upgma_tree": {
+    "id": "cjk-decomp+KanjiVG+MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+    "members": [
+      7,
+      9,
+      8,
+      1,
+      2,
+      4,
+      5,
+      6,
+      0,
+      3
+    ],
+    "height": 0.2422,
+    "left": {
+      "id": "cjk-decomp",
+      "members": [
+        7
+      ],
+      "height": 0
+    },
+    "right": {
+      "id": "KanjiVG+MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+      "members": [
+        9,
+        8,
+        1,
+        2,
+        4,
+        5,
+        6,
+        0,
+        3
+      ],
+      "height": 0.2227,
+      "left": {
+        "id": "KanjiVG",
+        "members": [
+          9
+        ],
+        "height": 0
+      },
+      "right": {
+        "id": "MakeMeAHanzi+BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+        "members": [
+          8,
+          1,
+          2,
+          4,
+          5,
+          6,
+          0,
+          3
+        ],
+        "height": 0.1566,
+        "left": {
+          "id": "MakeMeAHanzi",
+          "members": [
+            8
+          ],
+          "height": 0
+        },
+        "right": {
+          "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2+CHISE-UCS+hfhchan/ids",
+          "members": [
+            1,
+            2,
+            4,
+            5,
+            6,
+            0,
+            3
+          ],
+          "height": 0.1416,
+          "left": {
+            "id": "BabelStone+cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
+            "members": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ],
+            "height": 0.1144,
+            "left": {
+              "id": "BabelStone",
+              "members": [
+                1
+              ],
+              "height": 0
+            },
+            "right": {
+              "id": "cjkvi-ids+yibai-lv0+yibai-lv1+yibai-lv2",
+              "members": [
+                2,
+                4,
+                5,
+                6
+              ],
+              "height": 0.1033,
+              "left": {
+                "id": "cjkvi-ids",
+                "members": [
+                  2
+                ],
+                "height": 0
+              },
+              "right": {
+                "id": "yibai-lv0+yibai-lv1+yibai-lv2",
+                "members": [
+                  4,
+                  5,
+                  6
+                ],
+                "height": 0.0501,
+                "left": {
+                  "id": "yibai-lv0",
+                  "members": [
+                    4
+                  ],
+                  "height": 0
+                },
+                "right": {
+                  "id": "yibai-lv1+yibai-lv2",
+                  "members": [
+                    5,
+                    6
+                  ],
+                  "height": 0.0175,
+                  "left": {
+                    "id": "yibai-lv1",
+                    "members": [
+                      5
+                    ],
+                    "height": 0
+                  },
+                  "right": {
+                    "id": "yibai-lv2",
+                    "members": [
+                      6
+                    ],
+                    "height": 0
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "id": "CHISE-UCS+hfhchan/ids",
+            "members": [
+              0,
+              3
+            ],
+            "height": 0.1278,
+            "left": {
+              "id": "CHISE-UCS",
+              "members": [
+                0
+              ],
+              "height": 0
+            },
+            "right": {
+              "id": "hfhchan/ids",
+              "members": [
+                3
+              ],
+              "height": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "char": "一",
+      "cp": "U+4E00",
+      "block": "Basic",
+      "category": "Atomic vs stroke",
+      "chise": [
+        "一"
+      ],
+      "babelstone": [
+        "一"
+      ],
+      "cjkvi": [
+        "一"
+      ],
+      "hfhchan": [
+        "一"
+      ],
+      "yibai_lv0": [
+        "#(H)",
+        "{一}#(T)"
+      ],
+      "yibai_lv1": [
+        "#(H)",
+        "{一}#(T)"
+      ],
+      "yibai_lv2": [
+        "#(H)",
+        "{一}#(T)"
+      ],
+      "cjk_decomp": [
+        "一"
+      ],
+      "makemeahanzi": [
+        "一"
+      ],
+      "kanjivg": [
+        "一"
+      ]
+    },
+    {
+      "char": "七",
+      "cp": "U+4E03",
+      "block": "Basic",
+      "category": "Stroke-level vs regional",
+      "chise": [
+        "七"
+      ],
+      "babelstone": [
+        "〾⿻一乚",
+        "〾⿻一㇄"
+      ],
+      "cjkvi": [
+        "⿻㇀乚"
+      ],
+      "hfhchan": [
+        "七"
+      ],
+      "yibai_lv0": [
+        "⿻乚.一.",
+        "⿻乚w一.",
+        "⿻乚t一."
+      ],
+      "yibai_lv1": [
+        "⿻乚一"
+      ],
+      "yibai_lv2": [
+        "⿻乚一"
+      ],
+      "cjk_decomp": [
+        "⿻㇟㇐"
+      ],
+      "makemeahanzi": [
+        "⿻一乚"
+      ],
+      "kanjivg": [
+        "⿻一乙"
+      ]
+    },
+    {
+      "char": "丘",
+      "cp": "U+4E18",
+      "block": "Basic",
+      "category": "Stroke-level vs component",
+      "chise": [
+        "丘"
+      ],
+      "babelstone": [
+        "⿱㇒⿺丄丅",
+        "⿷𠀉丨"
+      ],
+      "cjkvi": [
+        "丘"
+      ],
+      "hfhchan": [
+        "丘"
+      ],
+      "yibai_lv0": [
+        "⿱⿸𠂆s丅一.",
+        "⿱⿸𠂆s丅一t"
+      ],
+      "yibai_lv1": [
+        "⿱斤一"
+      ],
+      "yibai_lv2": [
+        "⿱斤一"
+      ],
+      "cjk_decomp": [
+        "⿱斤㇐"
+      ],
+      "makemeahanzi": [
+        "⿱斤一"
+      ],
+      "kanjivg": [
+        "⿻斤一"
+      ]
+    },
+    {
+      "char": "王",
+      "cp": "U+738B",
+      "block": "Basic",
+      "category": "Productive component atomicity",
+      "chise": [
+        "王"
+      ],
+      "babelstone": [
+        "⿱一土"
+      ],
+      "cjkvi": [
+        "⿱一土"
+      ],
+      "hfhchan": [
+        "王"
+      ],
+      "yibai_lv0": [
+        "⿱一.土.",
+        "⿱一.土t",
+        "⿱干.一.",
+        "⿻工.一.",
+        "⿱干.一t",
+        "⿻工t一."
+      ],
+      "yibai_lv1": [
+        "⿱一土",
+        "⿱干一",
+        "⿻工一"
+      ],
+      "yibai_lv2": [
+        "⿱一土",
+        "⿱干一",
+        "⿻工一"
+      ],
+      "cjk_decomp": [
+        "⿱㇐土"
+      ],
+      "makemeahanzi": [
+        "⿱一土"
+      ],
+      "kanjivg": [
+        "王"
+      ]
+    },
+    {
+      "char": "三",
+      "cp": "U+4E09",
+      "block": "Basic",
+      "category": "Multi-decomposition / associativity",
+      "chise": [
+        "⿱一𠄞"
+      ],
+      "babelstone": [
+        "三"
+      ],
+      "cjkvi": [
+        "⿱一二"
+      ],
+      "hfhchan": [
+        "三"
+      ],
+      "yibai_lv0": [
+        "⿱一.二.",
+        "⿱二.一."
+      ],
+      "yibai_lv1": [
+        "⿱一二",
+        "⿱二一"
+      ],
+      "yibai_lv2": [
+        "⿱一二",
+        "⿱二一"
+      ],
+      "cjk_decomp": [
+        "⿱㇐二"
+      ],
+      "makemeahanzi": [
+        "⿱一二"
+      ],
+      "kanjivg": [
+        "⿱一⿻一一"
+      ]
+    },
+    {
+      "char": "仭",
+      "cp": "U+4EED",
+      "block": "Basic",
+      "category": "Regional variant (G vs J)",
+      "chise": [
+        "⿰亻刄"
+      ],
+      "babelstone": [
+        "⿰亻刄"
+      ],
+      "cjkvi": [
+        "⿰亻刄"
+      ],
+      "hfhchan": [
+        "仞"
+      ],
+      "yibai_lv0": [
+        "⿰亻刄.",
+        "⿰亻刄J"
+      ],
+      "yibai_lv1": [
+        "⿰亻刃"
+      ],
+      "yibai_lv2": [
+        "⿰亻刃"
+      ],
+      "cjk_decomp": [
+        "⿰亻刄"
+      ],
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿰亻刄"
+      ]
+    },
+    {
+      "char": "亮",
+      "cp": "U+4EAE",
+      "block": "Basic",
+      "category": "Regional split & depth",
+      "chise": [
+        "⿱⿳亠口冖几"
+      ],
+      "babelstone": [
+        "⿱{87}几",
+        "⿱{87}儿"
+      ],
+      "cjkvi": [
+        "⿱⿳亠口冖几",
+        "⿱⿳亠口冖儿"
+      ],
+      "hfhchan": [
+        "⿱{hkcs-4eac-v01}儿"
+      ],
+      "yibai_lv0": [
+        "⿳亠.口.冗.",
+        "⿳亠.口.⿱冖儿.",
+        "⿳亠J口.⿱冖儿.",
+        "⿳丶.𠮛冗."
+      ],
+      "yibai_lv1": [
+        "⿳亠口冗",
+        "⿳亠口⿱冖儿",
+        "⿳丶𠮛冗"
+      ],
+      "yibai_lv2": [
+        "⿳亠口冗",
+        "⿳丶𠮛冗"
+      ],
+      "cjk_decomp": [
+        "⿱{37106}几"
+      ],
+      "makemeahanzi": [
+        "⿳亠口⿱冖几"
+      ],
+      "kanjivg": [
+        "⿱亠⿻口冖"
+      ]
+    },
+    {
+      "char": "窓",
+      "cp": "U+7A93",
+      "block": "Basic",
+      "category": "Drawn geometry vs IDS",
+      "chise": [
+        "⿳穴厶心"
+      ],
+      "babelstone": [
+        "⿳穴厶心",
+        "⿳⿱宀儿厶心"
+      ],
+      "cjkvi": [
+        "⿳穴厶心"
+      ],
+      "hfhchan": [],
+      "yibai_lv0": [
+        "⿱穴.d𱝼",
+        "⿱穴j.w𱝼",
+        "⿱穴jsg𱝼",
+        "⿱穴j.g𱝼"
+      ],
+      "yibai_lv1": [
+        "⿱穴𱝼",
+        "⿱宀忩",
+        "⿱㝐心"
+      ],
+      "yibai_lv2": [
+        "⿱穴𱝼",
+        "⿱宀忩",
+        "⿱㝐心"
+      ],
+      "cjk_decomp": [
+        "⿱穴{95490}"
+      ],
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿱穴⿻厶心"
+      ]
+    },
+    {
+      "char": "承",
+      "cp": "U+627F",
+      "block": "Basic",
+      "category": "Complex overlap / drawn override",
+      "chise": [
+        "承"
+      ],
+      "babelstone": [
+        "⿻氶三"
+      ],
+      "cjkvi": [
+        "承"
+      ],
+      "hfhchan": [
+        "承"
+      ],
+      "yibai_lv0": [
+        "⿻了.⿲㇇三⿺乀.丿",
+        "⿻了.⿲㇇三⿺丶.丿"
+      ],
+      "yibai_lv1": [
+        "⿻了⿲㇇三⿱丿乀",
+        "⿻了⿲㇇三⿱丿丶"
+      ],
+      "yibai_lv2": [
+        "⿻了⿲㇇三⿱丿丶"
+      ],
+      "cjk_decomp": [
+        "⿻氶三"
+      ],
+      "makemeahanzi": [
+        "⿻⿻了三？"
+      ],
+      "kanjivg": [
+        "⿻了三"
+      ]
+    },
+    {
+      "char": "実",
+      "cp": "U+5B9F",
+      "block": "Basic",
+      "category": "Component variant (𡗗 vs 一夫)",
+      "chise": [
+        "⿱宀&CDP-8BE9;"
+      ],
+      "babelstone": [
+        "⿱宀𡗗"
+      ],
+      "cjkvi": [
+        "⿱宀𡗗"
+      ],
+      "hfhchan": [],
+      "yibai_lv0": [
+        "⿱宀.𡗗.",
+        "⿱宀J𡗗.",
+        "⿻𡦼.三",
+        "⿻𫲷一.",
+        "⿻𡦼J三"
+      ],
+      "yibai_lv1": [
+        "⿱宀𡗗",
+        "⿻𡦼三",
+        "⿻𫲷一"
+      ],
+      "yibai_lv2": [
+        "⿱宀𡗗",
+        "⿻𡦼三",
+        "⿻𫲷一"
+      ],
+      "cjk_decomp": [
+        "⿱宀𡗗"
+      ],
+      "makemeahanzi": [],
+      "kanjivg": [
+        "⿱宀𡗗"
+      ]
+    },
+    {
+      "char": "為",
+      "cp": "U+70BA",
+      "block": "Basic",
+      "category": "Unencoded component / entity",
+      "chise": [
+        "為"
+      ],
+      "babelstone": [
+        "⿽⿵⿸⿻丿𠃍⿱𠃍𠃌灬丶"
+      ],
+      "cjkvi": [
+        "為"
+      ],
+      "hfhchan": [
+        "爲"
+      ],
+      "yibai_lv0": [
+        "⿸⿵⿽⿻丿𠃍丶.灬⿱𠃍𠃌"
+      ],
+      "yibai_lv1": [
+        "⿸⿵⿽⿻丿𠃍丶灬⿱𠃍𠃌"
+      ],
+      "yibai_lv2": [
+        "⿸⿵⿽⿻丿𠃍丶灬⿱𠃍𠃌"
+      ],
+      "cjk_decomp": [
+        "⿵{38305}灬"
+      ],
+      "makemeahanzi": [
+        "⿱爫⿵？灬"
+      ],
+      "kanjivg": [
+        "⿻丶勹"
+      ]
+    },
+    {
+      "char": "兼",
+      "cp": "U+517C",
+      "block": "Basic",
+      "category": "Overlay / stroke crossing",
+      "chise": [
+        "⿱䒑&CDP-8CDE;"
+      ],
+      "babelstone": [
+        "⿱丷⿻⿳一{43}八⿰丨丨",
+        "⿱八⿻⿳一{43}八⿰丨丨"
+      ],
+      "cjkvi": [
+        "⿱䒑⿻⿻コ一④",
+        "⿳八一⿻⿻コ一④"
+      ],
+      "hfhchan": [
+        "兼"
+      ],
+      "yibai_lv0": [
+        "⿱䒑.⿻〢⿱⺕八.",
+        "⿳八T一.⿻〢⿱⺕八.",
+        "⿱䒑.⿻〢⿱⺕八d",
+        "⿱⿰丿丿⿻艹.⿱⺕八.",
+        "⿳⿰丿丿一.⿻〢⿱⺕八."
+      ],
+      "yibai_lv1": [
+        "⿱䒑⿻〢⿱⺕八",
+        "⿳八一⿻〢⿱⺕八",
+        "⿱⿰丿丿⿻艹⿱⺕八",
+        "⿳⿰丿丿一⿻〢⿱⺕八"
+      ],
+      "yibai_lv2": [
+        "⿱䒑⿻〢⿱⺕八",
+        "⿳八一⿻〢⿱⺕八",
+        "⿱⿰丿丿⿻艹⿱⺕八",
+        "⿳⿰丿丿一⿻〢⿱⺕八"
+      ],
+      "cjk_decomp": [
+        "⿱䒑{37471}"
+      ],
+      "makemeahanzi": [
+        "⿱丷⿱彐⿰禾禾"
+      ],
+      "kanjivg": [
+        "⿱八⿻⺕丨"
+      ]
+    },
+    {
+      "char": "肅",
+      "cp": "U+8085",
+      "block": "Basic",
+      "category": "Complex nested symmetry",
+      "chise": [
+        "&U-i001+2FF1;聿𣶒"
+      ],
+      "babelstone": [
+        "⿻肀𣶒",
+        "⿻𦘒𣶒"
+      ],
+      "cjkvi": [
+        "肅"
+      ],
+      "hfhchan": [
+        "肅"
+      ],
+      "yibai_lv0": [
+        "⿻肀.𣶒.",
+        "⿻肀.𣶒s",
+        "⿻肀.⿵⺆.⿳⿰𠃎𠃊.一.⿰𠃍厂."
+      ],
+      "yibai_lv1": [
+        "⿻肀𣶒",
+        "⿻肀⿵⺆⿳⿰𠃎𠃊一⿰𠃍厂"
+      ],
+      "yibai_lv2": [
+        "⿻肀𣶒",
+        "⿻肀⿵⺆⿳⿰𠃎𠃊一⿰𠃍厂"
+      ],
+      "cjk_decomp": [
+        "⿻⺺𣶒"
+      ],
+      "makemeahanzi": [
+        "⿻肀⿰片爿"
+      ],
+      "kanjivg": [
+        "⿻⿻聿丨丿"
+      ]
+    },
+    {
+      "char": "鬱",
+      "cp": "U+9B31",
+      "block": "Basic",
+      "category": "High-depth ideograph",
+      "chise": [
+        "⿱&U-i002+2FF1;林⿱缶冖⿰鬯彡"
+      ],
+      "babelstone": [
+        "⿳⿲木缶木冖⿰鬯彡"
+      ],
+      "cjkvi": [
+        "⿳⿲木缶木冖⿰鬯彡"
+      ],
+      "hfhchan": [
+        "⿱{hkcs-9b31-c01}⿰鬯彡"
+      ],
+      "yibai_lv0": [
+        "⿳⿴林d缶冖⿰鬯th彡",
+        "⿳⿴林d缶冖⿰鬯H彡",
+        "⿳⿴林.缶冖⿰鬯.彡",
+        "⿳⿴林d缶冖⿰鬯.彡"
+      ],
+      "yibai_lv1": [
+        "⿳⿴林缶冖⿰鬯彡"
+      ],
+      "yibai_lv2": [
+        "⿳⿴林缶冖⿰鬯彡"
+      ],
+      "cjk_decomp": [
+        "⿱{47951}{37528}"
+      ],
+      "makemeahanzi": [
+        "⿱⿻林缶⿱冖⿰鬯彡"
+      ],
+      "kanjivg": [
+        "⿱⿻缶木⿰鬯彡"
+      ]
+    },
+    {
+      "char": "龜",
+      "cp": "U+9F9C",
+      "block": "Basic",
+      "category": "Unencoded / entity-heavy",
+      "chise": [
+        "龜"
+      ],
+      "babelstone": [
+        "⿱㇒⿷⿹{90}{64}{65}",
+        "⿱⺈⿷⿹{91}{64}{65}",
+        "⿱⺈⿷⿻{91}{64}{65}",
+        "⿱⺈⿷⿹{90}{64}{65}"
+      ],
+      "cjkvi": [
+        "龜"
+      ],
+      "hfhchan": [
+        "龜"
+      ],
+      "yibai_lv0": [
+        "⿱丿⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂d",
+        "⿱⺈⿹⿴⿻[1:]⿺乚.#(丨b一-𠃍)#(一-𠃍丨b一)乂d⿱⺕⺕",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bxx]⿹⿺乚.丨⿱ココ⿱#(一-𠃍丨b一)コ乂d",
+        "⿱⺈⿻[1:]⿺乚.丨⿱#(一-𠃍丨b一)⿰⿱⺕⺕⿼コ乂d",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bx.]⿹⿺乚.丨⿱ココ⿱#(一-𠃍丨b一)コ乂d",
+        "⿱⺈⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂d",
+        "⿱⺈⿻[1:]乚.⿱口.⿰⿱⺕⺕目"
+      ],
+      "yibai_lv1": [
+        "⿱丿⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿹⿴⿻[1:]⿺乚#(丨b一-𠃍)#(一-𠃍丨b一)乂⿱⺕⺕",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bxx]⿹⿺乚丨⿱ココ⿱#(一-𠃍丨b一)コ乂",
+        "⿱⺈⿻[1:]⿺乚丨⿱#(一-𠃍丨b一)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bx.]⿹⿺乚丨⿱ココ⿱#(一-𠃍丨b一)コ乂",
+        "⿱⺈⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿻[1:]乚⿱口⿰⿱⺕⺕目"
+      ],
+      "yibai_lv2": [
+        "⿱丿⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿹⿴⿻[1:]⿺乚#(丨b一-𠃍)#(一-𠃍丨b一)乂⿱⺕⺕",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bxx]⿹⿺乚丨⿱ココ⿱#(一-𠃍丨b一)コ乂",
+        "⿱⺈⿻[1:]⿺乚丨⿱#(一-𠃍丨b一)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿴[4]⿻[.,.__,r,,bx.]⿹⿺乚丨⿱ココ⿱#(一-𠃍丨b一)コ乂",
+        "⿱⺈⿻#(-丨一-𠃍丨b一b乚)⿰⿱⺕⺕⿼コ乂",
+        "⿱⺈⿻[1:]乚⿱口⿰⿱⺕⺕目"
+      ],
+      "cjk_decomp": [
+        "⿷{99707}龱"
+      ],
+      "makemeahanzi": [
+        "龜"
+      ],
+      "kanjivg": [
+        "⿻𠂊⺕"
+      ]
+    },
+    {
+      "char": "龍",
+      "cp": "U+9F8D",
+      "block": "Basic",
+      "category": "Complex regional / radical",
+      "chise": [
+        "龍"
+      ],
+      "babelstone": [
+        "⿰𦚏{12}",
+        "⿰⿱立⺼{12}"
+      ],
+      "cjkvi": [
+        "⿰𦚏⑦"
+      ],
+      "hfhchan": [
+        "⿰{hkcs-9f8d-c01}{hkcs-9f8d-c02}"
+      ],
+      "yibai_lv0": [
+        "⿰𦚏.𳑳",
+        "⿰𦚏J𳑳",
+        "⿰𦚏d𳑳",
+        "⿰𦚏.⿷⿺#(𠃑-一乚)一.⿱一.丆"
+      ],
+      "yibai_lv1": [
+        "⿰𦚏𳑳",
+        "⿰𦚏⿷⿺#(𠃑-一乚)一⿱一丆"
+      ],
+      "yibai_lv2": [
+        "⿰𦚏𳑳",
+        "⿰𦚏⿷⿺#(𠃑-一乚)一⿱一丆"
+      ],
+      "cjk_decomp": [
+        "⿰𦚏{37631}"
+      ],
+      "makemeahanzi": [
+        "⿰⿱立月？"
+      ],
+      "kanjivg": [
+        "龍"
+      ]
+    },
+    {
+      "char": "飛",
+      "cp": "U+98DB",
+      "block": "Basic",
+      "category": "Unicode 15.1 surround",
+      "chise": [
+        "飛"
+      ],
+      "babelstone": [
+        "⿻𠃧⿰⿱㇒丿丨"
+      ],
+      "cjkvi": [
+        "飛"
+      ],
+      "hfhchan": [
+        "飛"
+      ],
+      "yibai_lv0": [
+        "⿱飞⿺⿻⿰𰀪丨㇈n⿱丿丶."
+      ],
+      "yibai_lv1": [
+        "⿱飞⿺⿻⿰𰀪丨㇈⿱丿丶"
+      ],
+      "yibai_lv2": [
+        "⿱飞⿺⿻⿰𰀪丨㇈⿱丿丶"
+      ],
+      "cjk_decomp": [
+        "⿹升𠃧"
+      ],
+      "makemeahanzi": [
+        "⿹飞⿻？飞"
+      ],
+      "kanjivg": [
+        "飛"
+      ]
+    },
+    {
+      "char": "北",
+      "cp": "U+5317",
+      "block": "Basic",
+      "category": "Unicode 15.1 reflection ⿾",
+      "chise": [
+        "⿰&CDP-8BC5;匕"
+      ],
+      "babelstone": [
+        "⿰{45}匕"
+      ],
+      "cjkvi": [
+        "⿰③匕"
+      ],
+      "hfhchan": [
+        "北"
+      ],
+      "yibai_lv0": [
+        "⿲二t丨匕.",
+        "⿰⿱⿰一.丨一t匕.",
+        "⿰⿱⿰一.丨一t匕T",
+        "⿲二t丨匕th",
+        "⿲二t丨匕wh",
+        "⿰⿱⿰一.丨一t匕th",
+        "⿰⿱⿰一.丨一t匕wh"
+      ],
+      "yibai_lv1": [
+        "⿲二丨匕",
+        "⿰⿱⿰一丨一匕"
+      ],
+      "yibai_lv2": [
+        "⿲二丨匕",
+        "⿰⿱⿰一丨一匕"
+      ],
+      "cjk_decomp": [
+        "北"
+      ],
+      "makemeahanzi": [
+        "⿰？匕"
+      ],
+      "kanjivg": [
+        "北"
+      ]
+    },
+    {
+      "char": "幻",
+      "cp": "U+5E7B",
+      "block": "Basic",
+      "category": "Unicode 15.1 rotation ⿿",
+      "chise": [
+        "⿰幺𠃌"
+      ],
+      "babelstone": [
+        "⿰幺𠃌"
+      ],
+      "cjkvi": [
+        "⿰幺𠃌"
+      ],
+      "hfhchan": [
+        "⿰幺𠃌"
+      ],
+      "yibai_lv0": [
+        "⿰幺.𠃌",
+        "⿰幺J𠃌"
+      ],
+      "yibai_lv1": [
+        "⿰幺𠃌"
+      ],
+      "yibai_lv2": [
+        "⿰幺𠃌"
+      ],
+      "cjk_decomp": [
+        "⿰幺㇆"
+      ],
+      "makemeahanzi": [
+        "⿰幺？"
+      ],
+      "kanjivg": [
+        "幻"
+      ]
+    },
+    {
+      "char": "乒",
+      "cp": "U+4E52",
+      "block": "Basic",
+      "category": "Unicode 15.1 subtraction ㇯",
+      "chise": [
+        "⿱丘丿"
+      ],
+      "babelstone": [
+        "⿱丘㇒",
+        "㇯兵丶"
+      ],
+      "cjkvi": [
+        "⿱丘丿"
+      ],
+      "hfhchan": [
+        "乒"
+      ],
+      "yibai_lv0": [
+        "⿱丘.丿"
+      ],
+      "yibai_lv1": [
+        "⿱斤丆",
+        "⿱丘丿"
+      ],
+      "yibai_lv2": [
+        "⿱斤丆",
+        "⿱丘丿"
+      ],
+      "cjk_decomp": [
+        "⿱丘㇓"
+      ],
+      "makemeahanzi": [
+        "⿱丘丿"
+      ],
+      "kanjivg": []
+    },
+    {
+      "char": "乓",
+      "cp": "U+4E53",
+      "block": "Basic",
+      "category": "Unicode 15.1 subtraction ㇯",
+      "chise": [
+        "⿱丘丶"
+      ],
+      "babelstone": [
+        "⿱丘丶",
+        "㇯兵㇒"
+      ],
+      "cjkvi": [
+        "⿱丘丶"
+      ],
+      "hfhchan": [
+        "乓"
+      ],
+      "yibai_lv0": [
+        "⿱丘.丶."
+      ],
+      "yibai_lv1": [
+        "⿱丘丶"
+      ],
+      "yibai_lv2": [
+        "⿱丘丶"
+      ],
+      "cjk_decomp": [
+        "⿱丘㇔"
+      ],
+      "makemeahanzi": [
+        "⿱丘丶"
+      ],
+      "kanjivg": []
+    },
+    {
+      "char": "戊",
+      "cp": "U+620A",
+      "block": "Basic",
+      "category": "Subtraction vs enclosure",
+      "chise": [
+        "戊"
+      ],
+      "babelstone": [
+        "⿰丿戈"
+      ],
+      "cjkvi": [
+        "戊"
+      ],
+      "hfhchan": [
+        "戊"
+      ],
+      "yibai_lv0": [
+        "⿺⿻㇂⿸厂.丿丶."
+      ],
+      "yibai_lv1": [
+        "⿺⿻㇂⿸厂丿丶"
+      ],
+      "yibai_lv2": [
+        "⿺⿻㇂⿸厂丿丶"
+      ],
+      "cjk_decomp": [
+        "⿰厂戈"
+      ],
+      "makemeahanzi": [
+        "⿰丿戈"
+      ],
+      "kanjivg": [
+        "⿻丿戈"
+      ]
+    },
+    {
+      "char": "㞙",
+      "cp": "U+3799",
+      "block": "Ext-A",
+      "category": "Drawn geometry override",
+      "chise": [
+        "⿸尾水"
+      ],
+      "babelstone": [
+        "⿸尾水"
+      ],
+      "cjkvi": [
+        "⿸尾水"
+      ],
+      "hfhchan": [
+        "⿱尾水"
+      ],
+      "yibai_lv0": [
+        "⿸尾.水."
+      ],
+      "yibai_lv1": [
+        "⿸尾水"
+      ],
+      "yibai_lv2": [
+        "⿸尾水"
+      ],
+      "cjk_decomp": [
+        "⿸尾水"
+      ],
+      "makemeahanzi": [],
+      "kanjivg": []
+    },
+    {
+      "char": "丐",
+      "cp": "U+4E10",
+      "block": "Basic",
+      "category": "Stroke-by-stroke vs atomic",
+      "chise": [
+        "丐"
+      ],
+      "babelstone": [
+        "⿱⿸丅一㇉"
+      ],
+      "cjkvi": [
+        "丐"
+      ],
+      "hfhchan": [
+        "丐"
+      ],
+      "yibai_lv0": [
+        "⿱一.⿺㇉⺊",
+        "⿱⿸丅⺊𠃌"
+      ],
+      "yibai_lv1": [
+        "⿱一⿺㇉⺊",
+        "⿱⿸丅⺊𠃌"
+      ],
+      "yibai_lv2": [
+        "⿱一⿺㇉⺊",
+        "⿱⿸丅⺊𠃌"
+      ],
+      "cjk_decomp": [
+        "⿱下㇉"
+      ],
+      "makemeahanzi": [
+        "⿱下？"
+      ],
+      "kanjivg": [
+        "丐"
+      ]
+    }
+  ]
+}
