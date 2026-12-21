@@ -1917,7 +1917,7 @@
           </div>
           {#if view === 'shape'}
             <div class="tree-stage" data-character-info-avoid role="tabpanel" id="shape-panel" aria-labelledby="shape-tab">
-              <div class="tree-box"><IdsTree {editor} {keyHints} variations char={described} /></div>
+              <div class="tree-box"><IdsTree {editor} {keyHints} variations variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`} char={described} /></div>
             </div>
           {:else}
             {#key activeId}
@@ -2074,7 +2074,7 @@
       </section>
     </div>
   </main>
-  <IdsCharacterInfo root={work} {adapter} tree={editor.tree} {messages} {locale} disabled={editor.disabled} onpick={(part, path) => editor.take(part, path)} customHref={id => `/unencoded?q=${id}`}>
+  <IdsCharacterInfo root={work} {adapter} tree={editor.tree} {messages} {locale} disabled={editor.disabled} onpick={(part, path) => editor.take(part, path)} customHref={id => `/unencoded?q=${id}`} variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`}>
     <!-- A part chosen by selecting its text lists what can stand in its place under its card. -->
     {#snippet extra({ path, close, hasFamilies })}
       {#if path && editor.chosenInField && path.join('.') === editor.chosen?.join('.')}<IdsAlternatives {editor} showFamilies={!hasFamilies} variations variationsHref={entry => `./ucv.html?lang=${locale}#ucv-${entry}`} onchoose={close} />{/if}

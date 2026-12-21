@@ -453,11 +453,11 @@
                 {#if strokeDiff && baseDrawn}
                   <mask id="{uid}-{name}-base-cut">
                     <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
-                    <path d={baseDrawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
+                    <path d={baseDrawn.d} fill="#000" stroke="#000" stroke-width="38" stroke-linejoin="round" stroke-linecap="round" />
                   </mask>
                   <mask id="{uid}-{name}-next-cut">
                     <rect x="-40" y="-40" width="1080" height="1080" fill="#fff" />
-                    <path d={drawn.d} fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round" />
+                    <path d={drawn.d} fill="#000" stroke="#000" stroke-width="38" stroke-linejoin="round" stroke-linecap="round" />
                   </mask>
                   <path class="ink-ghost" d={baseDrawn.d} mask={`url(#${uid}-${name}-next-cut)`} />
                 {/if}
@@ -466,7 +466,7 @@
                     <path class={inHighlighted(item.leaf) ? 'ink-highlight' : 'ink'} d={item.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
                   {/each}
                 {:else}
-                  <path class="ink" d={drawn.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
+                  <path class={strokeDiff ? 'ink diff-base' : 'ink'} d={drawn.d} mask={hasCut ? `url(#${uid}-${name})` : undefined} />
                   {#if strokeDiff}
                     <path class="ink-highlight" d={drawn.d} mask={`url(#${uid}-${name}-base-cut)`} />
                   {/if}
@@ -572,8 +572,9 @@
   .final{background:currentColor;-webkit-mask:var(--drawing) center/100% 100% no-repeat;mask:var(--drawing) center/100% 100% no-repeat}
   @media (forced-colors: active){.final{forced-color-adjust:none;background:CanvasText}.ink{fill:CanvasText}}
   .ink{fill:currentColor}
+  .ink.diff-base{opacity:.58}
   .ink-highlight{fill:var(--_accent)}
-  .ink-ghost{fill:var(--_accent);opacity:.22}
+  .ink-ghost{fill:var(--_fault);opacity:.55}
   .ids-preview-large svg[tabindex]:focus-visible{outline:2px solid var(--_accent);outline-offset:-2px;border-radius:10px}
   .ids-preview[data-adjusting] .ids-preview-meta{display:none}
   .adjusting{touch-action:none;cursor:move}

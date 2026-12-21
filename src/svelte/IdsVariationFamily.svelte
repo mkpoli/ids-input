@@ -13,16 +13,23 @@
    * t: import('./i18n.js').Translate,
    * family: import('../adapter/types.js').VariationFamily,
    * disabled?: boolean, menu?: boolean,
+   * variationsHref?: ((entry: string) => string) | null,
    * onreplace: (part: import('../core/ids.js').Part) => void,
    * onpreview?: ((part: import('../core/ids.js').Part | null) => void) | undefined
    * }} */
-  let { adapter, part, t, family, disabled = false, menu = false, onreplace, onpreview } = $props()
+  let { adapter, part, t, family, disabled = false, menu = false, variationsHref = null, onreplace, onpreview } = $props()
   const current = $derived(formSpelling(part))
   const knownHost = $derived(exactRateForm(family.forms[0]?.text)?.host)
   const original = $derived(family.subjects.length === 1 ? family.subjects[0] : knownHost && family.subjects.includes(knownHost) ? knownHost : null)
   const host = $derived(original ?? family.subjects[0] ?? current)
-  const reference = $derived(/^(UCV|NUCV|IVD)\/[a-z0-9.-]+$/i.test(family.id) ? family.id.replace('/', ' ') : '')
-  const heading = $derived(reference || t('ids.variants.label', { part: family.label ?? host }) + (family.occurrence && family.occurrence.count > 1 ? ' · ' + (family.occurrence.index + 1) + '/' + family.occurrence.count : ''))
+  const referenceMatch = $derived(/^(UCV|NUCV|IVD)\/([a-z0-9.-]+)$/i.exec(family.id))
+  const reference = $derived(referenceMatch ? `${referenceMatch[1]} ${referenceMatch[2]}` : '')
+  const referenceUcv = $derived(referenceMatch && /^(?:UCV|NUCV)$/i.test(referenceMatch[1]) ? referenceMatch[2] : '')
+  const ucvEntry = $derived(family.ucv ?? (/\bUCV\s+([0-9]+[a-z]*)\b/i.exec(family.label ?? '')?.[1] ?? ''))
+  const baseLabel = $derived((family.label ?? host).replace(/\s*·\s*UCV\s+[0-9]+[a-z]*\b/i, '').trim() || host)
+  const occurrenceSuffix = $derived(family.occurrence && family.occurrence.count > 1 ? `${family.occurrence.index + 1}/${family.occurrence.count}` : '')
+  const headingPrefix = $derived(reference || t('ids.variants.label', { part: baseLabel }))
+  const heading = $derived([headingPrefix, !reference && ucvEntry ? `UCV ${ucvEntry}` : '', occurrenceSuffix].filter(Boolean).join(' · '))
   /** Spell out invisible selectors, including those inside a compound IDS. @param {string} text */
   const spelling = text => [...text].map(char => isSelector(char) ? ' ' + codePoints(char) + ' ' : char).join('').trim()
   const scriptNames = $derived.by(() => { try { return new Intl.DisplayNames([t.locale ?? 'en'], { type: 'script' }) } catch { return null } })
@@ -51,7 +58,13 @@
 {#if host}
   <div class="rate-options" role="group" data-variation-family={family.id} aria-label={heading}>
     <div class="rate-heading">
-      <span>{heading}</span>
+      <span>
+        {#if reference}
+          {#if referenceUcv && variationsHref}<a class="rate-ucv" href={variationsHref(referenceUcv)} target="_blank" rel="noreferrer">{reference}</a>{:else}{reference}{/if}
+        {:else}
+          {headingPrefix}{#if ucvEntry}{' · '}{#if variationsHref}<a class="rate-ucv" href={variationsHref(ucvEntry)} target="_blank" rel="noreferrer">UCV {ucvEntry}</a>{:else}UCV {ucvEntry}{/if}{/if}{#if occurrenceSuffix}{' · '}{occurrenceSuffix}{/if}
+        {/if}
+      </span>
       {#if original && !family.forms.some(form => form.text === original)}
         <button type="button" class="rate-original" role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === null : current === host) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === null : current === host)}
@@ -63,7 +76,7 @@
     <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3}>
       {#each family.forms as form (form.id)}
         {@const label = spelling(form.text)}
-        {@const note = form.outline ? '' : caption(form.text)}
+        {@const note = form.outline || family.occurrence ? '' : caption(form.text)}
         <button type="button" data-form-id={form.id} data-rate-form={exactRateForm(form.text)?.id} role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === form.id : current === form.text) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === form.id : current === form.text)}
           {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}
@@ -88,14 +101,17 @@
 <style>
   .rate-options{display:grid;gap:4px;min-width:0}
   .rate-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--_muted);font-size:.8em}
+  .rate-ucv{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
+  .rate-ucv:hover,.rate-ucv:focus-visible{color:var(--_accent);text-decoration-color:currentColor}
   button{font:inherit;color:var(--_ink);cursor:pointer;background:var(--_surface);border:1px solid var(--_line);border-radius:5px}
   button:is([aria-pressed="true"],[aria-checked="true"]){border-color:var(--_accent);color:var(--_accent)}
   button:focus-visible{outline:2px solid var(--_focus);outline-offset:1px}
   .rate-original{font-family:var(--_font);padding:1px 5px}
-  .rate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  .rate-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .rate-grid button{display:flex;align-items:center;justify-content:center;font-size:44px;min-height:52px;padding:3px 6px}
-  .rate-grid svg{width:44px;height:44px;fill:currentColor}
-  .rate-grid button:has(.form-caption){flex-direction:column;gap:1px;padding-bottom:4px}
+  .rate-grid{display:grid;grid-template-columns:repeat(2,54px);width:fit-content;gap:4px}
+  .rate-grid.three{grid-template-columns:repeat(3,54px)}
+  .rate-grid button{display:flex;align-items:center;justify-content:center;width:54px;height:54px;aspect-ratio:1;font-size:42px;padding:4px;box-sizing:border-box}
+  .rate-grid svg{width:42px;height:42px;fill:currentColor}
+  .rate-grid:has(.form-caption){grid-template-columns:repeat(2,minmax(64px,auto));width:auto}
+  .rate-grid button:has(.form-caption){width:auto;height:auto;aspect-ratio:auto;min-height:58px;flex-direction:column;gap:1px;padding:4px 6px}
   .form-caption{color:var(--_muted);font:10px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>

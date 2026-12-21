@@ -21,8 +21,8 @@
   // moves off it. `extra` adds a section under a separator for the part the card describes, at
   // `path` in the sequence when it has one; `close` puts the reader back where the card was opened.
   // `customHref` answers where a custom component's form is listed, by its identifier (X-00053).
-  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, tree?: import('../core/ids.js').Part, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
-  let { root, adapter, tree = null, messages, locale = 'en', disabled = false, onpick, customHref, extra } = $props()
+  /** @type {{ root: HTMLElement | null, adapter: import('../adapter/types.js').IdsAdapter, tree?: import('../core/ids.js').Part, messages?: Record<string, string>, locale?: string, disabled?: boolean, onpick?: (part: string, path?: number[]) => void, customHref?: (id: string) => string, variationsHref?: ((entry: string) => string) | null, extra?: import('svelte').Snippet<[{ path: number[] | undefined, close: () => void, hasFamilies: boolean }]> }} */
+  let { root, adapter, tree = null, messages, locale = 'en', disabled = false, onpick, customHref, variationsHref = null, extra } = $props()
   const t = $derived(translator(messages, locale))
   /** A reading system's name for the card's locale; the CJK names are the ones readers know it by.
    *  @param {import('../adapter/character-info.js').InfoReading} reading */
@@ -662,7 +662,7 @@
     </header>
     {#each families as family (family.id)}
       <section class="glyph-family">
-        <IdsVariationFamily {adapter} {t} {family} part={char} disabled={disabled || !onpick}
+        <IdsVariationFamily {adapter} {t} {family} {variationsHref} part={char} disabled={disabled || !onpick}
           onreplace={replacement => pick(write(replacement))} />
       </section>
     {/each}

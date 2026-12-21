@@ -169,11 +169,14 @@ export function occurrenceChoices(index, picked, splits) {
       const entries = !fresh ? [] : found.filter(entry => {
         const catalogued = index.entries.find(one => one.id === entry.id)
         if (!catalogued) return !nested
+        const { forms, examples } = entryCharacters(catalogued)
         if (nested) {
-          const { forms, examples } = entryCharacters(catalogued)
           if (typeof part !== 'string' || !forms.has(variationBase(part) ?? part)) return false
           // A level 2 entry holds only in the characters it lists (東 and 柬 in 欄, 煉, 練).
           if (catalogued.level !== 1 && !(host && examples.has(host)) && !examples.has(write(partAt(source, /** @type {number[]} */ (near)) ?? null))) return false
+        } else if (catalogued.id === '96' && !(host && examples.has(host))) {
+          // UCV 96 (屮/山, level 2) is disunified in general and applies only to the characters it lists, not 幽 etc.
+          return false
         }
         if (catalogued.forms.every(form => isOperator(form.text))) return !path.length && Boolean(host && catalogued.unified?.includes(host))
         return typeof part !== 'string' || !(index.patterns.get(catalogued) ?? []).every(pattern => isNode(parse(pattern, { open: true }).tree ?? null))
