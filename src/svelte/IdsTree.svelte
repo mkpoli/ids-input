@@ -429,12 +429,24 @@
   const baseMenuFamilies = $derived(familiesOf(menuPart, menu?.path))
   const menuUcv408 = $derived(rawMenuForms.find(form => form.entry === '408'))
   const menuUcv7 = $derived(baseMenuFamilies.some(f => f.occurrence?.kind === 'hu') ? [] : rawMenuForms.filter(form => form.entry === '7'))
+  const menuSequences = $derived(rawMenuForms.filter(form => form.kind === 'sequence').map(form => form.write))
+  const menuUcv7Grid = $derived(menuSpelling && !baseMenuFamilies.some(f => f.occurrence?.kind === 'hu') ? ucv7FamilyFor(menuSpelling, menuUcv7, menuSequences) : null)
   const menuFamilies = $derived([
     ...baseMenuFamilies,
-    ...(menuUcv7.length && menuSpelling ? [ucv7FamilyFor(menuSpelling, menuUcv7)] : []),
+    ...(menuUcv7Grid ? [menuUcv7Grid.family] : []),
     ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
   ])
-  const menuForms = $derived(rawMenuForms.filter(form => !(menuUcv408 && form.entry === '408') && !(menuUcv7.length && form.entry === '7')))
+  const menuForms = $derived.by(() => {
+    const filtered = rawMenuForms.filter(form =>
+      !(menuUcv408 && form.entry === '408')
+      && !(menuUcv7Grid && form.entry === '7')
+      && !(menuUcv7Grid?.absorbed.has(form.write))
+    )
+    const hasRemainingOwn = filtered.some(form => !form.entry && form.kind !== 'plain')
+    return menuUcv7Grid?.absorbed.size && !hasRemainingOwn
+      ? filtered.filter(form => !(!form.entry && form.kind === 'plain'))
+      : filtered
+  })
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {

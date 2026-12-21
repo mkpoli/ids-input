@@ -27,17 +27,33 @@ test('explicit IDS with two 戶/户/戸 leaves addresses each occurrence indepen
   expect(write(next)).toBe('⿰戶戸\u0301')
 })
 
-test('ucv7FamilyFor builds a 3-button 戶 / 户 / 戸 grid for encoded hosts', () => {
-  const fam = ucv7FamilyFor('扁', [
+test('ucv7FamilyFor builds a 3-button 戶 / 户 / 戸 grid and merges pure-UCV-7 IVS forms', () => {
+  const fang = ucv7FamilyFor('房', [
+    { write: '⿸戶方', glyph: 'u6236' },
+    { write: '⿸户方', glyph: 'u6237' },
+    { write: '⿸戸方', glyph: 'u6238' },
+  ], ['房\u{E0101}'])
+  expect(fang).not.toBeNull()
+  expect(fang.family.label).toBe('戶 · UCV 7')
+  expect(fang.family.ucv).toBe('7')
+  expect(fang.family.forms.map(f => [f.id, f.glyph, f.text])).toEqual([
+    ['u6236', '戶', '房\u{E0101}'],
+    ['u6237', '户', '⿸户方'],
+    ['u6238', '戸', '房'],
+  ])
+  expect([...fang.absorbed]).toEqual(['房\u{E0101}'])
+  expect(write(chooseVariation('房', fang.family, 'u6236'))).toBe('房\u{E0101}')
+
+  const bian = ucv7FamilyFor('扁', [
     { write: '⿸户冊', glyph: 'u6237' },
     { write: '⿸戸冊', glyph: 'u6238' },
-  ])
-  expect(fam.label).toBe('戶 · UCV 7')
-  expect(fam.ucv).toBe('7')
-  expect(fam.forms.map(f => [f.id, f.glyph, f.text])).toEqual([
+  ], ['扁\u{E0100}'])
+  expect(bian.family.forms.map(f => [f.id, f.glyph, f.text])).toEqual([
     ['u6236', '戶', '扁'],
     ['u6237', '户', '⿸户冊'],
-    ['u6238', '戸', '⿸戸冊'],
+    ['u6238', '戸', '扁\u{E0100}'],
   ])
-  expect(write(chooseVariation('扁', fam, 'u6238'))).toBe('⿸戸冊')
+  expect([...bian.absorbed]).toEqual(['扁\u{E0100}'])
+  expect(write(chooseVariation('扁', bian.family, 'u6237'))).toBe('⿸户冊')
+  expect(write(chooseVariation('扁', bian.family, 'u6238'))).toBe('扁\u{E0100}')
 })
