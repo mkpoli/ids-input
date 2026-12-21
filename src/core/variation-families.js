@@ -134,7 +134,7 @@ export function variationFamiliesOfPart(part, lookup, context) {
     if (!site.path.length && groups.some(group => group.id === silkBottomFamily.id)) {
       available.splice(available.findIndex(group => group.id === silkBottomFamily.id), 1)
     }
-    const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
+    const subject = site.defaultBottom === '⿲丶丶丶' || site.defaultBottom === '{86}' ? '糹' : '糸'
     available.push({
       id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小 · UCV 46', ucv: '46', subjects: [subject], forms: silkForms,
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
