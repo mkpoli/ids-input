@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, readFormSpelling, variationFamiliesOfPart } from '../core/variation-families.js'
+  import { rateFormsOfPart, formSpelling, readFormSpelling, ucv408FamilyFor, variationFamiliesOfPart } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -90,8 +90,10 @@
    * @param {Part | undefined} part @param {Path} path */
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
+    const hasSilkFamily = familiesOf(part, path).some(f => f.occurrence?.kind === 'silk')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
+      .filter(form => !(hasSilkFamily && form.entry === '46'))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -136,6 +138,18 @@
       else groups.push({ key, title: key || null, forms: [form] })
     }
     return groups
+  }
+  /** Compute the replacement Part for a UCV/IVD menu form without mutating the editor.
+   * @param {import('../core/forms.js').ComponentForm} form @param {Path} path @returns {Part | null} */
+  function formReplacement(form, path) {
+    const part = partAt(editor.tree, path)
+    if (isNode(part)) {
+      if (!editor.currentTree) return null
+      return form.kind === 'variant' ? withMarks(form.write, marksOf(part)) : readFormSpelling(part, form.write)
+    }
+    if (typeof part !== 'string') return null
+    if (form.kind !== 'sibling' || variationBase(form.write) !== null) return withVariation(part, form.write)
+    return withMarks(form.write, marksOf(part))
   }
   /** Write the component at `path` as `form`: a sequence keeps its marks, a sibling takes its place.
    * @param {import('../core/forms.js').ComponentForm} form @param {Path} path */
@@ -384,6 +398,7 @@
     }
   }
   async function closeMenu({ refocus = true } = {}) {
+    editor.clearPreview()
     // A list opened from a component's button gives the focus back to that button.
     const path = menu?.forms ? menu.path : null
     menu = null
@@ -405,10 +420,15 @@
     else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1]?.focus() }
   }
   const menuPart = $derived(menu ? partAt(editor.tree, menu.path) : undefined)
-  const menuFamilies = $derived(familiesOf(menuPart, menu?.path))
   const menuSpelling = $derived(formSpelling(menuPart))
   const menuChoice = $derived(bundledIvsForm(menuSpelling) ?? menuSpelling)
-  const menuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const rawMenuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const menuUcv408 = $derived(rawMenuForms.find(form => form.entry === '408'))
+  const menuFamilies = $derived([
+    ...familiesOf(menuPart, menu?.path),
+    ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
+  ])
+  const menuForms = $derived(menuUcv408 ? rawMenuForms.filter(form => form.entry !== '408') : rawMenuForms)
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {
@@ -515,8 +535,8 @@
     {@const filled = menuPart !== null && menuPart !== undefined}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div class="ids-menu" role="menu" tabindex="-1" aria-label={t('ids.menu.label', { part: editor.sequenceAt(menu.path) })} bind:this={menuEl}
-      style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey}>
-      {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} />{/each}
+      style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey} onpointerleave={() => editor.clearPreview()}>
+      {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} onpreview={replacement => { if (replacement !== null && menu) editor.previewReplacement(replacement, menu.path); else editor.clearPreview() }} />{/each}
       {#if menuForms.length}
         {#each menuGroups as group (group.key)}
           <p class="ids-menu-title">{group.title ?? t('ids.variants.label', { part: menuForms[0].write })}</p>
@@ -524,6 +544,10 @@
             {#each group.forms as form (form.write)}
               {@const formVs = variationSelector(form.write)}
               <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={menuChoice === form.write} title={formTitle(form)} aria-label={formTitle(form)}
+                onpointerenter={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+                onpointerleave={() => editor.clearPreview()}
+                onfocus={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+                onblur={() => editor.clearPreview()}
                 onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} />{#if formVs}<span class="ids-menu-vs" aria-hidden="true">{formVs.tag}</span>{/if}</button>
             {/each}
           </div>

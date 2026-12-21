@@ -62,7 +62,7 @@
     {#if preview}
       <div class="ids-own-preview">{@render preview(editor.whole, editor.usable)}</div>
     {:else if adapter.preview || adapter.drawing}
-      <IdsPreview {adapter} tree={editor.tree} chosen={editor.chosen} {messages} {locale} notes={false} />
+      <IdsPreview {adapter} tree={editor.previewTree} chosen={editor.chosen} highlightPath={editor.previewPath} {messages} {locale} notes={false} />
     {/if}
   </div>
   <IdsOperators {editor} {keyHints} />

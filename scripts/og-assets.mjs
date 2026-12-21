@@ -134,10 +134,12 @@ for (const file of (await Array.fromAsync(new Bun.Glob('*.json.gz').scan(shards)
 }
 console.log(`data ${(await Array.fromAsync(new Bun.Glob('*.json.gz').scan(shards))).length} unicode shards`)
 
-// An IDS to the character it describes, from BabelStone's table and the editorial descriptions.
+// An IDS to the character it describes, from BabelStone's table, the merged IDS corpus (CHISE
+// including Ext J, Yi Bai, curated project rows), and the editorial descriptions.
 const table = await new Response(Bun.file(join(import.meta.dirname, '../data/babelstone-ids.tsv.gz')).stream()
   .pipeThrough(new DecompressionStream('gzip'))).text()
+const corpus = JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, '../data/ids-corpus.json.gz'))).toString())
 const editorial = ['shuishu', 'jurchen'].map(name => JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, `../data/${name}.json.gz`)))))
-const { index, rows } = buildIdsIndex(table, editorial)
+const { index, rows } = buildIdsIndex(table, editorial, corpus)
 writeFileSync(join(out, 'data/ids-index.json.gz'), gzipSync(JSON.stringify(index)))
 console.log(`index ${Object.keys(index).length} descriptions of ${rows} rows`)

@@ -27,6 +27,25 @@ it('names a described Jurchen character', () => {
   expect(buildIdsIndex('', [read('jurchen')]).index['⿰\u{191C2}\u{18EB9}']).toBe('\u{19075}')
 })
 
+it('fills in Unicode 17.0 Ext J and other corpus descriptions missing from BabelStone', () => {
+  const miniCorpus = {
+    sources: [{ id: 'chise-IDS-UCS-Ext-J.txt' }, { id: 'yibai-lv0' }, { id: 'yibai-lv1' }],
+    descriptions: {
+      columns: ['subject', 'text', 'resolved', 'prov', 'regions', 'role', 'status'],
+      rows: [
+        ['ucs:32402', '⿱二.山', null, [1], '', 'source', 'ready'],
+        ['ucs:32402', '⿱二山', null, [0, 2], '', 'source', 'ready'],
+        ['ucs:6797', '⿰木木', null, [0], '', 'source', 'ready'],
+      ],
+    },
+  }
+  const { index } = buildIdsIndex('林\t⿰木木(G)\n', [], miniCorpus)
+  expect(index['⿱二山']).toBe('\u{32402}')
+  expect(index['⿱二.山']).toBeUndefined()
+  expect(index['⿰木木']).toBe('林')
+  expect(buildIdsIndex('', [], read('ids-corpus')).index['⿱二山']).toBe('\u{32402}')
+})
+
 it('reads a sequence with a character only when the index does not say it composes it', () => {
   expect(readWith('\u{19075}', '\u{19075}')).toBeNull()
   expect(readWith('講', null)).toBe('講')
