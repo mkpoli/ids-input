@@ -15,10 +15,10 @@
  * neighbours ahead of tabs still waiting. An aborted request is removed from the queue and answers
  * null.
  * @param {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} draw
- * @param {{ wait?: () => Promise<void> }} [options]
+ * @param {{ gate?: <T>(fn: () => T) => Promise<T> }} [options]
  * @returns {(sequence: string, options?: IconDrawOptions) => Promise<any>}
  */
-export function createIconDrawings(draw, { wait } = {}) {
+export function createIconDrawings(draw, { gate } = {}) {
   /** @type {Map<string, any>} */
   const drawn = new Map()
   /** @type {Map<string, QueueEntry>} */
@@ -68,16 +68,26 @@ export function createIconDrawings(draw, { wait } = {}) {
     busy = true
     try {
       while (waiting.length) {
-        if (wait) await wait()
-        const entry = pickNext()
-        if (!entry) break
-        entry.started = true
-        if (!entry.waiters.length || entry.controller.signal.aborted) {
-          if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
-          continue
+        const startNext = () => {
+          const entry = pickNext()
+          if (!entry) return null
+          entry.started = true
+          if (!entry.waiters.length || entry.controller.signal.aborted) {
+            if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+            return { entry, promise: null }
+          }
+          /** @type {Promise<any>} */
+          let promise
+          try { promise = Promise.resolve(draw(entry.sequence, { signal: entry.controller.signal })) }
+          catch (error) { promise = Promise.reject(error) }
+          return { entry, promise }
         }
+        const started = gate ? await gate(startNext) : startNext()
+        if (!started) break
+        const { entry, promise } = started
+        if (!promise) continue
         let drawing = null
-        try { drawing = await draw(entry.sequence, { signal: entry.controller.signal }) } catch { drawing = null }
+        try { drawing = await promise } catch { drawing = null }
         if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
         const result = entry.controller.signal.aborted ? null : drawing
         if (result) {

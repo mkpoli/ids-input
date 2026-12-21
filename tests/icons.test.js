@@ -110,7 +110,7 @@ test('switching active tab while held renders the new active tab first once rele
   const draw = createIconDrawings(async sequence => {
     drawn.push(sequence)
     return { d: sequence }
-  }, { wait: order.wait })
+  }, { gate: order.run })
   const first = draw('old', { priority: () => active === 'old' ? 0 : 1 })
   const second = draw('new', { priority: () => active === 'new' ? 0 : 1 })
   await Bun.sleep(1)
