@@ -2,7 +2,7 @@
   // Edit the selected part in place in either structure view. While a single part is edited, a
   // panel offers the components its operator slot most often takes in the bundled IDS data.
   import { tick, untrack } from 'svelte'
-  import { parse, place, samePath, write } from '../core/ids.js'
+  import { isSpace, parse, place, samePath, write } from '../core/ids.js'
   import { unalias } from '../core/aliases.js'
   import { hintsAt, SLOT_HINT_DEFAULT } from '../core/hints.js'
   import { loadFallbackText } from './fallback-font.js'
@@ -93,7 +93,7 @@
   /** @param {boolean} [refocus] */
   function apply(refocus = true) {
     if (closing || composing) return
-    const text = value.trim()
+    const text = isSpace(value) || (value && !parse(value, { open: true }).problem) ? value : value.trim()
     if (text === initialValue) { close(false, refocus); return }
     if (!text || text === '⬚' || text === '＋') { editor.empty(targetPath); close(true, refocus); return }
     const literal = parse(text, { open: true })

@@ -23,8 +23,9 @@ try {
   assert.equal(await counts.getAttribute('title'), "The character's recorded stroke count.", 'an encoded character says its count is recorded')
 
   await field.fill('⿱木⿰木木')
-  await waitForCount('12 strokes')
-  assert.match(await said(), /3 components · 12 strokes/, 'three 木 add 12 strokes')
+  // The components are added up, marked ≈, until the character is recognised.
+  await waitForCount('U+68EE')
+  assert.match(await said(), /3 components · 12 strokes/, 'three 木 are 森, with its recorded 12 strokes')
 
   await field.fill('⿰亻建')
   await waitForCount('10 strokes')

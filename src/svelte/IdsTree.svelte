@@ -1,9 +1,9 @@
 <script>
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { tint } from './tokens.js'
   import { watchFallback } from './fallback-font.js'
   import IdsInlineEdit from './IdsInlineEdit.svelte'
-  import { PART_DRAG, siblings, swappable, neighbor } from './part-drag.js'
+  import { PART_DRAG, dropAction, within, neighbor } from './part-drag.js'
   // The tree of `editor`'s description as boxes laid out as the operators place their parts: a row, a
   // column, the second part inside a single host, or one over the other. Compound enclosure hosts
   // get separate panels so their descendants stay visible. A click chooses a part; a double click or
@@ -16,9 +16,16 @@
   // variation sequences the preview draws and, with `variations`, the forms of the IRG component
   // variation entries it belongs to: another character or a description, or, where the adapter
   // draws them (`formed`), a form no code point names, written with its variant identifier (壬q0012).
-  import { OPERATOR_GROUPS, isCustom, isNode, parse, partAt, samePath, write } from '../core/ids.js'
-  import { codePoints, variationBase, variationOf, withVariation } from '../core/variation.js'
-  import { componentForms, drawnForm } from '../core/forms.js'
+  import { OPERATOR_GROUPS, customsOf, isCustom, isJurchen, isNode, isSpace, parse, partAt, paths, samePath, write } from '../core/ids.js'
+  import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
+  import IdsVariationFamily from './IdsVariationFamily.svelte'
+  import { placeAt } from '../core/positional.js'
+  import { rateFormsOfPart, formSpelling, readFormSpelling, ucv408FamilyFor, variationFamiliesOfPart } from '../core/variation-families.js'
+  import { marksOf, withMarks } from '../core/marks.js'
+  import { decompositionChoices } from './unifiable.svelte.js'
+  import { occurrenceChoices } from '../core/ucv-choice.js'
+  import { partChoices } from '../core/ucv-parts.js'
+  import { componentForms, drawnForm, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
@@ -26,8 +33,9 @@
   import { nodeLayout, treeSizes } from './tree-layout.js'
 
   /** @typedef {import('../core/ids.js').Part} Part @typedef {import('../core/ids.js').Path} Path */
-  /** @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean }} */
-  let { editor, keyHints = true, variations = false } = $props()
+  /** `char` names the character the tree describes, where a level 2 UCV entry asks for it.
+   * @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean, char?: string }} */
+  let { editor, keyHints = true, variations = false, char = '' } = $props()
   const t = $derived(editor.t)
 
   const sizes = $derived(treeSizes(editor.tree))
@@ -59,7 +67,65 @@
   /** What a component can be written as, its character first. None where it has no other form. A
    * component that is the whole text takes no variant identifier, which only a description carries.
    * @param {Part | undefined} part @param {Path} path */
-  const formsOf = (part, path) => componentForms(part, { sequences, ucv, variants: Boolean(editor.adapter.formed) && path.length > 0 })
+  function formsOf(part, path) {
+    const existing = componentForms(isNode(part) ? rateFormsOfPart(part)[0]?.host : part, { sequences, ucv, variants: Boolean(editor.adapter.formed) && path.length > 0 })
+    if (!ucv) return existing
+    const forms = typeof part === 'string' ? existing.filter(form => !form.unifiable) : [...existing]
+    const seen = new Set(forms.map(form => form.write))
+    for (const form of typeof part === 'string' ? occurrenceForms(part, path) : framedForms(path)) {
+      if (seen.has(form.write) || (unnamed(form.write) && drawable.get(form.write) !== true)) continue
+      seen.add(form.write)
+      forms.push(form)
+    }
+    return forms
+  }
+  /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
+   * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
+  function framedForms(path) {
+    if (!ucv || editor.tree == null) return []
+    return partChoices(editor.tree, path, char || null)
+      .map(choice => ({ write: choice.to, glyph: '', entry: choice.entry, unifiable: true, kind: /** @type {const} */ ('sibling') }))
+  }
+  /** The forms of the UCV entries met inside the component's decompositions, and its frame forms.
+   * @param {Part | undefined} part @param {Path} path */
+  function occurrenceForms(part, path) {
+    if (!ucv || typeof part !== 'string') return []
+    const hasSilkFamily = familiesOf(part, path).some(f => f.occurrence?.kind === 'silk')
+    return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
+      .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
+      .filter(form => !(hasSilkFamily && form.entry === '46'))
+  }
+  // A form with a component no code point names is offered once the face is known to draw that
+  // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
+  const unnamed = (/** @type {string} */ text) => /[{&#㇯]/.test(text)
+  let drawable = $state.raw(/** @type {Map<string, boolean>} */ (new Map()))
+  // The answers belong to the adapter that gave them: another adapter is asked again.
+  let drawer = $state.raw(/** @type {unknown} */ (null))
+  $effect(() => {
+    const adapter = editor.adapter
+    if (untrack(() => drawer) !== adapter) { drawer = adapter; drawable = new Map() }
+  })
+  $effect(() => {
+    // A part's own frame forms decide whether its button shows, so they are asked about before any menu opens.
+    const tree = editor.tree
+    const framed = !ucv || tree == null ? [] : paths(tree).flatMap(path => partChoices(tree, path, char || null).map(choice => choice.to))
+    const listed = menu ? occurrenceForms(menuPart, menu.path).map(form => form.write) : []
+    const texts = [...new Set([...framed, ...listed])].filter(text => unnamed(text) && !untrack(() => drawable.has(text)))
+    if (!texts.length) return
+    const adapter = editor.adapter
+    const ask = adapter.drawable
+    Promise.all(texts.map(text => ask ? ask(text).then(swap => !swap.approximate?.length && !customsOf(parse(swap.text, { open: true }).tree ?? null).length, () => null) : false))
+      // A failed answer is not kept, so the form is asked about again when the menu next opens; an
+      // answer that comes after the adapter changed is dropped.
+      .then(found => {
+        if (adapter !== editor.adapter) return
+        drawable = new Map([...drawable, ...texts.flatMap((text, i) => found[i] === null ? [] : [/** @type {[string, boolean]} */ ([text, found[i]])])])
+      })
+  })
+  /** @param {Part | undefined} part @param {Path | undefined} [path] */
+  const familiesOf = (part, path) => variationFamiliesOfPart(part, editor.adapter.variationFamilies, { place: path ? placeAt(editor.tree, path) : null })
+  /** @param {Part | undefined} part @param {Path | undefined} [path] */
+  const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? 3 : 2)), 0)
   /** The forms under one heading each: the character and its variation sequences, then each entry's.
    * @param {import('../core/forms.js').ComponentForm[]} forms */
   function formGroups(forms) {
@@ -73,18 +139,38 @@
     }
     return groups
   }
+  /** Compute the replacement Part for a UCV/IVD menu form without mutating the editor.
+   * @param {import('../core/forms.js').ComponentForm} form @param {Path} path @returns {Part | null} */
+  function formReplacement(form, path) {
+    const part = partAt(editor.tree, path)
+    if (isNode(part)) {
+      if (!editor.currentTree) return null
+      return form.kind === 'variant' ? withMarks(form.write, marksOf(part)) : readFormSpelling(part, form.write)
+    }
+    if (typeof part !== 'string') return null
+    if (form.kind !== 'sibling' || variationBase(form.write) !== null) return withVariation(part, form.write)
+    return withMarks(form.write, marksOf(part))
+  }
   /** Write the component at `path` as `form`: a sequence keeps its marks, a sibling takes its place.
    * @param {import('../core/forms.js').ComponentForm} form @param {Path} path */
   function chooseForm(form, path) {
     const part = partAt(editor.tree, path)
     // The form already written is left as it is, with no step to undo.
-    if (typeof part !== 'string' || variationOf(part) === form.write) return
+    if (isNode(part)) {
+      if (!editor.currentTree) return
+      const replacement = form.kind === 'variant' ? withMarks(form.write, marksOf(part)) : readFormSpelling(part, form.write)
+      if (replacement !== null) editor.put(replacement, path)
+      return
+    }
+    if (typeof part !== 'string') return
+    const spelling = variationOf(part)
+    if ((bundledIvsForm(spelling) ?? spelling) === form.write) return
     if ((form.kind === 'plain' || form.kind === 'sequence') && editor.vary(form.write, path)) return
     // A component is put as it is written: the editor's own reading would take the letters of a
     // variant identifier for typed operators.
     if (form.kind !== 'sibling' || variationBase(form.write) !== null) { editor.put(withVariation(part, form.write), path); return }
     const read = parse(form.write, { open: true })
-    if (!read.problem && read.tree !== null && read.tree !== undefined) editor.put(read.tree, path)
+    if (!read.problem && read.tree !== null && read.tree !== undefined) editor.put(/** @type {Part} */ (withMarks(read.tree, marksOf(part))), path)
   }
   /** What a form's button says: its code points or its description, and the entry that lists it. @param {import('../core/forms.js').ComponentForm} form */
   const formTitle = form => [variationBase(form.write) !== null ? codePoints(form.write) : form.write, form.entry ? `${form.unifiable ? 'UCV' : 'NUCV'} ${form.entry}` : ''].filter(Boolean).join(' · ')
@@ -97,10 +183,11 @@
 
   // Dropping a part on a box: beside a sibling it moves there, on any other part the two switch places.
   // Both stay plain values, so a dragover that lands on the same box costs no render.
+  /** @typedef {'reorder' | 'swap' | 'promote' | 'copy'} DropKind */
   let overPath = $state(/** @type {string | null} */ (null))
-  let overSwap = $state(false)
+  let overAction = $state(/** @type {DropKind | null} */ (null))
   /** @param {Path} path */
-  const overKind = path => overPath !== key(path) ? null : overSwap ? 'swap' : 'move'
+  const overKind = path => overPath === key(path) ? overAction : null
   /** @type {{ path: Path, tree: Part } | null} */ let dragging = $state.raw(null)
   /** @param {DragEvent} event @param {Path} path */
   function startDrag(event, path) {
@@ -110,38 +197,48 @@
     event.dataTransfer.setData(PART_DRAG, '1')
     event.stopPropagation()
   }
-  function endDrag() { dragging = null; overPath = null; overSwap = false }
+  function endDrag() { dragging = null; overPath = null; overAction = null }
+
+  /** @param {Path} from @param {Path} to @param {'reorder' | 'swap' | 'promote'} action */
+  function performDrop(from, to, action) {
+    if (action === 'reorder') editor.reorder(from, to)
+    else if (action === 'swap') editor.swap(from, to)
+    else editor.promote(from, to)
+  }
 
   /** @param {DragEvent} event @param {Path} path */
   function dragover(event, path) {
     if (editor.disabled || !event.dataTransfer) return
     if (event.dataTransfer.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const swap = !siblings(dragging.path, path)
-      if (swap && !swappable(dragging.path, path)) return
+      if (within(path, dragging.path)) { event.stopPropagation(); overPath = null; overAction = null; return }
+      const action = dropAction(editor.tree, dragging.path, path)
+      if (!action) return
       event.preventDefault(); event.stopPropagation()
       event.dataTransfer.dropEffect = 'move'
-      overPath = key(path); overSwap = swap
+      overPath = key(path); overAction = action
       return
     }
     if (!event.dataTransfer.types.includes('text/plain')) return
     event.preventDefault(); event.stopPropagation()
     event.dataTransfer.dropEffect = 'copy'
-    overPath = key(path); overSwap = false
+    overPath = key(path); overAction = 'copy'
   }
   /** @param {DragEvent} event @param {Path} path */
   function drop(event, path) {
-    overPath = null; overSwap = false
+    overPath = null; overAction = null
     if (event.dataTransfer?.types.includes(PART_DRAG)) {
       if (!dragging || dragging.tree !== editor.tree) return
-      const from = dragging.path, move = siblings(from, path), swap = !move && swappable(from, path)
+      if (within(path, dragging.path)) { event.stopPropagation(); dragging = null; return }
+      const from = dragging.path, action = dropAction(editor.tree, from, path)
       dragging = null
-      if (!move && !swap) return
+      if (!action) return
       event.preventDefault(); event.stopPropagation()
-      if (move) editor.reorder(from, path); else editor.swap(from, path)
+      performDrop(from, path, action)
       return
     }
-    const given = event.dataTransfer?.getData('text/plain')?.trim()
+    const raw = event.dataTransfer?.getData('text/plain') ?? ''
+    const given = isSpace(raw) || (raw && !parse(raw, { open: true }).problem) ? raw : raw.trim()
     if (!given) return
     event.preventDefault(); event.stopPropagation()
     editor.take(given, path)
@@ -165,10 +262,12 @@
   /** @param {Path} to */
   function placeCarry(to) {
     const held = carry
+    if (!held || held.tree !== editor.tree) { carry = null; return }
+    const action = dropAction(editor.tree, held.path, to)
+    if (!action) return
     carry = null
-    if (!held || held.tree !== editor.tree) return
-    if (siblings(held.path, to)) editor.reorder(held.path, to)
-    else if (swappable(held.path, to)) editor.swap(held.path, to)
+    performDrop(held.path, to, action)
+    editor.focusChosen(rootEl)
   }
 
   // A finger drag: touch fires no dragstart, so the same move and switch are tracked by pointer.
@@ -180,7 +279,7 @@
 
   /** @param {PointerEvent} event */
   function touchDown(event) {
-    if (event.pointerType !== 'touch' || editor.disabled) return
+    if (touch || event.pointerType !== 'touch' || editor.disabled) return
     if (/** @type {HTMLElement} */ (event.target).closest('.ids-forms-toggle')) return
     const box = /** @type {HTMLElement} */ (event.target).closest('[data-hover-path]')
     if (!(box instanceof HTMLElement) || !rootEl?.contains(box) || box.closest('.inline-edit,input,textarea')) return
@@ -211,24 +310,24 @@
     if (!from) return
     const under = document.elementFromPoint(x, y)?.closest('[data-hover-path]')
     const written = under instanceof HTMLElement ? under.getAttribute('data-hover-path') : null
-    if (written == null) { overPath = null; overSwap = false; return }
+    if (written == null) { overPath = null; overAction = null; return }
     const path = written === '' ? [] : written.split('.').map(Number)
-    const move = siblings(from, path), swap = !move && swappable(from, path)
-    if (!move && !swap) { overPath = null; overSwap = false; return }
-    overPath = key(path); overSwap = swap
+    const action = dropAction(editor.tree, from, path)
+    if (!action) { overPath = null; overAction = null; return }
+    overPath = key(path); overAction = action
   }
 
   /** @param {PointerEvent} event */
   function touchUp(event) {
     if (!touch || event.pointerId !== touch.pointer) return
-    const from = touch.path, moved = touch.moved, landed = overPath
+    const from = touch.path, moved = touch.moved, landed = overPath, sameTree = dragging?.tree === editor.tree
     touch = null
     if (!moved) return
-    dragging = null; overPath = null; overSwap = false; ghost = null
-    if (landed != null) {
+    dragging = null; overPath = null; overAction = null; ghost = null
+    if (sameTree && landed != null) {
       const to = landed === '' ? [] : landed.split('.').map(Number)
-      if (siblings(from, to)) editor.reorder(from, to)
-      else if (swappable(from, to)) editor.swap(from, to)
+      const action = dropAction(editor.tree, from, to)
+      if (action) performDrop(from, to, action)
     }
     setTimeout(() => { swallowed = false }, 400)
   }
@@ -236,7 +335,7 @@
   function touchCancel() {
     if (!touch) return
     touch = null
-    dragging = null; overPath = null; overSwap = false; ghost = null
+    dragging = null; overPath = null; overAction = null; ghost = null
     setTimeout(() => { swallowed = false }, 400)
   }
 
@@ -253,7 +352,7 @@
   function openMenu(path, x, y) {
     if (editor.disabled) return
     // Placed where it opened, over everything (so no scrolled or clipped box moves or cuts it), kept inside the window.
-    const W = 260, H = 280 + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
+    const W = 260, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
     menu = { path, x: Math.max(8, Math.min(x, innerWidth - W - 8)), y: Math.max(8, Math.min(y, innerHeight - H - 8)) }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -262,7 +361,9 @@
   function openForms(path, anchor) {
     if (editor.disabled) return
     const groups = formGroups(formsOf(partAt(editor.tree, path), path)), r = anchor.getBoundingClientRect()
-    const W = Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14, H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 10)
+    const familyH = familyHeight(partAt(editor.tree, path), path)
+    const W = Math.max(familyH ? 248 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
+    const H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, familyH + 10)
     menu = { path, forms: true, x: Math.max(8, Math.min(r.left, innerWidth - W - 8)), y: r.bottom + 4 + H > innerHeight - 8 ? Math.max(8, r.top - H - 4) : r.bottom + 4 }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[aria-checked="true"]') ?? menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -273,11 +374,12 @@
   function partKey(event, path) {
     if (event.key === ' ' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.isComposing) {
       event.preventDefault()
-      if (!path.length || editor.disabled) return
+      if (event.repeat || editor.disabled) return
       if (carry && samePath(carry.path, path)) { carry = null; return }
       if (carry) { placeCarry(path); return }
+      if (!path.length) return
       carry = { path, tree: editor.tree }
-      editor.choose(path)
+      editor.choose(path, { toggle: false })
       return
     }
     if (event.key === 'Escape' && carry) { event.preventDefault(); carry = null; return }
@@ -295,12 +397,15 @@
       openMenu(path, r.left + 8, r.bottom)
     }
   }
-  function closeMenu({ refocus = true } = {}) {
+  async function closeMenu({ refocus = true } = {}) {
+    editor.clearPreview()
     // A list opened from a component's button gives the focus back to that button.
-    const toggle = menu?.forms ? /** @type {HTMLElement | null | undefined} */ (rootEl?.querySelector(`.ids-forms-toggle[data-hover-path="${CSS.escape(key(menu.path))}"]`)) : null
+    const path = menu?.forms ? menu.path : null
     menu = null
     if (!refocus) return
-    if (toggle) toggle.focus(); else editor.focusChosen(rootEl)
+    await tick()
+    const toggle = path && rootEl?.querySelector(`button.ids-forms-toggle[data-hover-path="${CSS.escape(key(path))}"]`)
+    if (toggle instanceof HTMLButtonElement) toggle.focus(); else editor.focusChosen(rootEl)
   }
   /** @param {() => void} act */
   function run(act) { act(); closeMenu() }
@@ -315,7 +420,15 @@
     else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1]?.focus() }
   }
   const menuPart = $derived(menu ? partAt(editor.tree, menu.path) : undefined)
-  const menuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const menuSpelling = $derived(formSpelling(menuPart))
+  const menuChoice = $derived(bundledIvsForm(menuSpelling) ?? menuSpelling)
+  const rawMenuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
+  const menuUcv408 = $derived(rawMenuForms.find(form => form.entry === '408'))
+  const menuFamilies = $derived([
+    ...familiesOf(menuPart, menu?.path),
+    ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
+  ])
+  const menuForms = $derived(menuUcv408 ? rawMenuForms.filter(form => form.entry !== '408') : rawMenuForms)
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {
@@ -330,6 +443,19 @@
 
 <svelte:window onpointerdown={event => { if (menu && !menuEl?.contains(/** @type {Node} */ (event.target))) closeMenu({ refocus: false }) }} />
 
+{#snippet formsToggle(/** @type {Part} */ part, /** @type {Path} */ path)}
+  {#if formsOf(part, path).length || familiesOf(part, path).length}
+      {@const open = menu?.forms === true && samePath(menu.path, path)}
+      <button type="button" class="ids-forms-toggle" class:varied={varied(part) || isNode(part)} disabled={editor.disabled} aria-haspopup="menu" aria-expanded={open}
+        aria-label={t('ids.variants.label', { part: rateFormsOfPart(part)[0]?.host ?? variationBase(part) ?? formSpelling(part) })} title={t('ids.variants.label', { part: rateFormsOfPart(part)[0]?.host ?? variationBase(part) ?? formSpelling(part) })}
+        data-hover-path={key(path)} ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}
+        onkeydown={event => { if (event.key === 'Backspace' || event.key === 'Delete') event.stopPropagation() }}
+        onpointerdown={event => { if (open) event.stopPropagation() }} onclick={event => { if (open) closeMenu(); else openForms(path, event.currentTarget) }}>
+        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    {/if}
+{/snippet}
+
 {#snippet box(/** @type {Part} */ part, /** @type {Path} */ path, /** @type {{ op: string, n: number } | null} */ parent)}
   {@const selected = samePath(editor.chosen, path)}
   {#if isNode(part)}
@@ -338,18 +464,19 @@
     <div class="ids-node {nodeLayout(part)}" style:--tint={tint(path, true)} draggable={!editor.disabled && path.length > 0 && !(editing && samePath(editing.path, path))}
       ondragstart={event => startDrag(event, path)} ondragend={endDrag}
       title={path.length ? `${editor.name(part.op)} · ${t('ids.dragSibling')}` : undefined}
-      class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} class:over={overKind(path) === 'move'} class:swap={overKind(path) === 'swap'} data-op={part.op} data-hover-path={key(path)} class:disabled={editor.disabled} onclick={event => frameClick(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>
+      class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} data-drop={overKind(path) ?? undefined} data-op={part.op} data-hover-path={key(path)} class:disabled={editor.disabled} onclick={event => frameClick(event, path)}
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>
       <div class="ids-head">
         <button type="button" class="ids-op" draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} data-path={key(path)} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} aria-pressed={selected} aria-keyshortcuts="Space" disabled={editor.disabled}
           aria-label={t('ids.node', { name: editor.name(part.op), sequence: write(part) })} title={`${part.op} ${editor.name(part.op)}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
           onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-          ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}><OperatorIcon op={part.op} size={16} /></button>
+          ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}><OperatorIcon op={part.op} size={16} /></button>
         {#if editing && samePath(editing.path, path)}
           {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} onclose={() => editing = null} />{/key}
         {:else}
           <span class="ids-subsequence" lang="ja" title={write(part)}>{write(part)}</span>
         {/if}
+        {#if familiesOf(part, path).length || framedForms(path).length}{@render formsToggle(part, path)}{/if}
         <button type="button" class="ids-unwrap" tabindex="-1" disabled={editor.disabled} aria-label={t('ids.unwrapNode', { what })} title={t('ids.unwrapHint')}
           onclick={() => editor.remove(path)}>×</button>
       </div>
@@ -360,30 +487,22 @@
       </div>
     </div>
   {:else}
-    {@const label = part === null ? t('ids.empty') : part}
+    {@const label = part === null ? t('ids.empty') : part === ' ' ? 'U+0020' : part === '\u3000' ? 'U+3000' : part}
+    {@const vs = variationSelector(part)}
     {#if editing && samePath(editing.path, path)}
       {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} variant="leaf" onclose={() => editing = null} />{/key}
     {:else}
-    <button type="button" class="ids-part" data-character={part ?? undefined} draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} style:--tint={tint(path)} class:empty={part === null} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} class:over={overKind(path) === 'move'} class:swap={overKind(path) === 'swap'} aria-pressed={selected} aria-keyshortcuts="Space"
-      data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
-      aria-label={parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}
+    <button type="button" class="ids-part" data-character={part ?? undefined} data-vs={vs?.tag} draggable={!editor.disabled && path.length > 0} ondragstart={event => startDrag(event, path)} ondragend={endDrag} style:--tint={tint(path)} class:empty={part === null} class:vs={Boolean(vs)} class:dragged={dragging !== null && samePath(dragging.path, path)} class:carried={carry !== null && samePath(carry.path, path)} class:chosen={selected} class:hovered={editor.isHovered(path)} class:tinted={editor.isTinted(path)} data-drop={overKind(path) ?? undefined} aria-pressed={selected} aria-keyshortcuts="Space"
+      data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
+      aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}>{#if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && varied(part) && editor.adapter.icon}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}</button>
-    {#if formsOf(part, path).length}
-      {@const open = menu?.forms === true && samePath(menu.path, path)}
-      <button type="button" class="ids-forms-toggle" class:varied={varied(part)} disabled={editor.disabled} aria-haspopup="menu" aria-expanded={open}
-        aria-label={t('ids.variants.label', { part: variationBase(part) ?? '' })} title={t('ids.variants.label', { part: variationBase(part) ?? '' })}
-        data-hover-path={key(path)} ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overSwap = false }} ondrop={event => drop(event, path)}
-        onkeydown={event => { if (event.key === 'Backspace' || event.key === 'Delete') event.stopPropagation() }}
-        onpointerdown={event => { if (open) event.stopPropagation() }} onclick={event => { if (open) closeMenu(); else openForms(path, event.currentTarget) }}>
-        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-    {/if}
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+    {@render formsToggle(part, path)}
     {/if}
   {/if}
 {/snippet}
 
-<div class="ids-tree" role="group" aria-label={t('ids.structure')} bind:this={rootEl}
+<div class="ids-tree" class:dragging={dragging !== null} role="group" aria-label={t('ids.structure')} bind:this={rootEl}
   onpointermove={event => {
     if (touch) { touchMove(event); return }
     const target = /** @type {HTMLElement} */ (event.target).closest('[data-hover-path]')
@@ -416,14 +535,20 @@
     {@const filled = menuPart !== null && menuPart !== undefined}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div class="ids-menu" role="menu" tabindex="-1" aria-label={t('ids.menu.label', { part: editor.sequenceAt(menu.path) })} bind:this={menuEl}
-      style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey}>
-      {#if menuForms.length && typeof menuPart === 'string'}
+      style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey} onpointerleave={() => editor.clearPreview()}>
+      {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} onpreview={replacement => { if (replacement !== null && menu) editor.previewReplacement(replacement, menu.path); else editor.clearPreview() }} />{/each}
+      {#if menuForms.length}
         {#each menuGroups as group (group.key)}
           <p class="ids-menu-title">{group.title ?? t('ids.variants.label', { part: menuForms[0].write })}</p>
           <div class="ids-menu-forms" data-forms={group.key || 'own'}>
             {#each group.forms as form (form.write)}
-              <button type="button" role="menuitemradio" class="ids-menu-form" data-form={form.write} aria-checked={variationOf(menuPart) === form.write} title={formTitle(form)} aria-label={formTitle(form)}
-                onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} /></button>
+              {@const formVs = variationSelector(form.write)}
+              <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={menuChoice === form.write} title={formTitle(form)} aria-label={formTitle(form)}
+                onpointerenter={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+                onpointerleave={() => editor.clearPreview()}
+                onfocus={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+                onblur={() => editor.clearPreview()}
+                onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} />{#if formVs}<span class="ids-menu-vs" aria-hidden="true">{formVs.tag}</span>{/if}</button>
             {/each}
           </div>
         {/each}
@@ -469,21 +594,25 @@
      one pixel, shrinking together with the available width and height. */
   .ids-node{position:relative;display:flex;flex-direction:column;height:100%;min-width:0;min-height:0;box-sizing:border-box;font-size:min(1px,1cqw,.6cqh);padding:24em 6em 6em;border:1.5em dashed var(--_line-strong);border-radius:10em;cursor:pointer;
     transition:border-color .12s,background-color .12s}
-  .ids-node.carried,.ids-part.carried{outline:2px dashed var(--_accent);outline-offset:2px}
+  .ids-node.carried,.ids-part.carried{outline:2px dashed var(--_accent);outline-offset:2px;box-shadow:0 4px 14px color-mix(in oklab,var(--_accent) 22%,transparent);transform:translateY(-1px)}
   .ids-node[draggable="true"]{cursor:grab}
   .ids-node[draggable="true"]:active{cursor:grabbing}
   .ids-node.disabled{cursor:default}
-  /* A finger on a box drags it rather than scrolling the tree; the gaps still scroll. */
-  .ids-tree [data-hover-path]{touch-action:none}
+  /* A finger on a draggable box drags it rather than scrolling the tree; the root frame and gaps still scroll. */
+  .ids-tree [data-hover-path]:not([data-hover-path=""]){touch-action:none}
   .ids-touch-ghost{position:fixed;z-index:60;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;
-    padding:4px 10px;border:1px solid var(--_accent);border-radius:10px;background:var(--_surface);color:var(--_ink);
-    font-family:var(--_font);font-size:20px;line-height:1.3;box-shadow:0 8px 20px rgb(0 0 0 / .2);transform:translate(-50%,-50%)}
+    padding:4px 12px;border:1.5px solid var(--_accent);border-radius:10px;background:color-mix(in oklab,var(--_surface) 92%,transparent);backdrop-filter:blur(8px);color:var(--_ink);
+    font-family:var(--_font);font-size:20px;line-height:1.3;box-shadow:0 10px 24px rgb(0 0 0 / .22);transform:translate(-50%,-50%)}
   :is(.ids-op,.ids-part)[draggable="true"]{cursor:grab}
   :is(.ids-op,.ids-part)[draggable="true"]:active{cursor:grabbing}
+  .ids-node,.ids-part{transition:transform .14s ease,opacity .14s ease,border-color .14s ease,background-color .14s ease,box-shadow .14s ease}
   .ids-node.chosen{border-style:solid;border-color:var(--_accent);background:var(--_accent-light)}
-  .ids-node.over{border-style:solid;border-color:var(--_accent)}
-  .ids-node.swap{border-style:solid;border-color:var(--_accent);background:var(--_accent-light)}
-  .ids-node.dragged,.ids-op.dragged,.ids-part.dragged{opacity:.45}
+  .ids-node[data-drop="reorder"]{border-style:solid;border-color:var(--_accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 24%,transparent)}
+  .ids-node[data-drop="swap"]{border-style:solid;border-color:var(--_accent);background:var(--_accent-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 28%,transparent)}
+  .ids-node[data-drop="copy"]{border-style:dashed;border-color:var(--_accent);background:color-mix(in oklab,var(--_accent-light) 65%,var(--_surface))}
+  .ids-node[data-drop="promote"]{--_promote:light-dark(#0f766e,#5eead4);--_promote-light:light-dark(#e6f7f5,#153634);border-style:solid;border-color:var(--_promote);background:var(--_promote-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_promote) 30%,transparent)}
+  .ids-node[data-drop="promote"] .ids-part.empty{opacity:.25}
+  .ids-node.dragged,.ids-op.dragged,.ids-part.dragged{opacity:.35;border-style:dashed !important;transform:scale(.96)}
   .ids-head{position:absolute;top:3em;left:4em;right:4em;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
   .ids-head button{pointer-events:auto;flex-shrink:0}
   .ids-subsequence{pointer-events:auto;flex:1;min-width:0;margin:0 .545em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11em/1.4 var(--_font);color:var(--_muted)}
@@ -525,19 +654,37 @@
   [data-op="⿽"] > .ids-parts > [data-index="0"] > .ids-part{place-items:end end}
   .ids-custom{display:grid;justify-items:center;gap:1px;max-width:100%;line-height:1;border-bottom:2px dotted color-mix(in oklab,var(--_accent) 70%,transparent)}
   .ids-custom-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 10px/1.2 var(--ids-ui-font,system-ui,sans-serif);color:var(--_muted)}
-  .ids-part{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;padding:min(2px,2cqh) min(4px,2cqw);font-size:min(var(--ids-part-size,32px),max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)));line-height:1.4;overflow:hidden;
+  .ids-part{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;padding:min(2px,2cqh) min(4px,2cqw);font-size:min(var(--ids-part-size,32px),max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)));line-height:1.4;overflow:hidden;
     font-family:var(--_font);color:var(--_ink);background:var(--_surface);border:min(1px,1cqw,1cqh) solid var(--_line);border-radius:min(8px,8cqw,8cqh)}
+  .ids-part.vs{border-color:color-mix(in oklab,var(--_accent) 55%,var(--_line))}
+  .ids-vs-badge{position:absolute;top:3px;right:3px;padding:1px 4px;border-radius:4px;background:var(--_accent-light);color:var(--_accent);
+    border:1px solid color-mix(in oklab,var(--_accent) 35%,transparent);font:600 9px/1.15 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+  /* An enclosing part keeps its VS tag in a clear corner, opposite its forms toggle where needed. */
+  .enclosure > .ids-parts > .ids-cell[data-index="0"] > .ids-part > .ids-vs-badge{top:1px;right:1px;padding:0 3px;font-size:8px}
+  :is([data-op="⿸"],[data-op="⿵"],[data-op="⿹"]) > .ids-parts > .ids-cell[data-index="0"] > .ids-part > .ids-vs-badge{top:auto;bottom:1px}
+  :is([data-op="⿷"],[data-op="⿽"]) > .ids-parts > .ids-cell[data-index="0"] > .ids-part > .ids-vs-badge{right:auto;left:1px}
   .ids-part:not(:disabled):hover{border-color:var(--_line-strong)}
   .ids-part.empty{font-size:min(20px,max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)));color:var(--_muted);border-style:dashed;border-color:var(--_line-strong);background:transparent}
+  .ids-space{color:var(--_muted);font-family:system-ui,sans-serif}
   .ids-tree-root > .ids-part{font-size:min(140px,max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)))}
   .ids-tree-root > .ids-part.empty{font-size:min(48px,max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)))}
   .ids-part.chosen{border:min(2px,2cqw,2cqh) solid var(--_accent);background:var(--_accent-light)}
-  .ids-part.over{border:min(2px,2cqw,2cqh) solid var(--_accent);border-style:solid}
-  .ids-part.swap{border:min(2px,2cqw,2cqh) solid var(--_accent);border-style:solid;background:var(--_accent-light)}
+  .ids-part[data-drop="reorder"]{border:min(2px,2cqw,2cqh) solid var(--_accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 24%,transparent)}
+  .ids-part[data-drop="swap"]{border:min(2px,2cqw,2cqh) solid var(--_accent);background:var(--_accent-light);box-shadow:0 0 0 2px color-mix(in oklab,var(--_accent) 28%,transparent)}
+  .ids-part[data-drop="copy"]{border:min(2px,2cqw,2cqh) dashed var(--_accent);background:color-mix(in oklab,var(--_accent-light) 65%,var(--_surface))}
+  :is(.ids-node,.ids-part)[data-drop]::after{position:absolute;top:4px;right:4px;z-index:4;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:999px;
+    background:var(--_accent);color:var(--_surface);font:600 11px/1 var(--ids-ui-font,system-ui,sans-serif);pointer-events:none;box-shadow:0 1px 4px rgb(0 0 0 / .22)}
+  :is(.ids-node,.ids-part)[data-drop="reorder"]::after{content:"↔"}
+  .column > .ids-parts > .ids-cell > :is(.ids-node,.ids-part)[data-drop="reorder"]::after,
+  .stack > .ids-parts > .ids-cell > :is(.ids-node,.ids-part)[data-drop="reorder"]::after{content:"↕"}
+  :is(.ids-node,.ids-part)[data-drop="swap"]::after{content:"⇄"}
+  .ids-node[data-drop="promote"]::after{content:"↑";background:var(--_promote)}
+  :is(.ids-node,.ids-part)[data-drop="copy"]::after{content:"+"}
 
   .ids-form{display:inline-flex;align-items:center}
   /* The variation sequences of a component, opened from its corner. */
   .ids-forms-toggle{position:absolute;z-index:1;right:3px;bottom:3px;display:grid;place-items:center;width:18px;height:18px;padding:0;border-radius:5px;color:var(--_muted);background:var(--_surface)}
+  .ids-head > .ids-forms-toggle{position:static;margin-inline-end:4px}
   .ids-forms-toggle svg{width:12px;height:12px}
   .ids-forms-toggle:not(:disabled):hover,.ids-forms-toggle[aria-expanded="true"],.ids-forms-toggle.varied{color:var(--_accent);border-color:var(--_accent)}
   /* An enclosing part keeps its button in the band its glyph stands in, clear of the part inside. */
@@ -547,7 +694,7 @@
   [data-op="⿹"] > .ids-parts > .ids-cell[data-index="0"] > .ids-forms-toggle{right:auto;bottom:auto;left:1px;top:1px}
   :is([data-op="⿷"],[data-op="⿽"]) > .ids-parts > .ids-cell[data-index="0"] > .ids-forms-toggle{right:auto;left:1px}
   @container (max-height:40px) or (max-width:40px){
-    .ids-forms-toggle{display:none}
+    .ids-forms-toggle,.ids-vs-badge{display:none}
   }
 
   /* Device-pixel minimum borders and controls cannot fit in the smallest cells.
@@ -555,7 +702,8 @@
   @container (max-height:12px) or (max-width:12px){
     .ids-node{border-width:0;padding:0}
     .ids-head{inset:0;overflow:hidden;clip-path:inset(50%)}
-    .ids-part,.ids-part.chosen,.ids-part.over,.ids-part.swap{border-width:0;padding:0}
+    .ids-part,.ids-part.chosen,.ids-part[data-drop]{border-width:0;padding:0}
+    :is(.ids-node,.ids-part)[data-drop]::after{display:none}
   }
 
   .ids-menu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
@@ -565,7 +713,8 @@
   .ids-menu-op{display:grid;place-items:center;height:30px;padding:0;border-color:transparent !important;background:none !important}
   .ids-menu-op:hover,.ids-menu-op:focus-visible{background:var(--_accent-light) !important}
   .ids-menu-forms{display:grid;grid-template-columns:repeat(6,40px);gap:2px}
-  .ids-menu-form{display:grid;place-items:center;height:40px;padding:0;font-size:30px;border-color:transparent !important;background:none !important}
+  .ids-menu-form{display:grid;place-items:center;align-content:center;gap:1px;min-height:40px;padding:3px 2px;font-size:28px;border-color:transparent !important;background:none !important}
+  .ids-menu-vs{font:600 8.5px/1.1 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--_accent);white-space:nowrap}
   .ids-menu-form:hover,.ids-menu-form:focus-visible{background:var(--_surface-selected) !important}
   .ids-menu-form[aria-checked="true"]{border-color:var(--_accent) !important;background:var(--_accent-light) !important}
   .ids-menu-sep{height:1px;margin:4px 2px;background:var(--_line)}
@@ -575,6 +724,6 @@
   .ids-menu-item kbd,.ids-menu-seq{font:12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--_muted)}
   .ids-menu-seq{font-family:var(--_font);font-size:14px}
   .ids-node:where(.tinted),.ids-part:where(.tinted){background:color-mix(in oklab,var(--tint) 10%,var(--_surface));color:color-mix(in oklab,var(--_ink) 80%,var(--tint))}
-  .ids-node.hovered,.ids-part.hovered{box-shadow:inset 0 0 0 2px var(--_accent)}
+  .ids-tree:not(.dragging) :is(.ids-node.hovered,.ids-part.hovered){box-shadow:inset 0 0 0 2px var(--_accent)}
   .ids-node.hovered.tinted,.ids-part.hovered.tinted,.enclosure > .ids-parts > .ids-cell[data-index="1"] > .ids-part.hovered.tinted{background:color-mix(in oklab,var(--tint) 28%,var(--_surface))}
 </style>

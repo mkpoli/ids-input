@@ -1,16 +1,17 @@
-// The han-compose export the demo draws from. `?composer=`, VITE_COMPOSER_BASE or Preferences point
-// the preview elsewhere; the prepared example drawings are made from this export, so a new export
-// means a new COMPOSER_BASE and `bun run build:example-drawings`.
+// The han-compose exports the demo draws from. `?composer=`, VITE_COMPOSER_BASE or Preferences
+// point the preview elsewhere; the prepared example drawings and card art are made from these
+// exports, so a new export means updating COMPOSER_BASES and `bun run build:example-drawings`.
 import { LOCAL_SANS } from './desktop.js'
 
-export const COMPOSER_BASE = 'https://ids-input-composer.mkpoli.workers.dev/a83fc941166b-sans-compose-layout-v4-f7+variants/'
-// The Serif, Regular Kai, Fangsong and Wen Kai exports (han-compose `export-web`) are uploaded beside the sans one.
+export const COMPOSER_BASE = 'https://composer.glyphatlas.org/c66fb03ecbf9-sans-compose-layout-v4-f7/'
+// The Serif, Woodblock, Regular Kai, Fangsong and Wen Kai exports (han-compose `export-web`) are uploaded beside the sans one.
 export const COMPOSER_BASES = {
   sans: COMPOSER_BASE,
-  serif: 'https://ids-input-composer.mkpoli.workers.dev/8156f838798c-serif-compose-layout-v4-serif-f7+variants/',
-  regular: 'https://ids-input-composer.mkpoli.workers.dev/c14ee5e08798-regular-compose-layout-v4-regular-f7/',
-  fangsong: 'https://ids-input-composer.mkpoli.workers.dev/9f797e2322d2-fangsong-compose-layout-v4-fangsong-f7/',
-  'pen-writing': 'https://ids-input-composer.mkpoli.workers.dev/ce3eaafda8f9-kaisho-compose-layout-v4-kaisho-f7/',
+  serif: 'https://composer.glyphatlas.org/bdfd736a5724-serif-compose-layout-v4-serif-f7/',
+  woodblock: 'https://composer.glyphatlas.org/bb670569f8ae-woodblock-compose-layout-v4-woodblock-f7/',
+  regular: 'https://composer.glyphatlas.org/bb670569f8ae-regular-compose-layout-v4-regular-f7/',
+  fangsong: 'https://composer.glyphatlas.org/bb670569f8ae-fangsong-compose-layout-v4-fangsong-f7/',
+  'pen-writing': 'https://composer.glyphatlas.org/bb670569f8ae-pen-writing-compose-layout-v4-pen-writing-f7/',
 }
 
 /** Where this build reads an export from: the desktop app holds a copy of the sans export, and

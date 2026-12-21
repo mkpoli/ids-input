@@ -18,7 +18,8 @@ describe('a whole description', () => {
     expect(parse('⿰亻\u0378').problem).toBe('component')
     expect(parse('木').problem).toBe('character')
     expect(parse('').problem).toBe('character')
-    expect(parse('⿰亻 木').problem).toBe('character')
+    expect(parse('⿰亻\t木').problem).toBe('character')
+    expect(parse('⿰亻 木').problem).toBe('extra')
     expect(parse('⿰' + '口'.repeat(LONGEST)).problem).toBe('character')
     expect(problemOf('⿰亻木')).toBeNull()
     expect(problemOf('⿰亻')).toBe('missing')
@@ -194,6 +195,20 @@ describe('the editor verbs', () => {
     expect(write(swapOp(t, [1], '⿻').tree)).toBe('⿰亻⿻七木')
     expect(write(swapOp(t, [], '⿲').tree)).toBe('⿲亻⿱七木⬚')
     expect(write(swapOp(tree('⿲亻木⬚'), [], '⿰').tree)).toBe('⿰亻木')
+  })
+  it('flatten a nested same-axis binary chain when swapping to a ternary operator', () => {
+    expect(write(swapOp(tree('⿱⿱木人口'), [], '⿳').tree)).toBe('⿳木人口')
+    expect(write(swapOp(tree('⿱木⿱人口'), [], '⿳').tree)).toBe('⿳木人口')
+    expect(write(swapOp(tree('⿰⿰亻木口'), [], '⿲').tree)).toBe('⿲亻木口')
+    expect(write(swapOp(tree('⿰亻⿰木口'), [], '⿲').tree)).toBe('⿲亻木口')
+    expect(write(swapOp(tree('⿱⿱木人口'), [], '⿲').tree)).toBe('⿲木人口')
+    expect(write(swapOp(tree('⿰亻⿱⿱木人口'), [1], '⿳').tree)).toBe('⿰亻⿳木人口')
+    expect(write(swapOp(tree('⿱⿱木人⬚'), [], '⿳').tree)).toBe('⿳木人⬚')
+    expect(write(swapOp(tree('⿱⿱木人⿱口日'), [], '⿳').tree)).toBe('⿳⿱木人⿱口日⬚')
+    expect(applyOperator(tree('⿱⿱木人口'), [], '⿳')).toEqual({
+      tree: tree('⿳木人口'),
+      chosen: [],
+    })
   })
   it('refuse a swap that would drop a filled part', () => {
     expect(swapOp(tree('⿲亻木口'), [], '⿰')).toEqual({ problem: 'drop' })
@@ -408,6 +423,29 @@ describe('a custom component as it is typed and looked up', () => {
     expect(decomposable('&CDP-8964;')).toBe(true)
     expect(decomposable('{53}')).toBe(true)
     expect(decomposable('？')).toBe(false)
+  })
+})
+
+describe('a part written by its code', () => {
+  it('is one component, by working-set serial number or by code point', () => {
+    expect(parse('⿰(WS2024-01194)⿱(2FB4A)(2FBAD)').tree).toEqual({ op: '⿰', parts: ['(WS2024-01194)', { op: '⿱', parts: ['(2FB4A)', '(2FBAD)'] }] })
+    expect(parse('⿰木(6728)').tree).toEqual({ op: '⿰', parts: ['木', '(6728)'] })
+    expect(write(parse('⿰木(2FB4A)').tree)).toBe('⿰木(2FB4A)')
+    expect(tokens('(2FB4A)木')).toEqual(['(2FB4A)', '木'])
+    expect(unalias('LR木(WS2024-01194)')).toBe('⿰木(WS2024-01194)')
+  })
+  it('leaves other brackets as they were', () => {
+    // A glyph-variant definition after a whole description is still that entry's note.
+    expect(parse('⿰木土(T)').tree).toEqual({ op: '⿰', parts: ['木', '土'] })
+    expect(parse('⿰(木').tree).toEqual({ op: '⿰', parts: ['(', '木'] })
+    expect(parse('⿰木(110000)').problem).toBe('extra')
+    expect(parse('⿰木(ws2024-01194)').problem).toBe('extra')
+  })
+  it('is known while it is still being written', () => {
+    expect(unfinishedCustom('⿰木(2FB')).toBe(2)
+    expect(unfinishedCustom('⿰木(WS2024-01')).toBe(2)
+    expect(unfinishedCustom('⿰木(2FB4A)')).toBe(-1)
+    expect(unfinishedCustom('#(一-')).toBe(0)
   })
 })
 

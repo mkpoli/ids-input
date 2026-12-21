@@ -153,4 +153,47 @@ describe('a workshop share card', () => {
     expect(svg).toContain('>&gt;</text>')
     expect(svg).toContain('font-family="a&quot;&lt;b"')
   })
+  it('renders custom components as inline shapes with a hint when drawn, and falls back to pills otherwise', () => {
+    const withShape = sequenceLayout('⿹&X-00047;灬', { '&X-00047;': drawing })
+    expect(withShape.lines).toEqual([['⿹', '&X-00047;', '灬']])
+    expect(withShape.truncated).toBe(false)
+    const shapedSvg = cardSvg({ sequence: '⿹&X-00047;灬', drawing, char: '鳥', customDrawings: { '&X-00047;': drawing } })
+    expect(shapedSvg).toContain('data-custom-shape="true"')
+    expect(shapedSvg).toContain('data-custom-hint="true"')
+    expect(shapedSvg).toContain('>X</tspan>')
+    expect(shapedSvg).toContain('>00047</tspan>')
+    expect(shapedSvg).toContain('>鳥</text>')
+    expect(shapedSvg).toContain('U+9CE5')
+
+    const fallbackSvg = cardSvg({ sequence: '⿰氵&GW-none;' })
+    expect(fallbackSvg).toContain('data-custom="true"')
+    expect(fallbackSvg).toContain('>&amp;GW-none;</text>')
+  })
+  it('rebinds fallback emoji text inside drawings to the card face and ink colour', () => {
+    const svg = cardSvg({
+      sequence: '⿱山⿰石🤷‍♂️',
+      drawing: { d: 'M0 0L10 10Z', emoji: [{ text: '🤷‍♂️', box: [450, 350, 500, 600] }] },
+      familyOf: ch => ch === '🤷' ? 'IDS Fallback 1f9' : 'Noto Sans CJK JP',
+      theme: 'dark',
+    })
+    expect(svg).not.toContain('font-family="system-ui, sans-serif"')
+    expect(svg).toContain(`fill="${PALETTES.dark.ink}" font-family="IDS Fallback 1f9">🤷‍♂️</text>`)
+  })
+  it('truncates oversized custom tokens instead of letting pill text overflow', () => {
+    for (const oversized of [`#(${'一'.repeat(46)})`, `&${'W'.repeat(46)};`]) {
+      const layout = sequenceLayout(oversized)
+      expect(layout.truncated).toBe(true)
+      expect(layout.lines.flat().at(-1)).toBe('…')
+    }
+  })
+  it('leaves room for the Character label before the Unicode divider and aligns metadata baselines', () => {
+    const svg = cardSvg({ sequence: '⿰釒哥', char: '鎶' })
+    const charLabel = svg.match(/<text x="(\d+)" y="(\d+)"[^>]*>Character<\/text>/)
+    const unicodeLabel = svg.match(/<text x="(\d+)" y="(\d+)"[^>]*>Unicode<\/text>/)
+    const divider = svg.match(/<path d="M(\d+) \d+V\d+"/)
+    expect(charLabel && unicodeLabel && divider).toBeTruthy()
+    expect(Number(divider[1]) - Number(charLabel[1])).toBeGreaterThanOrEqual(80)
+    expect(Number(unicodeLabel[1])).toBeGreaterThan(Number(divider[1]))
+    expect(charLabel[2]).toBe(unicodeLabel[2])
+  })
 })

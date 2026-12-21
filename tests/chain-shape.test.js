@@ -46,6 +46,12 @@ describe('a stroke chain as a line', () => {
   it('draws the quarter circle whose second letter is b', () => {
     expect(chainPath('#(Qb)')).toBe('M880 120Q880 880 120 880')
   })
+  it('draws 乙 inside a stroke chain', () => {
+    for (const chain of ['#(丨乙)', '#(-丿𠃍乙)', '#(-丿㇇乙)']) {
+      expect(chainPath(chain)).toContain('Q')
+      expect(chainStrokes(chain)?.strokes.at(-1)?.stroke).toBe('乙')
+    }
+  })
 })
 
 describe('a stroke chain stroke by stroke', () => {

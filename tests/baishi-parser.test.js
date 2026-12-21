@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { createParser, textOf } from '../demo/lib/baishi-parser.js'
 import { places, readChain, readEntry, readIndex, readOverlap, readPrefix, readRow, readVariant, variantIds } from '../demo/lib/baishi-reading.js'
 import { indexRows, REVISION, rowSource } from '../demo/lib/zi-tools-rows.js'
-import { MALFORMED } from '../demo/lib/baishi.js'
+import { MALFORMED, PREFIX_COMPARISONS, splitTag } from '../demo/lib/baishi.js'
 
 // The parser on the zi.tools IDS Extension appendix reads the grammar file itself, and the rows it
 // looks up are a pinned copy of yi-bai/ids.
@@ -15,9 +15,9 @@ const parser = createParser(grammar)
 const table = gunzipSync(read('data/zi-tools-rows.tsv.gz')).toString('utf8')
 const [header, ...lines] = table.split('\n')
 const HASHES = {
-  0: 'af5a0de3aae85ee1a69001918a78d4060d9a334c508ad2c6ac5854786791d474',
-  1: 'aa9ba7e394d8fd5cf797b6b9bd6ae5b4546f5222d10f15158c656f099b35c0cf',
-  2: 'b728e92679a9cb18a8f67f55f654f03875791dc34f6bab41ed1d4b4116bea7d6',
+  0: '46fb58c7c0a90358830dd5e0ee980134b7aa02101a9a91387a501d64e9b42052',
+  1: '7bd8a7c5908e027645bc688e37c8e14ebb61139eed8b4ece3e93fe37b8c756a0',
+  2: '67e940ff9f0463a5b8d45bb6391f95ee94280d09f96bd882c3d7ff39644cd3c1',
 }
 
 /** The three files of yi-bai/ids, rebuilt from the table. */
@@ -41,6 +41,22 @@ describe('the pinned rows of yi-bai/ids', () => {
     rebuild().forEach((text, level) => {
       expect(createHash('sha256').update(text).digest('hex')).toBe(HASHES[/** @type {0 | 1 | 2} */ (level)])
     })
+  })
+  it('compares distinct code points at their cited lv0 rows and aligns matching IDS bodies', () => {
+    const rows = indexRows(table)
+    for (const { columns: [left, right] } of PREFIX_COMPARISONS) {
+      expect(left.char).not.toBe(right.char)
+      for (const column of [left, right]) {
+        const record = rows.get(column.char)[0]
+        expect([record.level, record.line]).toEqual([0, column.line])
+        const descriptions = record.text.split('\t').slice(1).flatMap(group => group.split(';'))
+        for (const { text } of column.entries) expect(descriptions).toContain(text)
+      }
+      const prefixed = left.entries.filter(entry => entry.text.startsWith('{'))
+      for (const [index, entry] of prefixed.entries()) {
+        expect(splitTag(entry.text).body.replace(/^\{[^}]+\}/u, '')).toBe(splitTag(right.entries[index].text).body)
+      }
+    }
   })
   it('are found by character, with the line of each level that differs', () => {
     const rows = indexRows(table)

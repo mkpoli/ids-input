@@ -15,8 +15,8 @@
   import { strokeSummary } from './i18n.js'
 
   /** @typedef {'find' | 'parts' | 'from' | 'templates'} Tab */
-  /** @type {{ editor: import('./editor.svelte.js').Editor, pickers?: Tab[], recentKey?: string | null, tab?: Tab | null, fromText?: string, title?: boolean, equivalents?: Map<string, string[]> }} */
-  let { editor, pickers = ['find', 'parts', 'from', 'templates'], recentKey = 'ids-input.recentParts', tab = $bindable(null), fromText = $bindable(''), title = true, equivalents } = $props()
+  /** @type {{ editor: import('./editor.svelte.js').Editor, pickers?: Tab[], recentKey?: string | null, tab?: Tab | null, fromText?: string, title?: boolean, equivalents?: Map<string, string[]>, fromAction?: import('svelte').Snippet, fromBeforeTree?: import('svelte').Snippet, onfromimage?: (file: File) => void }} */
+  let { editor, pickers = ['find', 'parts', 'from', 'templates'], recentKey = 'ids-input.recentParts', tab = $bindable(null), fromText = $bindable(''), title = true, equivalents, fromAction, fromBeforeTree, onfromimage } = $props()
   const t = $derived(editor.t)
   const adapter = $derived(editor.adapter)
   const uid = $props.id()
@@ -152,7 +152,7 @@
             </div>
           {:else if name === 'templates'}<IdsTemplates {editor} />
           {:else if name === 'parts'}<IdsParts {adapter} disabled={editor.disabled} messages={editor.messages} locale={editor.locale} {recentKey} {equivalents} onpick={part => editor.take(part, undefined, { loose: isMarks(part) })} />
-          {:else}<IdsFrom {adapter} lookup={editor.lookup} disabled={editor.disabled} messages={editor.messages} locale={editor.locale} bind:text={fromText} ontake={part => editor.take(part)} />{/if}
+          {:else}<IdsFrom {adapter} lookup={editor.lookup} disabled={editor.disabled} messages={editor.messages} locale={editor.locale} bind:text={fromText} ontake={part => editor.take(part)} fieldAction={fromAction} beforeTree={fromBeforeTree} onimage={onfromimage} />{/if}
         </div>
       {/if}
     {/each}

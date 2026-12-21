@@ -68,7 +68,7 @@ over the drawing's ink, and an alpha channel blends with what lies under it. The
 components of the output and offers their fills below the drawing.
 
 Each layer can also carry `faceTransforms`, keyed by `sans`, `serif`,
-`fangsong`, `regular` or `pen-writing`. A face's entry replaces the shared
+`woodblock`, `fangsong`, `regular` or `pen-writing`. A face's entry replaces the shared
 chain for that face. An empty entry restores the composer's placement, and
 an absent entry inherits the shared chain. In Sans, affine resizing keeps the
 width of stems whose opposite edges can be measured from the composed outline.
@@ -185,7 +185,8 @@ For example, `⿻㇯木口口` overlays the result of `㇯木口` with the final
 The subtraction inside the first child cannot erase ink in the final child.
 Implementations may use scoped masks or boolean geometry, but must preserve this
 nesting. Internal set operations do not introduce local canvas clips; only the
-fully composed root is clipped to the document canvas.
+fully composed root is clipped to the document canvas. That clip stands 40 units
+outside the canvas on every side, as bold strokes run a little past the em.
 
 ## Transform operations
 

@@ -1,6 +1,7 @@
 <script>
   // The IRG's unifiable and non-unifiable component variations as a reference page. A form or an
   // example character opens in the workshop; `#ucv-321` asks for that entry.
+  import { matchesTian, tianLabel } from './lib/tian.js'
   import PageHeader from './ui/PageHeader.svelte'
   import { IdsVariations, translator } from '../src/svelte/index.js'
   import { LOCALES, appMessages } from './lib/locales.js'
@@ -32,11 +33,15 @@
   <PageHeader page="ucv" title={t('ucv.title')} {t} bind:locale links={[{ href: `./sources.html?lang=${locale}#iwds-ucv`, label: t('ucv.source') }]} />
 
   <main>
+    {#if /^0*8$/.test(query.trim()) || matchesTian(query)}
+      <a class="ui-button" href={`./font-compare.html?lang=${locale}&set=tian`}>{t('fontCompare.title')} · {tianLabel}</a>
+    {/if}
     <IdsVariations {t} bind:query href={text => `./?lang=${locale}&ids=${encodeURIComponent(text)}`} />
   </main>
 </div>
 
 <style>
+  main > .ui-button{margin-block-end:14px}
   .page{display:flex;flex-direction:column;min-height:100dvh}
   main{width:100%;max-width:760px;margin:0 auto;padding:22px max(18px,env(safe-area-inset-right)) 64px max(18px,env(safe-area-inset-left))}
 </style>

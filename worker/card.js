@@ -1,4 +1,5 @@
 // The share card uses the workshop palette. IDC characters are text; button icons never enter it.
+import { customLength } from '../src/core/custom.js'
 import { drawingSvg } from '../src/core/preview.js'
 import { scopesSvg } from '../src/document/svg.js'
 import { isEditorial } from './editorial.js'
@@ -22,23 +23,162 @@ const cells = sequence => [...cluster.segment(sequence)].map(({ segment }) => se
 /** @param {string} text */
 export const escaped = text => text.replace(/[&<>"']/g, mark => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[mark])
 
-// Fit full-width grapheme cells continuously. Wrap before shrinking below a legible size;
-// exceptionally long descriptions end with an ellipsis inside the same fixed-height region.
-/** @param {string} sequence */
-export function sequenceLayout(sequence) {
-  const characters = cells(sequence)
-  if (!characters.length) return { size: MAX_SIZE, lines: [], truncated: false }
-  let best = { size: 0, columns: 1 }
-  for (const rows of [1, 2, 3]) {
-    const columns = Math.ceil(characters.length / rows)
-    const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
-    const size = Math.floor(Math.min(MAX_SIZE, COLUMN.width / columns, heightLimit) * 10) / 10
-    // The largest fitting layout is monotonic in length. Ties keep fewer lines.
-    if (size > best.size) best = { size, columns }
+const BADGE_SCALE = 0.42
+const BADGE_MIN = 13
+const BADGE_PAD = 0.36
+const BADGE_GAP = 0.16
+const SHAPE_CELL = 1.16
+/** @param {number} size */
+const badgeSize = size => Math.max(BADGE_MIN, Math.round(size * BADGE_SCALE * 10) / 10)
+/** Short human-readable hint for a custom component token (`&X-00047;` -> `X-00047`). @param {string} token */
+function customHint(token) {
+  const bare = token.startsWith('&') && token.endsWith(';') ? token.slice(1, -1) : token
+  const chars = [...bare]
+  return chars.length > 10 ? chars.slice(0, 9).join('') + '…' : bare
+}
+/** Split `X-00047` into source prefix and code; codes without a prefix keep the whole hint as code. @param {string} hint */
+function splitHint(hint) {
+  const match = /^([A-Za-z]+)-(.+)$/.exec(hint)
+  return match ? { source: match[1], code: match[2] } : { source: '', code: hint }
+}
+/** Rounded L-corner at `(x, y)` opening towards `(dx, dy)` (`+1|-1`), echoing the main glyph frame.
+ * @param {number} x @param {number} y @param {number} dx @param {number} dy @param {number} arm @param {number} r */
+function roundCorner(x, y, dx, dy, arm, r) {
+  return `M${x.toFixed(1)} ${(y + dy * arm).toFixed(1)}V${(y + dy * r).toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + dx * r).toFixed(1)} ${y.toFixed(1)}H${(x + dx * arm).toFixed(1)}`
+}
+/** Conservative advance width of one character inside a custom pill, in badge-em units. @param {string} ch */
+function badgeAdvance(ch) {
+  const cp = ch.codePointAt(0) ?? 0
+  if (cp >= 0x80) return 1.0
+  if ('WM@%&'.includes(ch)) return 0.9
+  if (/[A-Z0-9#$]/.test(ch)) return 0.72
+  if ('-;:.,ilI(){}[]'.includes(ch)) return 0.42
+  return 0.62
+}
+/** Total horizontal advance (pill + gap) of a custom token in pixels at `size`. @param {string} token @param {number} size */
+function customMetrics(token, size) {
+  let inner = 0
+  for (const ch of token) inner += badgeAdvance(ch)
+  const font = badgeSize(size)
+  const pillW = Math.max(size * 1.1, inner * font + size * BADGE_PAD)
+  return { font, pillW, cellW: pillW + size * BADGE_GAP }
+}
+/**
+ * Split a sequence into indivisible tokens: each custom component (`&X-00047;`, `{47}`, `&CDP-...;`,
+ * `#(...)`) stays whole while everything else is segmented by grapheme cluster.
+ * @param {string} sequence
+ * @returns {{ text: string, custom: boolean }[]}
+ */
+function tokenize(sequence) {
+  /** @type {{ text: string, custom: boolean }[]} */
+  const out = []
+  let plainStart = 0
+  const flushPlain = (/** @type {number} */ end) => {
+    if (end <= plainStart) return
+    for (const seg of cells(sequence.slice(plainStart, end))) out.push({ text: seg, custom: false })
   }
-  if (best.size >= MIN_SIZE) return { size: best.size, lines: chunk(characters, best.columns), truncated: false }
-  const columns = Math.floor(COLUMN.width / MIN_SIZE), capacity = columns * 3
-  return { size: MIN_SIZE, lines: chunk([...characters.slice(0, capacity - 1), '…'], columns), truncated: true }
+  for (let at = 0; at < sequence.length;) {
+    const len = customLength(sequence, at)
+    if (len > 0) {
+      flushPlain(at)
+      out.push({ text: sequence.slice(at, at + len), custom: true })
+      at += len
+      plainStart = at
+    } else {
+      const cp = sequence.codePointAt(at) ?? 0
+      at += cp > 0xffff ? 2 : 1
+    }
+  }
+  flushPlain(sequence.length)
+  return out
+}
+
+/** Pack tokens into lines of at most `COLUMN.width` pixels at `size`, never splitting a token.
+ * Returns `null` if any single token exceeds `COLUMN.width`.
+ * @param {{ text: string, custom: boolean }[]} tokens @param {number} size @param {Record<string, any>} [customDrawings] */
+function packTokens(tokens, size, customDrawings = {}) {
+  /** @type {{ text: string, custom: boolean }[][]} */
+  const lines = []
+  /** @type {{ text: string, custom: boolean }[]} */
+  let cur = []
+  let width = 0
+  for (const token of tokens) {
+    const w = token.custom
+      ? (customDrawings[token.text] ? size * SHAPE_CELL : customMetrics(token.text, size).cellW)
+      : size
+    if (w > COLUMN.width + 1e-6) return null
+    if (cur.length && width + w > COLUMN.width + 1e-6) {
+      lines.push(cur)
+      cur = [token]
+      width = w
+    } else {
+      cur.push(token)
+      width += w
+    }
+  }
+  if (cur.length) lines.push(cur)
+  return lines
+}
+
+// Fit full-width grapheme cells and indivisible custom component tokens continuously. Wrap before
+// shrinking below a legible size; exceptionally long descriptions end with an ellipsis inside the
+// same fixed-height region.
+/** @param {string} sequence @param {Record<string, any>} [customDrawings] */
+export function sequenceLayout(sequence, customDrawings = {}) {
+  const tokens = tokenize(sequence)
+  if (!tokens.length) return { size: MAX_SIZE, lines: [], truncated: false }
+  if (tokens.every(token => !token.custom)) {
+    const characters = tokens.map(token => token.text)
+    let best = { size: 0, columns: 1 }
+    for (const rows of [1, 2, 3]) {
+      const columns = Math.ceil(characters.length / rows)
+      const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
+      const size = Math.floor(Math.min(MAX_SIZE, COLUMN.width / columns, heightLimit) * 10) / 10
+      // The largest fitting layout is monotonic in length. Ties keep fewer lines.
+      if (size > best.size) best = { size, columns }
+    }
+    if (best.size >= MIN_SIZE) return { size: best.size, lines: chunk(characters, best.columns), truncated: false }
+    const columns = Math.floor(COLUMN.width / MIN_SIZE), capacity = columns * 3
+    return { size: MIN_SIZE, lines: chunk([...characters.slice(0, capacity - 1), '…'], columns), truncated: true }
+  }
+  let bestSize = 0
+  /** @type {{ text: string, custom: boolean }[][]} */
+  let bestLines = []
+  for (const rows of [1, 2, 3]) {
+    const heightLimit = SEQUENCE_BOX.height / (1 + (rows - 1) * SEQUENCE_BOX.leading)
+    const upper = Math.floor(Math.min(MAX_SIZE, heightLimit) * 10) / 10
+    if (upper <= bestSize || upper < MIN_SIZE) continue
+    // Binary search for the largest size in [MIN_SIZE, upper] that packs into <= rows lines.
+    let lo = MIN_SIZE, hi = upper, fit = 0
+    /** @type {{ text: string, custom: boolean }[][] | null} */
+    let fitLines = null
+    const atUpper = packTokens(tokens, upper, customDrawings)
+    const atMin = atUpper && atUpper.length <= rows ? null : packTokens(tokens, MIN_SIZE, customDrawings)
+    if (atUpper && atUpper.length <= rows) {
+      fit = upper
+      fitLines = atUpper
+    } else if (atMin && atMin.length <= rows) {
+      for (let iter = 0; iter < 16; iter++) {
+        const mid = Math.floor(((lo + hi) / 2) * 10) / 10
+        if (mid <= lo) break
+        const packed = packTokens(tokens, mid, customDrawings)
+        if (packed && packed.length <= rows) { fit = mid; fitLines = packed; lo = mid } else hi = mid
+      }
+      if (!fitLines) { fit = MIN_SIZE; fitLines = atMin }
+    }
+    if (fitLines && fit > bestSize) { bestSize = fit; bestLines = fitLines }
+  }
+  if (bestLines.length) return { size: bestSize, lines: bestLines.map(line => line.map(token => token.text)), truncated: false }
+  const kept = []
+  const ellipsis = { text: '…', custom: false }
+  for (const token of tokens) {
+    const packed = packTokens([...kept, token, ellipsis], MIN_SIZE, customDrawings)
+    if (packed && packed.length <= 3) kept.push(token)
+    else break
+  }
+  kept.push(ellipsis)
+  const packed = packTokens(kept, MIN_SIZE, customDrawings) ?? [[ellipsis]]
+  return { size: MIN_SIZE, lines: packed.map(line => line.map(token => token.text)), truncated: true }
 }
 /** @param {string[]} characters @param {number} columns */
 const chunk = (characters, columns) => {
@@ -47,34 +187,58 @@ const chunk = (characters, columns) => {
   return lines
 }
 
+/**
+ * Rebind any `<text>` emoji emitted with `font-family="system-ui, sans-serif"` (from `drawingSvg`
+ * or `scopesSvg`) to the card's loaded fallback face and ink colour, so `resvg` (which runs with
+ * `loadSystemFonts: false`) never falls back to `Noto Sans CJK JP`'s `.notdef` box.
+ * @param {string} svg @param {typeof PALETTES.light} palette @param {(cell: string | undefined) => string} faceOf
+ */
+function bindEmojiFaces(svg, palette, faceOf) {
+  if (!svg.includes('font-family="system-ui, sans-serif"')) return svg
+  return svg.replace(
+    /(<text\b[^>]*?)\s+font-family="system-ui, sans-serif">([^<]*)<\/text>/g,
+    (_, open, content) => {
+      const face = faceOf(cellOf(content))
+      const fill = /\bfill=/.test(open) ? '' : ` fill="${palette.ink}"`
+      return `${open}${fill} font-family="${escaped(face)}">${content}</text>`
+    },
+  )
+}
+
 /** @param {Parameters<typeof drawingSvg>[0] | null} drawing @param {typeof PALETTES.light} palette */
-/** A drawing placed in the frame, or the ordinal of a unit that has none. @param {any} drawing @param {typeof PALETTES.light} palette @param {number} [ordinal] */
-function glyph(drawing, palette, ordinal) {
+/** A drawing placed in the frame, or the ordinal of a unit that has none. @param {any} drawing @param {typeof PALETTES.light} palette @param {(cell: string | undefined) => string} faceOf @param {number} [ordinal] */
+function glyph(drawing, palette, faceOf, ordinal) {
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad, inset = 16, span = 1000 + 2 * inset
   if (!drawing) {
     const mark = ordinal === undefined ? 'Preview unavailable' : `Unit ${ordinal} unavailable`
     return `<text x="${x + side / 2}" y="${y + side / 2 + 8}" text-anchor="middle" font-size="20" fill="${palette.muted}">${mark}</text>`
   }
-  return drawingSvg(drawing, { ink: palette.ink, padding: inset / 1000, placeholders: true, size: box })
-    .replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+  return bindEmojiFaces(
+    drawingSvg(drawing, { ink: palette.ink, padding: inset / 1000, placeholders: true, size: box })
+      .replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`),
+    palette, faceOf,
+  )
 }
 
 /**
  * A document's scoped drawing in the frame, or its sequence drawing where the layers have no scoped
  * form. The scoped drawing keeps the document's layer transforms.
- * @param {{ scopes: any, drawing: any, palette: typeof PALETTES.light, slots?: number[][] }} given
+ * @param {{ scopes: any, drawing: any, palette: typeof PALETTES.light, faceOf: (cell: string | undefined) => string, slots?: number[][] }} given
  */
-function documentGlyph({ scopes, drawing, palette, slots = [] }) {
-  if (!scopes) return glyph(drawing, palette)
+function documentGlyph({ scopes, drawing, palette, faceOf, slots = [] }) {
+  if (!scopes) return glyph(drawing, palette, faceOf)
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad, inset = 16, span = 1000 + 2 * inset
   const boxes = Array.isArray(slots) ? slots : []
-  return scopesSvg(scopes, {
-    ink: palette.ink, padding: inset / 1000, size: box, idPrefix: 'og-document', slots: boxes,
-    emoji: drawing?.emoji ?? null, cut: drawing?.cut ?? '',
-    cutLeaf: drawing?.parts?.find((/** @type {any} */ part) => part.cut)?.leaf ?? null,
-  }).replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`)
+  return bindEmojiFaces(
+    scopesSvg(scopes, {
+      ink: palette.ink, padding: inset / 1000, size: box, idPrefix: 'og-document', slots: boxes,
+      emoji: drawing?.emoji ?? null, cut: drawing?.cut ?? '',
+      cutLeaf: drawing?.parts?.find((/** @type {any} */ part) => part.cut)?.leaf ?? null,
+    }).replace(/^<svg[^>]*>/, `<svg x="${x + pad}" y="${y + pad}" width="${box}" height="${box}" viewBox="${-inset} ${-inset} ${span} ${span}">`),
+    palette, faceOf,
+  )
 }
 
 /** A document title set in one line: the size the column gives it, with an ellipsis past 27 cells.
@@ -91,9 +255,9 @@ const GAP = 14
  * The units of a named sequence set side by side in the frame: each character the sequence writes,
  * composed on its own, then the character the sequence draws. Two units stand at the frame's height;
  * more wrap into rows of two to four. A unit with no drawing is set as its character.
- * @param {{ units: string[], drawings: (any | null)[], palette: typeof PALETTES.light }} given
+ * @param {{ units: string[], drawings: (any | null)[], palette: typeof PALETTES.light, faceOf: (cell: string | undefined) => string }} given
  */
-function unitsGlyph({ units, drawings, palette }) {
+function unitsGlyph({ units, drawings, palette, faceOf }) {
   const { x, y, side, pad } = FRAME
   const box = side - 2 * pad
   const columns = units.length <= 2 ? units.length : units.length <= 6 ? 3 : 4
@@ -110,8 +274,11 @@ function unitsGlyph({ units, drawings, palette }) {
     if (!drawn) {
       return `<text x="${(left + height / 2).toFixed(1)}" y="${(top + height / 2 + height / 5).toFixed(1)}" text-anchor="middle" font-size="${(height / 2.5).toFixed(1)}" fill="${palette.muted}">${escaped(unit)}</text>`
     }
-    return drawingSvg(drawn, { ink: palette.ink, placeholders: true, size: Math.round(height) })
-      .replace(/^<svg[^>]*>/, `<svg x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${height.toFixed(1)}" height="${height.toFixed(1)}" viewBox="-8 -8 1016 1016">`)
+    return bindEmojiFaces(
+      drawingSvg(drawn, { ink: palette.ink, placeholders: true, size: Math.round(height) })
+        .replace(/^<svg[^>]*>/, `<svg x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${height.toFixed(1)}" height="${height.toFixed(1)}" viewBox="-8 -8 1016 1016">`),
+      palette, faceOf,
+    )
   }).join('')
 }
 
@@ -154,31 +321,77 @@ function faceOfOperator(familyOf, cell) {
 
 /**
  * @param {{ sequence: string, drawing?: any, char?: string | null, familyOf?: (character: string) => string,
- *   units?: string[], drawings?: (any | null)[], theme?: 'light' | 'dark', codepoint?: string,
+ *   units?: string[], drawings?: (any | null)[], customDrawings?: Record<string, any>, theme?: 'light' | 'dark', codepoint?: string,
  *   document?: { scopes: any, title: string | null, slots?: number[][] } | null }} card
  */
-export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], theme = 'light', codepoint, document = null }) {
+export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], customDrawings = {}, theme = 'light', codepoint, document = null }) {
   const p = PALETTES[theme]
   // A sequence read with a character it does not compose draws only the cells of that character.
   const faceOf = faces({ units: shown ?? (char && codepoint ? [char] : glyphemes(sequence)), familyOf })
-  const { size, lines } = sequenceLayout(sequence)
+  const { size, lines } = sequenceLayout(sequence, customDrawings)
   const height = size * (1 + (lines.length - 1) * SEQUENCE_BOX.leading)
   const first = SEQUENCE_BOX.centerY - height / 2 + size * 0.8
-  const text = lines.map((line, row) => line.map((character, col) =>
-    `<text data-sequence="true" x="${(COLUMN.left + (col + 0.5) * size).toFixed(1)}" y="${(first + row * size * SEQUENCE_BOX.leading).toFixed(1)}" text-anchor="middle" font-family="${escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`).join('')).join('')
+  const showHint = lines.length === 1 || size >= 52
+  const text = lines.map((line, row) => {
+    const baseline = first + row * size * SEQUENCE_BOX.leading
+    let cursor = COLUMN.left
+    return line.map(character => {
+      if (customLength(character, 0) === character.length) {
+        const shape = customDrawings[character]
+        if (shape) {
+          const cellW = size * SHAPE_CELL
+          const gx = cursor + (cellW - size) / 2
+          const gy = baseline - size * 0.88
+          const cx = cursor + cellW / 2
+          const o = size * 0.05
+          const arm = size * 0.24
+          const r = size * 0.07
+          const stroke = Math.max(2, size * 0.03)
+          const left = gx - o, top = gy - o, right = gx + size + o, bottom = gy + size + o
+          cursor += cellW
+          const marks = `<path data-custom="true" d="${roundCorner(left, top, 1, 1, arm, r)}${roundCorner(right, bottom, -1, -1, arm, r)}" fill="none" stroke="${p.accent}" stroke-width="${stroke.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`
+          const shapeSvg = bindEmojiFaces(
+            drawingSvg(shape, { ink: p.ink, padding: 0, placeholders: true, size })
+              .replace(/^<svg[^>]*>/, `<svg data-custom-shape="true" x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 1000 1000">`),
+            p, faceOf,
+          )
+          const font = Math.max(15, Math.round(size * 0.22))
+          const { source, code } = splitHint(customHint(character))
+          const hint = showHint
+            ? `<text data-custom-hint="true" x="${cx.toFixed(1)}" y="${(bottom + stroke / 2 + font * 1.12).toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${font}" letter-spacing="${(font * 0.04).toFixed(1)}">`
+              + (source ? `<tspan fill="${p.accent}" font-weight="700">${escaped(source)}</tspan><tspan fill="${p.muted}">-</tspan>` : '')
+              + `<tspan fill="${p.ink}">${escaped(code)}</tspan></text>`
+            : ''
+          return marks + shapeSvg + hint
+        }
+        const { font, pillW, cellW } = customMetrics(character, size)
+        const pillH = Math.max(26, size * 0.72)
+        const pillX = cursor + (cellW - pillW) / 2
+        const pillY = baseline - size * 0.34 - pillH / 2
+        const cx = cursor + cellW / 2
+        const cy = pillY + pillH / 2 + font * 0.35
+        cursor += cellW
+        return `<rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="${Math.min(12, pillH * 0.28).toFixed(1)}" fill="${p.soft}" stroke="${p.line}"/>`
+          + `<text data-sequence="true" data-custom="true" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${font}" fill="${p.accent}">${escaped(character)}</text>`
+      }
+      const cx = cursor + 0.5 * size
+      cursor += size
+      return `<text data-sequence="true" x="${cx.toFixed(1)}" y="${baseline.toFixed(1)}" text-anchor="middle" font-family="${escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`
+    }).join('')
+  }).join('')
   const point = codepoint ?? (char ? codePoint(char) : null)
   /** @param {string} character */
   const family = (character) => escaped(faceOf(character))
   const characterIdentity = char
     ? `<text x="568" y="398" font-size="14" fill="${p.muted}">Character</text>`
       + `<text data-character="true" x="568" y="441" font-family="${family(char)}" font-size="40" fill="${p.ink}">${escaped(char)}</text>`
-      + `<path d="M628 397V437" stroke="${p.line}"/>`
-      + `<text x="650" y="402" font-size="14" fill="${p.muted}">Unicode</text>`
-      + `<text data-codepoint="true" x="650" y="433" font-size="22" letter-spacing="1.1" fill="${p.ink}">${escaped(point ?? '')}</text>`
+      + `<path d="M656 392V440" stroke="${p.line}"/>`
+      + `<text x="678" y="398" font-size="14" fill="${p.muted}">Unicode</text>`
+      + `<text data-codepoint="true" x="678" y="433" font-size="22" letter-spacing="1.1" fill="${p.ink}">${escaped(point ?? '')}</text>`
       + (isEditorial(sequence, char)
-        ? `<path d="M780 397V437" stroke="${p.line}"/>`
-          + `<text x="802" y="402" font-size="14" fill="${p.muted}">Description</text>`
-          + `<text data-editorial="true" x="802" y="433" font-size="22" fill="${p.ink}">Editorial</text>`
+        ? `<path d="M816 392V440" stroke="${p.line}"/>`
+          + `<text x="838" y="398" font-size="14" fill="${p.muted}">Description</text>`
+          + `<text data-editorial="true" x="838" y="433" font-size="22" fill="${p.ink}">Editorial</text>`
         : '')
     : `<text x="568" y="398" font-size="14" fill="${p.muted}">Composes</text>`
       + `<text x="568" y="436" font-size="20" fill="${p.muted}">No character at this code point</text>`
@@ -199,7 +412,7 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
     + `<text x="1120" y="75" text-anchor="end" font-size="18" fill="${p.muted}">ids.mkpo.li</text>`
     + `<path d="M56 103H1144" stroke="${p.line}"/>`
     + frame(p)
-    + (document ? documentGlyph({ scopes: document.scopes, drawing, palette: p, slots: document.slots }) : shown ? unitsGlyph({ units: shown, drawings: drawings.length ? drawings : [drawing, ...shown.slice(1).map(() => null)], palette: p }) : glyph(drawing, p))
+    + (document ? documentGlyph({ scopes: document.scopes, drawing, palette: p, faceOf, slots: document.slots }) : shown ? unitsGlyph({ units: shown, drawings: drawings.length ? drawings : [drawing, ...shown.slice(1).map(() => null)], palette: p, faceOf }) : glyph(drawing, p, faceOf))
     + `<text x="568" y="${shown ? 160 : 193}" font-size="19" fill="${p.muted}">${document ? 'Shared document' : shown ? 'Characters of the description, each drawn on its own' : 'Ideographic description sequence'}</text>`
     + text + identity
     + `<path d="M568 479H1108" stroke="${p.line}"/>`

@@ -37,7 +37,7 @@ it('shares outer metrics and donor keys across a contracted component spelling',
     expect(c.renderKey(expanded)).toBe('吋')
     expect(c.ink(expanded)).toBe(c.ink('吋'))
     expect(c.outlines(expanded)).toBe(c.outlines('吋'))
-    expect(c.alternatives(expanded, 'B')[0]).toBe('吋')
+    expect(c.alternatives(expanded, 'B').slice(0, 2)).toEqual([original, '吋'])
     expect(c.middleWhole(expanded)).toBe(c.middleWhole('吋'))
     expect(keyOf(expanded)).toBe(original)
     const a = c.compose('⿱木⿰口寸').find(part => part.origin === 'glyph 木')
@@ -51,8 +51,10 @@ it('uses canonical records for learned features in both editing modes', async ()
     const c = await readyComposer({ separate })
     const asked = [], rec = c.rec
     c.rec = key => { asked.push(key); return rec(key) }
-    c.predict('⿱', ['木', c.parse('⿰口寸')])
-    expect(asked.slice(-2)).toEqual(['木', '吋'])
+    const boxes = c.predict('⿱', ['木', c.parse('⿰口寸')])
+    expect(asked).toContain('木')
+    expect(asked).toContain('吋')
+    expect(boxes).toEqual(c.predict('⿱', ['木', '吋']))
   }
 })
 
@@ -143,8 +145,8 @@ it('uses the same preferred donor keys when only a source-spelling host exists',
   const c = new Composer({ manifest: { constants, spelled: [], files: { hosts: { bytes: 1, places: ['B\t⿰口寸'] } } }, layout,
     rec: key => records[key] ?? null, hosts: () => [], places: () => [] })
   const expanded = c.parse('⿰口寸')
-  expect(c.alternatives(expanded, 'B')).toEqual(c.alternatives('吋', 'B'))
-  expect(c.alternatives(expanded, 'B')).toEqual(['吋'])
+  expect(c.alternatives(expanded, 'B')).toEqual(['⿰口寸', ...c.alternatives('吋', 'B')])
+  expect(c.alternatives(expanded, 'B')).toEqual(['⿰口寸', '吋'])
   expect(c.hasHosts('⿱', ['木', expanded])).toBe(false)
   expect(c.hasHosts('⿱', ['木', '吋'])).toBe(false)
 })

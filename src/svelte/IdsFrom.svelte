@@ -14,6 +14,7 @@
   // `lookup` is shared with an editor so each character is asked once; one is made when none is given.
   import { untrack } from 'svelte'
   import { isNode, leaves, write } from '../core/ids.js'
+  import { variationSelector } from '../core/variation.js'
   import { DEPTH, ROOTS, decomposable, lookupChar, namedParts, roots, searchParts, tokens, treeKey, unencoded, variants } from '../core/decompose.js'
   import { createLookup } from './lookup.svelte.js'
   import { translator } from './i18n.js'
@@ -26,8 +27,8 @@
    * @typedef {{ key: string, level: number, kind: 'char' | 'node' | 'sequence' | 'status', part?: string, text?: string, regions?: string, sources?: string[],
    *   take: string | null, openable: boolean, open: boolean, note?: string | null, status?: 'loading' | 'failed', swaps: Swap[] }} Row
    */
-  /** @type {{ adapter: IdsAdapter, lookup?: Lookup, disabled?: boolean, messages?: Record<string, string>, locale?: string, ontake?: (part: string) => void, text?: string }} */
-  let { adapter, lookup: given, disabled = false, messages, locale = 'en', ontake, text = $bindable('') } = $props()
+  /** @type {{ adapter: IdsAdapter, lookup?: Lookup, disabled?: boolean, messages?: Record<string, string>, locale?: string, ontake?: (part: string) => void, text?: string, fieldAction?: import('svelte').Snippet, beforeTree?: import('svelte').Snippet, onimage?: (file: File) => void }} */
+  let { adapter, lookup: given, disabled = false, messages, locale = 'en', ontake, text = $bindable(''), fieldAction, beforeTree, onimage } = $props()
   const t = $derived(translator(messages, locale))
   const own = createLookup(() => adapter)
   const lookup = $derived(given ?? own)
@@ -169,14 +170,36 @@
     }
   })
 
-  /** Characters dropped on the panel, read as if typed. @param {DragEvent} event */
+  /** @param {File | null | undefined} file @returns {file is File} */
+  const isImage = file => file != null && (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif)$/i.test(file.name))
+
+  /** Characters or glyph images dropped on the panel. @param {DragEvent} event */
   function dropped(event) {
     dropping = false
+    if (disabled) return
+    if (onimage) {
+      const file = [...(event.dataTransfer?.files ?? [])].find(isImage)
+      if (file) {
+        event.preventDefault()
+        event.stopPropagation()
+        onimage(file)
+        return
+      }
+    }
     const given = event.dataTransfer?.getData('text/plain')?.trim()
-    if (disabled || !given) return
+    if (!given) return
     event.preventDefault()
     text = given
     extra = []; toggled = new Set(); focusKey = null; swapAt = null; seen.clear()
+  }
+  /** Glyph images pasted inside the panel. @param {ClipboardEvent} event */
+  function pasted(event) {
+    if (disabled || !onimage || !event.clipboardData) return
+    const item = [...event.clipboardData.items].find(entry => entry.type.startsWith('image/'))
+    const file = item ? item.getAsFile() : [...event.clipboardData.files].find(isImage)
+    if (!file || !isImage(file)) return
+    event.preventDefault()
+    onimage(file)
   }
   /** @param {Event} [event] */
   function typing(event) {
@@ -239,7 +262,7 @@
   const regionNames = regions => [...regions].filter(r => r in REGIONS).map(r => `${r} ${regionName(r)}`).join(' · ')
   /** @param {string} regions */
   const regionsTitle = regions => t('ids.from.regions', { regions: regionNames(regions) })
-  const SOURCES = new Set(['babelstone', 'zitools', 'chise', 'project'])
+  const SOURCES = new Set(['babelstone', 'zitools', 'chise', 'sealie', 'project'])
   /** @param {string[] | undefined} sources */
   const sourceNames = sources => (sources ?? []).filter(source => SOURCES.has(source)).map(source => t(`ids.source.${source}`)).join(' · ')
   /** The sources a row names that the workshop knows. @param {Row} row @returns {string[]} */
@@ -287,28 +310,44 @@
 {#snippet written(/** @type {string} */ sequence)}
   {#each tokens(sequence) as token, i (i)}
     {@const n = unencoded(token)}
-    {#if n !== null}<abbr class="from-unencoded" title={t('ids.from.unencoded', { n })}>{token}</abbr>{:else}{token}{/if}
+    {@const vs = variationSelector(token)}
+    {#if n !== null}<abbr class="from-unencoded" title={t('ids.from.unencoded', { n })}>{token}</abbr>{:else if vs}<span class="from-varied" data-vs={vs.tag}>{token}<sup aria-hidden="true">{vs.tag}</sup></span>{:else}{token}{/if}
   {/each}
 {/snippet}
 
-<!-- Characters dropped anywhere here are read as if typed. -->
+<!-- Characters (or glyph images when `onimage` is provided) dropped anywhere here are read. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ids-from" class:over={dropping} ondragover={event => { if (!disabled && event.dataTransfer?.types.includes('text/plain')) { event.preventDefault(); dropping = true } }}
-  ondragleave={() => dropping = false} ondrop={dropped}>
-  <label class="from-field">
-    <input bind:this={input} aria-label={t('ids.pick.from')} value={text} {disabled} lang="ja" spellcheck="false" autocomplete="off"
-      placeholder={t('ids.from.placeholder')} oninput={typing} oncompositionend={() => typing()}
-      onkeydown={event => { if ((event.key === 'ArrowDown' || event.key === 'Enter') && !event.isComposing && rows.length) { event.preventDefault(); focusRow(rows[0].key) } }} />
-  </label>
+<div class="ids-from" class:over={dropping}
+  ondragover={event => {
+    const types = event.dataTransfer?.types
+    if (disabled || !types) return
+    const accepts = types.includes('text/plain') || (Boolean(onimage) && types.includes('Files'))
+    if (!accepts) return
+    event.preventDefault()
+    if (onimage && types.includes('Files')) event.stopPropagation()
+    dropping = true
+  }}
+  ondragleave={event => { if (!event.currentTarget.contains(/** @type {Node | null} */ (event.relatedTarget))) dropping = false }}
+  ondrop={dropped} onpaste={pasted}>
+  <div class="from-row">
+    <label class="from-field">
+      <input bind:this={input} aria-label={t('ids.pick.from')} value={text} {disabled} lang="ja" spellcheck="false" autocomplete="off"
+        placeholder={t('ids.from.placeholder')} oninput={typing} oncompositionend={() => typing()}
+        onkeydown={event => { if ((event.key === 'ArrowDown' || event.key === 'Enter') && !event.isComposing && rows.length) { event.preventDefault(); focusRow(rows[0].key) } }} />
+    </label>
+    {@render fieldAction?.()}
+  </div>
+  {@render beforeTree?.()}
   <p class="from-live" aria-live="polite">{live}</p>
   {#if rows.length}
     <ul class="from-tree" role="tree" aria-label={t('ids.from.tree')} title={t('ids.from.hint')} bind:this={tree}>
       {#each rows as row, index (row.key)}
         {@const current = row.key === focusKey ? swapAt : null}
+        {@const vs = row.kind === 'char' ? variationSelector(row.part) : null}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <li role="treeitem" data-character={row.kind === 'char' ? row.part : undefined} class="from-row {row.kind}" class:off={!row.take && row.kind !== 'status'} data-key={row.key}
+        <li role="treeitem" data-character={row.kind === 'char' ? row.part : undefined} data-vs={vs?.tag} class="from-row {row.kind}" class:vs={Boolean(vs)} class:off={!row.take && row.kind !== 'status'} data-key={row.key}
           aria-level={row.level} aria-selected="false" aria-expanded={row.openable ? row.open : undefined}
-          aria-disabled={disabled || (!row.take && row.status !== 'failed') ? 'true' : undefined} aria-label={rowLabel(row)}
+          aria-disabled={disabled || (!row.take && row.status !== 'failed') ? 'true' : undefined} aria-label={`${rowLabel(row)}${vs ? ` (${vs.tag})` : ''}`}
           tabindex={row.key === tabStop ? 0 : -1} style:--level={row.level - 1}
           onfocus={() => { if (focusKey !== row.key) swapAt = null; focusKey = row.key }}
           draggable={Boolean(row.take) && !disabled} ondragstart={event => { if (row.take) event.dataTransfer?.setData('text/plain', row.take) }}
@@ -319,6 +358,7 @@
             {#if row.status === 'failed'}<span class="from-retry" aria-hidden="true">{t('ids.from.retry')}</span>{/if}
           {:else}
             <span class="from-take" lang="ja" aria-hidden="true">{#if row.kind === 'char'}{row.part}{:else}{@render written(row.text ?? '')}{/if}</span>
+            {#if vs}<span class="from-vs" aria-hidden="true">{vs.tag}</span>{/if}
             {#if row.regions}<span class="from-regions" aria-hidden="true" title={regionsTitle(row.regions)}>{row.regions}</span>{/if}
             {#if shownSources(row).length}<span class="from-sources" aria-hidden="true" title={t('ids.from.sources', { sources: sourceNames(shownSources(row)) })}>{#each shownSources(row) as source (source)}<span class="from-source">{t(`ids.source.${source}`)}</span>{/each}</span>{/if}
             {#if row.note && (row.note !== 'atomic' || row.level === 1)}<span class="from-note" aria-hidden="true">{t(`ids.from.${row.note}`)}</span>{/if}
@@ -367,11 +407,12 @@
     --_fault:var(--ids-fault,light-dark(#b42318,#ff8a80));
     --_font:var(--ids-font,"IDS Numbered","IDS Strokes","IDS Seal","IDS Parts","IDS Tangut","IDS New Korean","IDS Shuishu","IDS Jurchen","IDS Operators","Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic","Microsoft YaHei","PingFang SC",var(--ids-glyph-fallback, var(--fallback-font, "IDS Fallback")),sans-serif);
     position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;color:var(--_ink)}
-  :where(.ids-from) :is(button,input){font:inherit;color:inherit;border:1px solid var(--_line);border-radius:6px;background:var(--_surface)}
-  :where(.ids-from) input{border-color:var(--_control-border)}
-  :where(.ids-from) button{cursor:pointer}
-  :where(.ids-from) :is(button,input):focus-visible{outline:2px solid var(--_focus);outline-offset:1px}
-  .from-field{display:flex;flex-direction:column}
+  .from-field input,.from-hit{font:inherit;color:inherit;border:1px solid var(--_line);border-radius:6px;background:var(--_surface)}
+  .from-field input{border-color:var(--_control-border)}
+  .from-hit{cursor:pointer}
+  :is(.from-field input,.from-hit):focus-visible{outline:2px solid var(--_focus);outline-offset:1px}
+  .from-row{display:flex;gap:6px;align-items:stretch}
+  .from-field{display:flex;flex-direction:column;flex:1;min-width:0}
   .from-field input{font-size:18px;padding:5px 8px;font-family:var(--_font)}
   .from-field input:placeholder-shown{font-size:14px;font-family:inherit;padding:7px 8px}
   .from-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
@@ -389,6 +430,9 @@
   .from-row:not(.off):hover .from-take{border-color:var(--_accent);background:var(--_surface)}
   .off .from-take{color:var(--_muted)}
   .from-unencoded{text-decoration:underline dotted;font-family:ui-monospace,monospace;font-size:12px;color:var(--_muted);cursor:help}
+  .from-vs{padding:1px 5px;border-radius:4px;background:var(--_accent-light);color:var(--_accent);border:1px solid color-mix(in oklab,var(--_accent) 35%,transparent);font:600 10px/1.2 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .from-varied{display:inline-flex;align-items:baseline}
+  .from-varied sup{margin-inline-start:1px;font:600 9px/1 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--_accent)}
   .from-regions{font-size:10px;letter-spacing:.08em;padding:1px 4px;border-radius:4px;background:var(--_surface-selected);color:var(--_muted);font-variant-numeric:tabular-nums;cursor:help}
   .from-sources{display:inline-flex;gap:3px;margin-inline-start:2px;cursor:help}
   .from-source{padding:0 4px;border:1px solid var(--_line);border-radius:4px;font-size:10px;line-height:15px;color:var(--_muted);white-space:nowrap}
