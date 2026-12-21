@@ -15,9 +15,10 @@
  * neighbours ahead of tabs still waiting. An aborted request is removed from the queue and answers
  * null.
  * @param {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} draw
+ * @param {{ wait?: () => Promise<void> }} [options]
  * @returns {(sequence: string, options?: IconDrawOptions) => Promise<any>}
  */
-export function createIconDrawings(draw) {
+export function createIconDrawings(draw, { wait } = {}) {
   /** @type {Map<string, any>} */
   const drawn = new Map()
   /** @type {Map<string, QueueEntry>} */
@@ -67,6 +68,7 @@ export function createIconDrawings(draw) {
     busy = true
     try {
       while (waiting.length) {
+        if (wait) await wait()
         const entry = pickNext()
         if (!entry) break
         entry.started = true

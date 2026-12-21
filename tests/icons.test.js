@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { createDrawingOrder } from '../demo/lib/drawing-order.js'
 import { createIconDrawings } from '../demo/lib/icons.js'
 import { tabRenderPriority } from '../demo/lib/tabs.js'
 
@@ -99,4 +100,22 @@ test('shared sequence uses the highest caller priority and survives one caller a
   expect(await pHigh).toEqual({ d: 'shared' })
   expect(await p0).toEqual({ d: 'other' })
   expect(drawn).toEqual(['shared', 'other'])
+})
+
+test('switching active tab while held renders the new active tab first once released', async () => {
+  const order = createDrawingOrder()
+  order.hold(true)
+  let active = 'old'
+  const drawn = []
+  const draw = createIconDrawings(async sequence => {
+    drawn.push(sequence)
+    return { d: sequence }
+  }, { wait: order.wait })
+  const first = draw('old', { priority: () => active === 'old' ? 0 : 1 })
+  const second = draw('new', { priority: () => active === 'new' ? 0 : 1 })
+  await Bun.sleep(1)
+  active = 'new'
+  order.hold(false)
+  await Promise.all([first, second])
+  expect(drawn).toEqual(['new', 'old'])
 })

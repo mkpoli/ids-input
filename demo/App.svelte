@@ -428,7 +428,7 @@
     const key = `${at}\0${style}\0${styleRendition}`
     if (!iconDrawings.has(key)) {
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
-      const composed = createIconDrawings(order.after(drawerAt(at, style, styleRendition)))
+      const composed = createIconDrawings(drawerAt(at, style, styleRendition), { wait: order.wait })
       iconDrawings.set(key, async (sequence, options) =>
         (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence, options))
     }
