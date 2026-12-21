@@ -7,6 +7,7 @@ test('standalone 糹 and 糸 expose a 3-form VR/7CF9 picker with outlines and ma
     const silk = variationFamiliesOfPart(char).filter(group => group.occurrence?.kind === 'silk')
     expect(silk).toHaveLength(1)
     expect(silk[0].label).toBe('小 · UCV 46')
+    expect(silk[0].ucv).toBe('46')
     expect(silk[0].subjects).toEqual([subject])
     expect(silk[0].forms.map(form => form.id)).toEqual(['small', 'straight', 'dots'])
     expect(silk[0].forms.every(form => Boolean(form.outline?.d))).toBe(true)
@@ -49,6 +50,7 @@ test('VR/7CF9 bottom choices commute with VR/5E7A 幺 choices on the same host',
 test('ucv408FamilyFor builds a 2-button 工 / 工󠄁 grid with outlines', () => {
   const fam = ucv408FamilyFor('紅', '⿰糹工\u{E0101}')
   expect(fam.label).toBe('工 · UCV 408')
+  expect(fam.ucv).toBe('408')
   expect(fam.forms.map(f => f.id)).toEqual(['u5de5', 'aj1-13763'])
   expect(fam.forms.every(f => Boolean(f.outline?.d))).toBe(true)
   expect(write(chooseVariation('紅', fam, 'aj1-13763'))).toBe('⿰糹工\u{E0101}')

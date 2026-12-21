@@ -34,6 +34,7 @@ it('reaches the frame of 東 and 柬 only inside a character UCV 186 lists', () 
 it('keeps a level 2 entry to the characters it lists', () => {
   expect(offered('𠫥', ['⿱八⿱𠆢厶'])).not.toContain('⿱八⿱𠆢口')
   expect(occurrenceChoices(index, '𪭦', ['⿰扌⿱口勹']).map(group => group.id)).not.toContain('84')
+  expect(occurrenceChoices(index, '幽', ['⿶山𢆶']).map(group => group.id)).not.toContain('96')
 })
 
 it('gives a choice where the open place holds a whole form, never inside it', () => {

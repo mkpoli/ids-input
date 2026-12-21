@@ -101,13 +101,27 @@ export function variationFamiliesOfPart(part, lookup, context) {
   }
   if (crossed && !available.some(group => group.id === crossedFamily.id)) available.push(crossedFamily)
   const occurrences = yaoOccurrences(text)
-  for (const [index, site] of occurrences.entries()) {
+  const yaoUcv = yaoFamily.related?.find(item => item.name === 'UCV')?.id
+  const yaoForms = [...yaoFamily.forms, { id: 'u4e48', text: '么' }]
+  const meSites = part != null
+    ? leaves(withoutMarks(part)).filter(leaf => leaf.char === '么').map(leaf => ({ path: leaf.path, text: '么', form: 'u4e48' }))
+    : []
+  const allYaoSites = [...occurrences, ...meSites].sort((a, b) => {
+    for (let i = 0; i < Math.min(a.path.length, b.path.length); i++) {
+      if (a.path[i] !== b.path[i]) return a.path[i] - b.path[i]
+    }
+    return a.path.length - b.path.length
+  })
+  for (const [index, site] of allYaoSites.entries()) {
     if (!site.path.length && groups.some(group => group.id === yaoFamily.id)) {
       available.splice(available.findIndex(group => group.id === yaoFamily.id), 1)
     }
     available.push({
-      id: yaoFamily.id + '@' + site.path.join('.'), subjects: yaoFamily.subjects, forms: yaoFamily.forms,
-      occurrence: { kind: 'yao', path: site.path, form: site.form, index, count: occurrences.length },
+      id: yaoFamily.id + '@' + site.path.join('.'),
+      label: yaoUcv ? `幺 · UCV ${yaoUcv}` : '幺',
+      ...(yaoUcv ? { ucv: yaoUcv } : {}),
+      subjects: yaoFamily.subjects, forms: yaoForms,
+      occurrence: { kind: 'yao', path: site.path, form: site.form, index, count: allYaoSites.length },
     })
   }
   const silkSites = silkOccurrences(text)
@@ -122,7 +136,7 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     const subject = site.defaultBottom === '{86}' ? '糹' : '糸'
     available.push({
-      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小 · UCV 46', subjects: [subject], forms: silkForms,
+      id: silkBottomFamily.id + '@' + site.path.join('.'), label: '小 · UCV 46', ucv: '46', subjects: [subject], forms: silkForms,
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
@@ -136,6 +150,7 @@ export function ucv408FamilyFor(baseSpelling, variantSpelling) {
   return {
     id: 'ucv-grid/408',
     label: '工 · UCV 408',
+    ucv: '408',
     subjects: [baseSpelling],
     forms: [
       { id: 'u5de5', text: baseSpelling, outline: ucv408Icons.u5de5 },
@@ -158,10 +173,22 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
-    const next = family.occurrence.kind === 'silk'
-      ? selectSilkBottom(formSpelling(part), [...family.occurrence.path], form)
-      : selectYao(formSpelling(part), [...family.occurrence.path], form)
-    return readFormSpelling(part, next)
+    if (family.occurrence.kind === 'silk') {
+      return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
+    }
+    if (form === 'u4e48') {
+      const expanded = selectYao(formSpelling(part), [...family.occurrence.path], family.occurrence.form === 'detached' ? 'folded' : 'detached')
+      const tree = parse(expanded, { open: true }).tree
+      const replaced = tree == null ? null : replaceAt(tree, [...family.occurrence.path], '么')
+      return replaced == null || part == null ? null : withMarks(replaced, marksOf(part))
+    }
+    if (family.occurrence.form === 'u4e48') {
+      const clean = part == null ? null : withoutMarks(part)
+      const restored = clean == null ? null : replaceAt(clean, [...family.occurrence.path], '幺')
+      if (restored == null) return null
+      return readFormSpelling(part, selectYao(write(restored), [...family.occurrence.path], form))
+    }
+    return readFormSpelling(part, selectYao(formSpelling(part), [...family.occurrence.path], form))
   }
   const text = family.forms.find(choice => choice.id === form)?.text ?? (form == null ? family.subjects[0] : null)
   return text ? readFormSpelling(part, text) : null

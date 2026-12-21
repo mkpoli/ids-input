@@ -34,8 +34,8 @@
 
   /** @typedef {import('../core/ids.js').Part} Part @typedef {import('../core/ids.js').Path} Path */
   /** `char` names the character the tree describes, where a level 2 UCV entry asks for it.
-   * @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean, char?: string }} */
-  let { editor, keyHints = true, variations = false, char = '' } = $props()
+   * @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean, variationsHref?: ((entry: string) => string) | null, char?: string }} */
+  let { editor, keyHints = true, variations = false, variationsHref = null, char = '' } = $props()
   const t = $derived(editor.t)
 
   const sizes = $derived(treeSizes(editor.tree))
@@ -90,10 +90,12 @@
    * @param {Part | undefined} part @param {Path} path */
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
-    const hasSilkFamily = familiesOf(part, path).some(f => f.occurrence?.kind === 'silk')
+    const families = familiesOf(part, path)
+    const hasSilkFamily = families.some(f => f.occurrence?.kind === 'silk')
+    const hasYaoFamily = families.some(f => f.occurrence?.kind === 'yao')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
-      .filter(form => !(hasSilkFamily && form.entry === '46'))
+      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129'))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -129,13 +131,13 @@
   /** The forms under one heading each: the character and its variation sequences, then each entry's.
    * @param {import('../core/forms.js').ComponentForm[]} forms */
   function formGroups(forms) {
-    /** @type {{ key: string, title: string | null, forms: import('../core/forms.js').ComponentForm[] }[]} */
+    /** @type {{ key: string, title: string | null, entry: string | null, forms: import('../core/forms.js').ComponentForm[] }[]} */
     const groups = []
     for (const form of forms) {
       const key = form.entry ? `${form.unifiable ? 'UCV' : 'NUCV'} ${form.entry}` : ''
       const group = groups.find(found => found.key === key)
       if (group) group.forms.push(form)
-      else groups.push({ key, title: key || null, forms: [form] })
+      else groups.push({ key, title: key || null, entry: form.entry ?? null, forms: [form] })
     }
     return groups
   }
@@ -536,10 +538,10 @@
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div class="ids-menu" role="menu" tabindex="-1" aria-label={t('ids.menu.label', { part: editor.sequenceAt(menu.path) })} bind:this={menuEl}
       style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey} onpointerleave={() => editor.clearPreview()}>
-      {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} onpreview={replacement => { if (replacement !== null && menu) editor.previewReplacement(replacement, menu.path); else editor.clearPreview() }} />{/each}
+      {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu {variationsHref} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} onpreview={replacement => { if (replacement !== null && menu) editor.previewReplacement(replacement, menu.path); else editor.clearPreview() }} />{/each}
       {#if menuForms.length}
         {#each menuGroups as group (group.key)}
-          <p class="ids-menu-title">{group.title ?? t('ids.variants.label', { part: menuForms[0].write })}</p>
+          <p class="ids-menu-title">{#if group.entry && variationsHref}<a class="ids-menu-ucv" href={variationsHref(group.entry)} target="_blank" rel="noreferrer">{group.title}</a>{:else}{group.title ?? t('ids.variants.label', { part: menuForms[0].write })}{/if}</p>
           <div class="ids-menu-forms" data-forms={group.key || 'own'}>
             {#each group.forms as form (form.write)}
               {@const formVs = variationSelector(form.write)}
@@ -709,6 +711,8 @@
   .ids-menu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
     border:1px solid var(--_line);border-radius:10px;background:var(--_surface);box-shadow:0 10px 30px rgb(0 0 0 / .18)}
   .ids-menu-title{margin:2px 6px 4px;font-size:11px;color:var(--_muted)}
+  .ids-menu-ucv{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
+  .ids-menu-ucv:hover,.ids-menu-ucv:focus-visible{color:var(--_accent);text-decoration-color:currentColor}
   .ids-menu-ops{display:grid;grid-template-columns:repeat(6,32px);gap:2px}
   .ids-menu-op{display:grid;place-items:center;height:30px;padding:0;border-color:transparent !important;background:none !important}
   .ids-menu-op:hover,.ids-menu-op:focus-visible{background:var(--_accent-light) !important}
