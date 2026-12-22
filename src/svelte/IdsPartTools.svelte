@@ -11,7 +11,7 @@
   import IdsAlternatives, { hasAlternatives } from './IdsAlternatives.svelte'
 
   /** @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, slot?: HTMLInputElement | null, status?: boolean, variations?: boolean, variationsHref?: ((entry: string) => string) | null }} */
-  let { editor, keyHints = true, slot = $bindable(null), status = true, variations = false, variationsHref = null } = $props()
+  let { editor, keyHints = true, slot = $bindable(null), status = true, variations = true, variationsHref = null } = $props()
   const t = $derived(editor.t)
   const picked = $derived(editor.picked)
   function apply() { if (editor.enter()) queueMicrotask(() => { slot?.focus(); slot?.select() }) }

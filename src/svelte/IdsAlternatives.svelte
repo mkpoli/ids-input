@@ -71,7 +71,7 @@
   import { createUnifiable } from './unifiable.svelte.js'
 
   /** @type {{ editor: import('./editor.svelte.js').Editor, variations?: boolean, showFamilies?: boolean, variationsHref?: ((entry: string) => string) | null, onchoose?: () => void, onspent?: () => void }} */
-  let { editor, showFamilies = true, variations = false, variationsHref = null, onchoose, onspent } = $props()
+  let { editor, showFamilies = true, variations = true, variationsHref = null, onchoose, onspent } = $props()
   const t = $derived(editor.t)
   const uid = $props.id()
   const search = $derived(editor.alternatives)
@@ -114,9 +114,10 @@
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-unified`}>
       <span class="ids-option-label" id={`${uid}-unified`}>{t('ids.alternatives.unifiable')}</span>
       {#each unifiable.entries as entry (entry.id)}
+        {@const prefix = entry.kind === 'not-unifiable' ? 'NUCV' : 'UCV'}
         <div class="ids-option-items ids-unified" data-ucv={entry.id}>
-          {#if variationsHref}<a class="ids-unified-entry" href={variationsHref(entry.id)} target="_blank" rel="noreferrer">UCV {entry.id}</a>
-          {:else}<span class="ids-unified-entry">UCV {entry.id}</span>{/if}
+          {#if variationsHref}<a class="ids-unified-entry" href={variationsHref(entry.id)} target="_blank" rel="noreferrer">{prefix} {entry.id}</a>
+          {:else}<span class="ids-unified-entry">{prefix} {entry.id}</span>{/if}
           {#each entry.forms as form, place (place)}
             {@const outline = unifiable.outlines?.[form.glyph]}
             {#if form.write}

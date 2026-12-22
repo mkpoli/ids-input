@@ -71,7 +71,7 @@
   // The sequence field of `editor`: the description as text, read as it is typed, ASCII operator
   // names (LR, ud) becoming operators. Enter calls `onenter`; a problem marks the field invalid.
   /** @type {{ editor: import('./editor.svelte.js').Editor, label?: boolean, placeholder?: string, variations?: boolean, variationsHref?: ((entry: string) => string) | null, onenter?: () => void }} */
-  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', variations = false, variationsHref = null, onenter } = $props()
+  let { editor, label = true, placeholder = '⿰⿱匕失⿱コ疋', variations = true, variationsHref = null, onenter } = $props()
   const spans = $derived(tokens(editor.draft))
   const hasVariation = $derived(spans.some(token => variationSelector(token.text) !== null))
   const vsHeight = $derived(hasVariation ? 14 : 0)

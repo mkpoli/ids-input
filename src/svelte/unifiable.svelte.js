@@ -39,24 +39,26 @@ export function createUnifiable(of, wanted = () => true) {
     const current = typeof picked === 'string' ? picked : isNode(picked) ? write(picked) : ''
     // A component that is the whole text takes no identifier: only a description carries one.
     const named = Boolean(editor.adapter.formed) && (editor.chosen?.length ?? 0) > 0
-    /** @type {Map<string, { id: string, forms: Array<{ glyph: string, text?: string, write: string | null }> }>} */
+    /** @type {Map<string, { id: string, kind: import('../core/ucv.js').UcvEntry['kind'], forms: Array<{ glyph: string, text?: string, write: string | null }> }>} */
     const seen = new Map()
     for (const part of parts) {
       // A variant identifier after the component names one of its forms; the entries are the component's.
       const base = variantOf(part).base
       for (const entry of ucv.formsOf(base)) {
-        if (entry.kind !== 'unifiable' || seen.has(entry.id)) continue
+        if (seen.has(entry.id)) continue
+        const unifiable = entry.kind === 'unifiable'
         const forms = entry.forms.map((form, at) => {
-          const id = form.text || !named ? null : ucvIdentifier(entry.id, at + 1, entry.forms.length)
-          return { ...form, write: form.text ?? (id ? base + id : null) }
+          const text = form.text && !form.text.includes('⬚') ? form.text : undefined
+          const id = text || !named || !unifiable ? null : ucvIdentifier(entry.id, at + 1, entry.forms.length)
+          return { ...form, write: text ?? (id ? base + id : null) }
         }).filter(form => form.write !== current)
-        if (forms.some(form => form.write)) seen.set(entry.id, { id: entry.id, forms })
+        if (forms.some(form => form.write)) seen.set(entry.id, { id: entry.id, kind: entry.kind, forms })
       }
     }
     return [...seen.values()]
   })
   $effect(() => { if (offered.length && !outlines) loadUcvOutlines().then(found => { outlines = found }, () => {}) })
-  const entries = $derived(offered.map(entry => ({ id: entry.id, forms: entry.forms.filter(form => form.write || outlines?.[form.glyph]) })))
+  const entries = $derived(offered.map(entry => ({ id: entry.id, kind: entry.kind, forms: entry.forms.filter(form => form.write || outlines?.[form.glyph]) })))
   return {
     get entries() { return entries },
     get outlines() { return outlines },
