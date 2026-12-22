@@ -36,12 +36,17 @@
   }
 
   /** What can stand in place of the editor's chosen part, in groups by how it was found.
-   * @param {import('./editor.svelte.js').Editor} editor */
-  export function alternativeGroups(editor) {
+   * Swaps already listed as writable forms in `unifiableEntries` are omitted from `swaps` so they
+   * do not appear in both Replace and Unifiable forms.
+   * @param {import('./editor.svelte.js').Editor} editor
+   * @param {readonly { forms: readonly { write: string | null }[] }[]} [unifiableEntries] */
+  export function alternativeGroups(editor, unifiableEntries = []) {
     const picked = editor.picked, found = editor.alternatives.found
     const part = typeof picked === 'string' ? picked : ''
-    const swaps = part || isNode(picked) ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
-    const extra = found.filter(({ text }) => !splits.includes(text) && !merges.includes(text) && !swaps.some(swap => swap.char === text))
+    const allSwaps = part || isNode(picked) ? editor.swaps : [], splits = part ? editor.splits : [], merges = isNode(picked) ? editor.merges : []
+    const unifiableWrites = new Set(unifiableEntries.flatMap(entry => entry.forms.map(form => form.write).filter(Boolean)))
+    const swaps = unifiableWrites.size ? allSwaps.filter(swap => !unifiableWrites.has(swap.char)) : allSwaps
+    const extra = found.filter(({ text }) => !splits.includes(text) && !merges.includes(text) && !allSwaps.some(swap => swap.char === text))
     return {
       swaps, splits, merges,
       merged: extra.filter(option => option.operation === 'merge'),
@@ -75,13 +80,13 @@
   const t = $derived(editor.t)
   const uid = $props.id()
   const search = $derived(editor.alternatives)
-  const groups = $derived(alternativeGroups(editor))
+  const unifiable = createUnifiable(() => editor, () => variations)
+  const groups = $derived(alternativeGroups(editor, unifiable.entries))
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
   const families = $derived(familiesFor(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
   const subject = $derived(part || written)
-  const unifiable = createUnifiable(() => editor, () => variations)
   $effect(() => { search.load() })
 
   /** @param {() => unknown} use */
