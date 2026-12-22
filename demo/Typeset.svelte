@@ -54,7 +54,14 @@
   /** The Typst document, which follows the text and the settings until it is edited. */
   let typstSource = $state(pick('typstSource', '', value => typeof value === 'string'))
   let typstEdited = $state(pick('typstEdited', false, value => typeof value === 'boolean'))
-  $effect(() => save('typeset', { text, face, direction, size, measure, leading, tracking, ink, paper, transparent, view, scale, pageFormat, typstFormat, typstSource, typstEdited }))
+  /** Maximum passage length persisted to localStorage so 48k+ glyph batches never exceed quota. */
+  const MAX_STORED_TEXT = 50_000
+  $effect(() => save('typeset', {
+    ...(text.length <= MAX_STORED_TEXT ? { text } : {}),
+    face, direction, size, measure, leading, tracking, ink, paper, transparent, view, scale, pageFormat, typstFormat,
+    ...(typstSource.length <= MAX_STORED_TEXT ? { typstSource } : {}),
+    typstEdited,
+  }))
 
   const vertical = $derived(view === 'page' && direction === 'vertical')
   const generated = $derived(`#set page(width: ${Math.round(measure * size * (1 + tracking) * 0.75 * 25.4 / 72 + 24)}mm, height: auto, margin: 12mm, fill: ${transparent ? 'none' : `rgb("${paper}")`})
@@ -74,6 +81,9 @@ ${typstMarkup(text)}
   let font = $state.raw(null)
   let family = $state('')
   let building = $state(false)
+  let paused = $state(false)
+  /** @type {import('./lib/typeset/font.js').BatchStatus | null} */
+  let batchStatus = $state(null)
   /** @type {string} */
   let problem = $state('')
   let serial = 0
@@ -100,6 +110,7 @@ ${typstMarkup(text)}
   let timer = 0
   $effect(() => {
     const request = { passage: source, face, vertical }
+    paused = false
     clearTimeout(timer)
     timer = window.setTimeout(() => untrack(() => rebuild(request.passage, { face: request.face, vertical: request.vertical })), 250)
   })
@@ -108,9 +119,16 @@ ${typstMarkup(text)}
     running?.abort()
     const controller = running = new AbortController()
     building = true
+    paused = false
+    batchStatus = null
     problem = ''
     try {
-      const next = await fonts.build(source, { ...request, signal: controller.signal, progress: partial => { if (!controller.signal.aborted) show(partial).catch(() => {}) } })
+      const next = await fonts.build(source, {
+        ...request,
+        signal: controller.signal,
+        progress: partial => { if (!controller.signal.aborted) show(partial).catch(() => {}) },
+        onStatus: nextStatus => { if (!controller.signal.aborted) batchStatus = nextStatus },
+      })
       if (controller.signal.aborted) return
       await show(next)
     } catch (error) {
@@ -118,6 +136,15 @@ ${typstMarkup(text)}
     } finally {
       if (running === controller) { running = null; building = false }
     }
+  }
+  function pauseBuild() {
+    if (!building) return
+    paused = true
+    running?.abort()
+  }
+  function resumeBuild() {
+    if (!paused) return
+    void rebuild(source, { face, vertical })
   }
 
   // The Typst view: loaded the first time it is opened.
@@ -146,6 +173,11 @@ ${typstMarkup(text)}
 
   const status = $derived.by(() => {
     if (problem) return problem
+    if (paused && batchStatus && batchStatus.total > 0) return `${batchStatus.done} / ${batchStatus.total}`
+    if (building && batchStatus && batchStatus.total > 0) {
+      const remaining = Math.max(0, batchStatus.total - batchStatus.done)
+      return `${t('typeset.drawing', { count: remaining })} (${batchStatus.done} / ${batchStatus.total})`
+    }
     if (!font || building && font.pending) return font?.pending ? t('typeset.drawing', { count: font.pending }) : t('typeset.loading')
     const notes = []
     if (font.missing.length) notes.push(t('typeset.missing', { glyphs: font.missing.join(' ') }))
@@ -270,6 +302,14 @@ ${typstMarkup(text)}
           {#if building || typstLoading}<span class="spinner" aria-hidden="true"></span>{/if}
           {typstLoading ? t('typeset.typstLoading') : status}
         </p>
+        {#if (building || paused) && batchStatus && batchStatus.total > 32}
+          <progress class="batch-progress" max={batchStatus.total} value={batchStatus.done}></progress>
+          {#if building}
+            <button type="button" class="ui-button" data-size="sm" onclick={pauseBuild}>{t('fontMixer.pause')}</button>
+          {:else if paused}
+            <button type="button" class="ui-button" data-size="sm" data-variant="primary" onclick={resumeBuild}>{t('fontMixer.resume')}</button>
+          {/if}
+        {/if}
       </div>
 
       {#if view === 'page'}
@@ -368,6 +408,7 @@ ${typstMarkup(text)}
   main{display:grid;grid-template-columns:minmax(0,1fr) minmax(20rem,24rem);min-block-size:0}
   .stage{display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--ui-space-xl);min-block-size:0;min-inline-size:0;padding:var(--ui-space-3xl)}
   .bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-lg)}
+  .batch-progress{inline-size:8rem;block-size:6px;accent-color:var(--ui-color-accent)}
   .status{display:flex;align-items:center;gap:var(--ui-space-xs);margin:0;color:var(--ui-color-ink-muted);font-size:var(--ui-text-sm);min-inline-size:0;overflow-wrap:anywhere}
   .spinner{inline-size:12px;block-size:12px;flex:none;border:2px solid var(--ui-color-border-strong);border-block-start-color:var(--ui-color-accent);border-radius:50%;animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(1turn)}}

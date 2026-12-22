@@ -667,10 +667,13 @@ export function buildFont({
   const advances = [upem, ...sorted.map(glyph => Math.max(0, Math.round(glyph.advance ?? upem)))]
   const inked = encoded.filter(glyph => glyph.nContours)
 
-  const xMin = Math.min(...inked.map(glyph => glyph.xMin))
-  const yMin = Math.min(...inked.map(glyph => glyph.yMin))
-  const xMax = Math.max(...inked.map(glyph => glyph.xMax))
-  const yMax = Math.max(...inked.map(glyph => glyph.yMax))
+  let xMin = Infinity, yMin = Infinity, xMax = -Infinity, yMax = -Infinity
+  for (const glyph of inked) {
+    if (glyph.xMin < xMin) xMin = glyph.xMin
+    if (glyph.yMin < yMin) yMin = glyph.yMin
+    if (glyph.xMax > xMax) xMax = glyph.xMax
+    if (glyph.yMax > yMax) yMax = glyph.yMax
+  }
 
   // glyf + loca (format 1: uint32 offsets)
   const glyf = new Uint8Array(encoded.reduce((sum, glyph) => sum + glyph.bytes.length, 0))
@@ -703,15 +706,24 @@ export function buildFont({
   head.i16(1) // indexToLocFormat = long (uint32)
   head.i16(0) // glyphDataFormat
 
+  let advanceWidthMax = 0
+  for (const advance of advances) if (advance > advanceWidthMax) advanceWidthMax = advance
+  let minRightSideBearing = Infinity
+  for (let i = 0; i < encoded.length; i++) {
+    const glyph = encoded[i]
+    const rsb = glyph.nContours ? advances[i] - glyph.xMax : advances[i]
+    if (rsb < minRightSideBearing) minRightSideBearing = rsb
+  }
+
   // hhea (36 bytes)
   const hhea = new Writer(36)
   hhea.u32(0x00010000)
   hhea.i16(ascent)
   hhea.i16(descent)
   hhea.i16(0) // lineGap
-  hhea.u16(Math.max(...advances)) // advanceWidthMax
-  hhea.i16(Math.min(...inked.map(glyph => glyph.xMin))) // minLeftSideBearing
-  hhea.i16(Math.min(...encoded.map((glyph, i) => glyph.nContours ? advances[i] - glyph.xMax : advances[i]))) // minRightSideBearing
+  hhea.u16(advanceWidthMax) // advanceWidthMax
+  hhea.i16(xMin) // minLeftSideBearing
+  hhea.i16(minRightSideBearing) // minRightSideBearing
   hhea.i16(xMax)
   hhea.i16(1); hhea.i16(0); hhea.i16(0) // caret
   hhea.i16(0); hhea.i16(0); hhea.i16(0); hhea.i16(0) // reserved
@@ -722,12 +734,18 @@ export function buildFont({
   const hmtx = new Writer(encoded.length * 4)
   for (const [i, glyph] of encoded.entries()) { hmtx.u16(advances[i]); hmtx.i16(glyph.xMin) }
 
+  let maxPoints = 0, maxContours = 0
+  for (const glyph of encoded) {
+    if (glyph.nPoints > maxPoints) maxPoints = glyph.nPoints
+    if (glyph.nContours > maxContours) maxContours = glyph.nContours
+  }
+
   // maxp (32 bytes, v1.0)
   const maxp = new Writer(32)
   maxp.u32(0x00010000)
   maxp.u16(encoded.length) // numGlyphs
-  maxp.u16(Math.max(...encoded.map(glyph => glyph.nPoints)))
-  maxp.u16(Math.max(...encoded.map(glyph => glyph.nContours)))
+  maxp.u16(maxPoints)
+  maxp.u16(maxContours)
   maxp.u16(0) // maxCompositePoints
   maxp.u16(0) // maxCompositeContours
   maxp.u16(1) // maxZones (1 for unhinted TrueType)
