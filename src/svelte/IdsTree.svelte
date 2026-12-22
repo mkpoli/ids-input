@@ -35,7 +35,7 @@
   /** @typedef {import('../core/ids.js').Part} Part @typedef {import('../core/ids.js').Path} Path */
   /** `char` names the character the tree describes, where a level 2 UCV entry asks for it.
    * @type {{ editor: import('./editor.svelte.js').Editor, keyHints?: boolean, variations?: boolean, variationsHref?: ((entry: string) => string) | null, char?: string }} */
-  let { editor, keyHints = true, variations = false, variationsHref = null, char = '' } = $props()
+  let { editor, keyHints = true, variations = true, variationsHref = null, char = '' } = $props()
   const t = $derived(editor.t)
 
   const sizes = $derived(treeSizes(editor.tree))

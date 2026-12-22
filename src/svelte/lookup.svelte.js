@@ -40,6 +40,7 @@ export function createLookup(adapter) {
    */
   function read(c, { again = false } = {}) {
     if (!c) return Promise.resolve(null)
+    swapsOf(c)
     const had = asking.get(c)
     if (had && !(again && known[c]?.status === 'failed')) return had
     known = { ...known, [c]: { status: 'loading' } }
@@ -47,7 +48,6 @@ export function createLookup(adapter) {
       /** @type {Entry} */
       const entry = { status: 'ready', sequences: sequences ?? [] }
       known = { ...known, [c]: entry }
-      swapsOf(c)
       const parts = variants(entry).flatMap(found => found.tree ? leaves(found.tree).map(leaf => leaf.char) : [])
       for (const part of [...new Set(parts)].filter(decomposable).slice(0, SWAP_PARTS)) swapsOf(part)
       return entry

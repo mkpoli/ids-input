@@ -740,6 +740,76 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     return forms
   }
 
+  /** Whether `char` is a compatibility code point (Kangxi Radicals or CJK Compatibility Ideographs). @param {string} char */
+  const isCompat = char => {
+    const point = char.codePointAt(0)
+    if (point === undefined) return false
+    return (point >= 0x2F00 && point <= 0x2FD5) || (point >= 0xF900 && point <= 0xFAFF) || (point >= 0x2F800 && point <= 0x2FA1F)
+  }
+
+  // Similar-shaped and radical-variant components from `component-forms.tsv` and the palette's
+  // lookalike groups, indexed once for `variants(part)`.
+  /** @type {Promise<Map<string, import('./types.js').Swap[]>> | null} */
+  let variantIndex = null
+  const readVariants = () => variantIndex ??= Promise.all([
+    formsText !== undefined ? formsText : forms ? load(forms).then(response => response.text()) : '',
+    parts || givenPalette ? readPalette() : null,
+  ]).then(([formText, rows]) => {
+    /** @type {Map<string, string>} */
+    const parent = new Map()
+    /** @param {string} char */
+    const find = char => { let root = char; while (parent.has(root) && parent.get(root) !== root) root = /** @type {string} */ (parent.get(root)); return root }
+    /** @param {string} a @param {string} b */
+    const union = (a, b) => {
+      if (!a || !b || SEPARATE.has(a) || SEPARATE.has(b)) return
+      const ra = find(a), rb = find(b)
+      parent.set(ra, ra)
+      parent.set(rb, rb)
+      if (ra !== rb) parent.set(rb, ra)
+    }
+    let byForm = new Map()
+    try { byForm = readForms(formText) } catch { /* palette lookalikes only */ }
+    for (const [form, canonical] of byForm) union(form, canonical)
+    /** @type {Set<string> | null} */
+    let paletteParts = null
+    /** @type {Map<string, number> | null} */
+    let paletteUses = null
+    if (rows) {
+      paletteParts = new Set()
+      paletteUses = new Map()
+      for (const row of rows) {
+        paletteParts.add(row.part)
+        paletteUses.set(row.part, row.uses ?? 0)
+        if ('group' in row && row.group && !isSequence(row.part) && !isSequence(row.group)) union(row.part, row.group)
+      }
+    }
+    /** @type {Map<string, string[]>} */
+    const groups = new Map()
+    for (const char of parent.keys()) {
+      const root = find(char)
+      let members = groups.get(root)
+      if (!members) groups.set(root, members = [])
+      members.push(char)
+    }
+    /** @type {Map<string, import('./types.js').Swap[]>} */
+    const swaps = new Map()
+    for (const members of groups.values()) {
+      const usable = members.filter(char => {
+        if (!isComponent(char) || isCompat(char)) return false
+        if (paletteParts && !paletteParts.has(char)) return false
+        return true
+      })
+      if (!usable.length) continue
+      usable.sort((a, b) => (paletteUses?.get(b) ?? 0) - (paletteUses?.get(a) ?? 0)
+        || /** @type {number} */ (a.codePointAt(0)) - /** @type {number} */ (b.codePointAt(0)))
+      for (const char of members) {
+        const others = usable.filter(candidate => candidate !== char).map(candidate => ({ char: candidate }))
+        if (others.length) swaps.set(char, others)
+      }
+    }
+    return swaps
+  }).catch(error => { variantIndex = null; throw error })
+
   /** The characters typed, or the code points written. @param {string} text */
   function typed(text) {
     /** @type {string[]} */
@@ -858,6 +928,14 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       },
     } : {}),
     ...(positional || positionalText !== undefined ? { positionalForms: readPositional } : {}),
+    ...(forms || formsText !== undefined || parts || givenPalette ? {
+      async variants(/** @type {string} */ part, /** @type {import('./types.js').Options} */ { signal } = {}) {
+        signal?.throwIfAborted()
+        const index = await readVariants()
+        signal?.throwIfAborted()
+        return index.get(part) ?? []
+      },
+    } : {}),
     ...(variations ? {
       async formed(/** @type {string} */ sequence, /** @type {import('./types.js').Options} */ { signal } = {}) {
         signal?.throwIfAborted()

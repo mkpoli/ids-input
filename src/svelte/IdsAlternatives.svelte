@@ -61,31 +61,119 @@
 </script>
 
 <script>
-  // The alternatives of the editor's chosen part: the components that can stand for it, the
-  // descriptions it splits into, the characters it merges to, and the recursive combinations of
-  // splitting and merging, and with `variations` the forms the IRG unifies with it (its UCV entries),
-  // each under its own heading. `onchoose` hears an alternative being used; `onspent`, the search
-  // asked for more having found everything. With nothing to offer it shows nothing.
+  // The alternatives of the editor's chosen part: the components and UCV/NUCV forms that can stand
+  // for it (merged into one deduplicated Replace group with inline UCV/NUCV badges and hover/focus
+  // details), the descriptions it splits into, the characters it merges to, and recursive
+  // combinations of splitting and merging. `onchoose` hears an alternative being used; `onspent`, the
+  // search asked for more having found everything. With nothing to offer it shows nothing.
+  import { tick } from 'svelte'
+  import { codePoints } from '../core/variation.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { createUnifiable } from './unifiable.svelte.js'
 
+  /** @typedef {ReturnType<typeof createUnifiable>['entries'][number]} UnifiableEntry */
+  /** @typedef {{ key: string, write: string | null, glyph?: string, text?: string, count?: number, ucv: UnifiableEntry[] }} ReplaceItem */
+
   /** @type {{ editor: import('./editor.svelte.js').Editor, variations?: boolean, showFamilies?: boolean, variationsHref?: ((entry: string) => string) | null, onchoose?: () => void, onspent?: () => void }} */
-  let { editor, showFamilies = true, variations = false, variationsHref = null, onchoose, onspent } = $props()
+  let { editor, showFamilies = true, variations = true, variationsHref = null, onchoose, onspent } = $props()
   const t = $derived(editor.t)
   const uid = $props.id()
   const search = $derived(editor.alternatives)
+  const unifiable = createUnifiable(() => editor, () => variations)
   const groups = $derived(alternativeGroups(editor))
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
   const families = $derived(familiesFor(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
   const subject = $derived(part || written)
-  const unifiable = createUnifiable(() => editor, () => variations)
   $effect(() => { search.load() })
 
+  /** Unified Replace items: similar-shaped/radical swaps merged with UCV/NUCV forms without duplicates. */
+  const replacements = $derived.by(() => {
+    /** @type {Map<string, ReplaceItem>} */
+    const byWrite = new Map()
+    /** @type {ReplaceItem[]} */
+    const items = []
+    for (const swap of groups.swaps) {
+      /** @type {ReplaceItem} */
+      const item = { key: `s:${swap.char}`, write: swap.char, text: swap.char, count: swap.count, ucv: [] }
+      byWrite.set(swap.char, item)
+      items.push(item)
+    }
+    for (const entry of unifiable.entries) {
+      for (const form of entry.forms) {
+        if (form.write) {
+          const existing = byWrite.get(form.write)
+          if (existing) {
+            if (!existing.glyph) existing.glyph = form.glyph
+            if (!existing.ucv.some(e => e.id === entry.id)) existing.ucv.push(entry)
+          } else {
+            /** @type {ReplaceItem} */
+            const item = { key: `u:${entry.id}:${form.glyph}:${form.write}`, write: form.write, glyph: form.glyph, text: form.text, ucv: [entry] }
+            byWrite.set(form.write, item)
+            items.push(item)
+          }
+        } else {
+          items.push({ key: `g:${entry.id}:${form.glyph}`, write: null, glyph: form.glyph, ucv: [entry] })
+        }
+      }
+    }
+    return items
+  })
+
+  /** Hover/focus detail popover state (top-layer popover="hint", WCAG 1.4.13 hoverable & dismissible). */
+  /** @type {ReplaceItem | null} */ let detailItem = $state.raw(null)
+  /** @type {HTMLElement | null} */ let detailAnchor = $state.raw(null)
+  /** @type {HTMLElement | null} */ let detailEl = $state(null)
+  let detailTop = $state(0), detailLeft = $state(0)
+  /** @type {ReturnType<typeof setTimeout> | null} */ let hideTimer = null
+
+  function cancelHide() { if (hideTimer !== null) { clearTimeout(hideTimer); hideTimer = null } }
+  function closeDetail() {
+    cancelHide()
+    detailItem = null
+    detailAnchor = null
+    if (detailEl?.isConnected && detailEl.matches(':popover-open')) {
+      try { detailEl.hidePopover() } catch { /* ignore */ }
+    }
+  }
+  function scheduleHide() {
+    cancelHide()
+    hideTimer = setTimeout(closeDetail, 120)
+  }
+  function placeDetail() {
+    if (!detailAnchor || !detailEl) return
+    const a = detailAnchor.getBoundingClientRect(), b = detailEl.getBoundingClientRect()
+    const edge = 8, gap = 6
+    const above = a.top - gap - b.height
+    detailTop = above >= edge ? above : Math.min(innerHeight - b.height - edge, a.bottom + gap)
+    detailLeft = Math.max(edge, Math.min(a.left + a.width / 2 - b.width / 2, innerWidth - b.width - edge))
+  }
+  /** @param {ReplaceItem} item @param {HTMLElement} anchor */
+  async function showDetail(item, anchor) {
+    cancelHide()
+    detailItem = item
+    detailAnchor = anchor
+    await tick()
+    if (detailItem !== item || !detailEl?.isConnected) return
+    try { if (!detailEl.matches(':popover-open')) detailEl.showPopover() } catch { /* fallback if popover unsupported */ }
+    placeDetail()
+  }
+  $effect(() => { void subject; closeDetail() })
+  $effect(() => () => closeDetail())
+
+  /** Badge text for an item's UCV/NUCV entries. @param {ReplaceItem} item */
+  const badgeOf = item => !item.ucv.length ? '' : item.ucv.some(e => e.kind === 'unifiable') ? 'UCV' : 'NUCV'
+  /** Summary title for assistive tech and fallback tooltip. @param {ReplaceItem} item */
+  function summaryOf(item) {
+    const base = item.write ? `${subject} → ${item.write}` : t('ids.ucv.form', { name: item.glyph ?? '' })
+    const refs = item.ucv.map(e => `${e.kind === 'not-unifiable' ? 'NUCV' : 'UCV'} ${e.id}`).join(', ')
+    return [base, refs, item.count ? String(item.count) : ''].filter(Boolean).join(' · ')
+  }
+
   /** @param {() => unknown} use */
-  function choose(use) { if (use() !== false) onchoose?.() }
+  function choose(use) { closeDetail(); if (use() !== false) onchoose?.() }
   /** @type {HTMLButtonElement | null} */ let moreButton = $state(null)
   let reading = false
   // The button goes when the list is complete; the host keeps the reader's place.
@@ -99,43 +187,80 @@
 {#if hasAlternatives(editor, unifiable.entries.length)}
 <div class="ids-options">
   {#if showFamilies && editor.chosen}{#each families as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={picked} {t} {family} {variationsHref} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => choose(() => editor.put(replacement, editor.chosen))} onpreview={replacement => { if (replacement !== null && editor.chosen) editor.previewReplacement(replacement, editor.chosen); else editor.clearPreview() }} />{/each}{/if}
-  {#if groups.swaps.length}
+  {#if replacements.length}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-replace`}>
       <span class="ids-option-label" id={`${uid}-replace`}>{t('ids.alternatives.replace')}</span>
       <div class="ids-option-items">
-        {#each groups.swaps as item (item.char)}
-          <button type="button" class="ids-swap" disabled={editor.disabled} title={item.count ? `${subject} → ${item.char} · ${item.count}` : `${subject} → ${item.char}`}
-            draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', item.char)} onclick={() => choose(() => editor.take(item.char))}>{item.char}</button>
+        {#each replacements as item (item.key)}
+          {@const badge = badgeOf(item)}
+          {@const outline = item.glyph ? unifiable.outlines?.[item.glyph] : undefined}
+          {@const tip = summaryOf(item)}
+          {@const ucvIds = item.ucv.length ? item.ucv.map(e => e.id).join(' ') : undefined}
+          {#if item.write}
+            {@const text = item.write}
+            <!-- A component with an identifier is put as written: `take` would read its letters as typed operators. -->
+            <button type="button" class="ids-swap" class:ids-swap-ucv={Boolean(badge)} class:ids-unified-form={Boolean(item.ucv.length)}
+              data-ucv={ucvIds} data-form={item.glyph} disabled={editor.disabled}
+              aria-label={tip} aria-describedby={detailItem === item ? `${uid}-detail` : undefined}
+              draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', text)}
+              onpointerenter={event => showDetail(item, event.currentTarget)} onpointerleave={scheduleHide}
+              onfocus={event => showDetail(item, event.currentTarget)} onblur={scheduleHide}
+              onclick={() => choose(() => item.text ? editor.take(text) : editor.put(text, editor.chosen))}>
+              <span class="ids-swap-glyph">
+                {#if item.ucv.length && !item.text}
+                  {#if editor.adapter.icon}<IdsPartIcon sequence={text} adapter={editor.adapter} />{:else if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
+                {:else if item.ucv.length && editor.adapter.icon}
+                  <IdsPartIcon sequence={text} adapter={editor.adapter} />
+                {:else}
+                  {text}
+                {/if}
+              </span>
+              {#if badge}<span class="ids-swap-badge" aria-hidden="true">{badge}</span>{/if}
+            </button>
+          {:else if outline}
+            <span class="ids-swap ids-swap-ucv ids-unified-form ids-swap-readonly" data-ucv={ucvIds} data-form={item.glyph} role="img" aria-label={tip}
+              onpointerenter={event => showDetail(item, event.currentTarget)} onpointerleave={scheduleHide}>
+              <span class="ids-swap-glyph"><svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg></span>
+              {#if badge}<span class="ids-swap-badge" aria-hidden="true">{badge}</span>{/if}
+            </span>
+          {/if}
         {/each}
       </div>
     </div>
   {/if}
-  {#if unifiable.entries.length}
-    <div class="ids-option-group" role="group" aria-labelledby={`${uid}-unified`}>
-      <span class="ids-option-label" id={`${uid}-unified`}>{t('ids.alternatives.unifiable')}</span>
-      {#each unifiable.entries as entry (entry.id)}
-        <div class="ids-option-items ids-unified" data-ucv={entry.id}>
-          {#if variationsHref}<a class="ids-unified-entry" href={variationsHref(entry.id)} target="_blank" rel="noreferrer">UCV {entry.id}</a>
-          {:else}<span class="ids-unified-entry">UCV {entry.id}</span>{/if}
-          {#each entry.forms as form, place (place)}
-            {@const outline = unifiable.outlines?.[form.glyph]}
-            {#if form.write}
-              {@const text = form.write}
-              <!-- A component with an identifier is put as written: `take` would read its letters as typed operators. -->
-              <button type="button" class="ids-swap ids-unified-form" data-form={form.glyph} disabled={editor.disabled} title={`${subject} → ${text}`} aria-label={`${subject} → ${text}`}
-                draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', text)} onclick={() => choose(() => form.text ? editor.take(text) : editor.put(text, editor.chosen))}>
-                {#if editor.adapter.icon}<IdsPartIcon sequence={text} adapter={editor.adapter} />{:else if outline}<svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>{:else}{text}{/if}
-              </button>
-            {:else if outline}
-              <span class="ids-unified-form" data-form={form.glyph} role="img" title={t('ids.ucv.form', { name: form.glyph })} aria-label={t('ids.ucv.form', { name: form.glyph })}>
-                <svg viewBox="0 0 200 200" aria-hidden="true"><path d={outline} /></svg>
-              </span>
-            {/if}
-          {/each}
+  <div class="ids-swap-detail" id={`${uid}-detail`} popover="hint" role="tooltip" bind:this={detailEl}
+    style:top={`${detailTop}px`} style:left={`${detailLeft}px`}
+    onpointerenter={cancelHide} onpointerleave={scheduleHide}>
+    {#if detailItem}
+      <div class="ids-detail-head">
+        {#if detailItem.write}
+          <span class="ids-detail-map">{subject} → {detailItem.write}</span>
+          {#if [...detailItem.write].length === 1}<span class="ids-detail-code">{codePoints(detailItem.write)}</span>{/if}
+        {:else}
+          <span class="ids-detail-map">{t('ids.ucv.form', { name: detailItem.glyph ?? '' })}</span>
+        {/if}
+      </div>
+      {#each detailItem.ucv as entry (entry.id)}
+        {@const prefix = entry.kind === 'not-unifiable' ? 'NUCV' : 'UCV'}
+        <div class="ids-detail-ucv" data-ucv={entry.id}>
+          <div class="ids-detail-tags">
+            {#if variationsHref}<a class="ids-unified-entry" href={variationsHref(entry.id)} target="_blank" rel="noreferrer">{prefix} {entry.id}</a>
+            {:else}<span class="ids-unified-entry">{prefix} {entry.id}</span>{/if}
+            {#if entry.level}<span class="ids-detail-meta">{t('ids.ucv.level', { level: entry.level })}</span>{/if}
+            {#if entry.jis}<span class="ids-detail-meta">JIS {entry.jis}</span>{/if}
+            {#if entry.hydcd}<span class="ids-detail-meta">HYDCD {entry.hydcd}</span>{/if}
+            {#if entry.annexS}<span class="ids-detail-meta">Annex {entry.annexS}</span>{/if}
+          </div>
+          {#if entry.unified?.length}
+            <div class="ids-detail-examples">
+              <span class="ids-detail-ex-label">{t('ids.ucv.unified')}</span>
+              <span class="ids-detail-ex-chars" lang="ja">{entry.unified.join(' ')}{entry.unifiedMore ? ' …' : ''}</span>
+            </div>
+          {/if}
         </div>
       {/each}
-    </div>
-  {/if}
+    {/if}
+  </div>
   {#if groups.merges.length || groups.merged.length}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-merge`}>
       <span class="ids-option-label" id={`${uid}-merge`}>{t('ids.alternatives.merge')}</span>
@@ -205,14 +330,26 @@
   .ids-option-group{display:flex;flex-direction:column;gap:4px;min-width:0}
   .ids-option-label{font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--_muted)}
   .ids-option-items{display:flex;flex-wrap:wrap;gap:6px}
-  .ids-unified{align-items:center}
+  .ids-option-items:has(.ids-swap-badge){padding-top:5px;row-gap:10px}
   .ids-unified-entry{flex:none;font-size:11px;line-height:1;padding:3px 6px;border:1px solid var(--_line);border-radius:5px;color:var(--_muted);white-space:nowrap;text-decoration:none;font-variant-numeric:tabular-nums}
   a.ids-unified-entry:hover{border-color:var(--_accent);color:var(--_accent)}
-  .ids-unified-form{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:40px;height:36px;font-size:28px}
-  span.ids-unified-form{padding:3px}
-  span.ids-unified-form{border:1px dashed var(--_line);border-radius:8px}
-  .ids-unified-form svg{width:28px;height:28px;fill:currentColor}
   .ids-swap{min-width:40px;padding:2px 8px;font-size:22px;line-height:1.25;font-family:var(--_font)}
+  .ids-swap:has(.ids-swap-glyph){position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;height:44px;padding:4px 8px}
+  .ids-swap-glyph{display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:1;font-family:var(--_font)}
+  .ids-swap-glyph svg{width:26px;height:26px;fill:currentColor}
+  .ids-swap-badge{position:absolute;top:-6px;right:-4px;padding:1px 4px;border:1px solid color-mix(in srgb,var(--_accent) 55%,var(--_line));border-radius:999px;background:var(--_surface);font:600 8px/1.15 system-ui,sans-serif;letter-spacing:.03em;color:var(--_accent);pointer-events:none}
+  .ids-swap-readonly{border:1px dashed var(--_line);border-radius:8px;cursor:default}
+  .ids-swap-detail{position:fixed;inset:auto;margin:0;padding:8px 10px;max-width:min(300px,calc(100vw - 16px));border:1px solid var(--_line);border-radius:10px;background:var(--_surface);color:var(--_ink);box-shadow:0 10px 28px -8px rgb(16 16 24 / .32),0 2px 8px rgb(16 16 24 / .14);font-family:system-ui,sans-serif;font-size:12px;line-height:1.35}
+  .ids-swap-detail:popover-open{display:flex;flex-direction:column;gap:6px}
+  .ids-detail-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .ids-detail-map{font-family:var(--_font);font-size:15px;font-weight:500}
+  .ids-detail-code{font:11px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--_muted);white-space:nowrap}
+  .ids-detail-ucv{display:flex;flex-direction:column;gap:4px;padding-top:5px;border-top:1px solid var(--_line)}
+  .ids-detail-tags{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .ids-detail-meta{font-size:11px;line-height:1;padding:3px 6px;border-radius:5px;background:color-mix(in srgb,var(--_line) 45%,transparent);color:var(--_muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ids-detail-examples{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--_muted)}
+  .ids-detail-ex-label{flex:none}
+  .ids-detail-ex-chars{font-family:var(--_font);font-size:14px;color:var(--_ink);letter-spacing:.04em}
   .ids-split{max-width:100%;overflow-wrap:anywhere;text-align:left;font-size:16px;color:var(--_muted)}
   .ids-merge{font-weight:500}
   .ids-more{align-self:flex-start;padding:4px 8px;font-size:12px}
