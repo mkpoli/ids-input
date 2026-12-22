@@ -36,9 +36,15 @@ export function pieces(text) {
   return out
 }
 
-/** The Private Use Area the passage's own characters are written in. */
+/** The Private Use Areas the passage's own characters are written in (BMP PUA, then Plane 15 & 16). */
 export const PUA_START = 0xe000
 export const PUA_END = 0xf8ff
+/** @type {readonly [number, number][]} */
+export const PUA_RANGES = [
+  [PUA_START, PUA_END],
+  [0xf0000, 0xffffd],
+  [0x100000, 0x10fffd],
+]
 
 /** Whether the piece needs a code point of its own: a description, or a character with marks or a selector. @param {Piece} piece */
 export const ownCode = piece => piece.description || [...piece.text].length > 1
@@ -60,11 +66,18 @@ export function assignPua(list, kept = new Map()) {
     const before = kept.get(text)
     if (before !== undefined && !used.has(before)) { map.set(text, before); used.add(before) }
   }
-  let next = PUA_START
+  let rangeIndex = 0
+  let next = PUA_RANGES[0][0]
   for (const text of owners) {
     if (map.has(text)) continue
-    while (next <= PUA_END && used.has(next)) next++
-    if (next > PUA_END) throw new RangeError('More descriptions than the Private Use Area holds')
+    while (rangeIndex < PUA_RANGES.length) {
+      const [, end] = PUA_RANGES[rangeIndex]
+      while (next <= end && used.has(next)) next++
+      if (next <= end) break
+      rangeIndex++
+      if (rangeIndex < PUA_RANGES.length) next = PUA_RANGES[rangeIndex][0]
+    }
+    if (rangeIndex >= PUA_RANGES.length) throw new RangeError('More descriptions than the Private Use Area holds')
     map.set(text, next)
     used.add(next++)
   }
