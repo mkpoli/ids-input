@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { babelStoneAdapter, parseIdsTable } from '../src/adapter/babelstone.js'
-import { createSearch, localReassociations, parse, reassociateTrees, recursiveAlternatives, write } from '../src/core/index.js'
+import { createSearch, localReassociations, parse, reassociateTrees, recursiveAlternatives, splitEnclosureRewrites, write } from '../src/core/index.js'
 
 const MINI_TABLE = parseIdsTable([
   '尼\t⿸尸匕(G)',
@@ -33,6 +33,10 @@ const MINI_TABLE = parseIdsTable([
   '衣\t⿱亠𧘇(G)',
   '衷\t⿳亠中𧘇(G)',
   '街\t⿴行圭(G)',
+  '衍\t⿰彳𣲇(G)',
+  '𣲇\t⿰氵亍(G)',
+  '哀\t⿱亠𠮛(G)',
+  '𠮛\t⿱口𧘇(G)',
 ].join('\n'))
 
 const expandFrom = table => char => {
@@ -56,9 +60,9 @@ describe('structural reassociation', () => {
 
   it('reassociates same-axis horizontal and vertical groupings', () => {
     const expand = expandFrom(MINI_TABLE)
-    expect(localReassociations(parse('⿰林木').tree, expand).map(write)).toEqual(['⿲木木木', '⿰木⿰木木'])
+    expect(localReassociations(parse('⿰林木').tree, expand).map(write)).toEqual(['⿲木木木', '⿰木⿰木木', '⿴⿰木木木'])
     expect(localReassociations(parse('⿲木木木').tree, expand).map(write)).toEqual(['⿰⿰木木木', '⿰木⿰木木', '⿴⿰木木木'])
-    expect(localReassociations(parse('⿱昌日').tree, expand).map(write)).toEqual(['⿳日日日', '⿱日⿱日日'])
+    expect(localReassociations(parse('⿱昌日').tree, expand).map(write)).toEqual(['⿳日日日', '⿱日⿱日日', '⿴⿱日日日'])
   })
 
   it('reassociates inside nested child subtrees and respects the limit', () => {
@@ -82,12 +86,27 @@ describe('structural reassociation', () => {
     expect(localReassociations(parse('⿻木⿻一日').tree, expand).map(write)).toEqual(['⿻⿻木一日'])
   })
 
-  it('opens a split ⿴ frame into a three-part row or column and back', () => {
+  it('opens a split ⿴ frame into a three-part row or column, binary equivalents, and back', () => {
     const expand = expandFrom(MINI_TABLE)
-    expect(localReassociations(parse('⿴行朮').tree, expand).map(write)).toEqual(['⿲彳朮亍'])
-    expect(localReassociations(parse('⿴衣中').tree, expand).map(write)).toEqual(['⿳亠中𧘇'])
+    expect(localReassociations(parse('⿴行朮').tree, expand).map(write)).toEqual(['⿲彳朮亍', '⿰⿰彳朮亍', '⿰彳⿰朮亍'])
+    expect(localReassociations(parse('⿴衣中').tree, expand).map(write)).toEqual(['⿳亠中𧘇', '⿱⿱亠中𧘇', '⿱亠⿱中𧘇'])
+    expect(localReassociations(parse('⿴⿰木火水').tree, expand).map(write)).toEqual(['⿲木水火', '⿰⿰木水火', '⿰木⿰水火'])
+    expect(localReassociations(parse('⿴⿱木火水').tree, expand).map(write)).toEqual(['⿳木水火', '⿱⿱木水火', '⿱木⿱水火'])
     expect(localReassociations(parse('⿲彳圭亍').tree, expand).map(write)).toContain('⿴⿰彳亍圭')
+    expect(localReassociations(parse('⿰彳⿰圭亍').tree, expand).map(write)).toContain('⿴⿰彳亍圭')
+    expect(localReassociations(parse('⿰⿰彳圭亍').tree, expand).map(write)).toContain('⿴⿰彳亍圭')
+    expect(localReassociations(parse('⿱亠⿱中𧘇').tree, expand).map(write)).toContain('⿴⿱亠𧘇中')
+    expect(localReassociations(parse('⿱⿱亠中𧘇').tree, expand).map(write)).toContain('⿴⿱亠𧘇中')
     expect(localReassociations(parse('⿴口木').tree, expand)).toEqual([])
+  })
+
+  it('rewrites arbitrary split full-enclosure nodes ⿴(⿰/⿱AB)C ↔ ⿲/⿳ACB without expansion', () => {
+    expect(splitEnclosureRewrites(parse('⿴⿰木火水').tree).map(write)).toEqual(['⿲木水火'])
+    expect(splitEnclosureRewrites(parse('⿴⿱木火水').tree).map(write)).toEqual(['⿳木水火'])
+    expect(splitEnclosureRewrites(parse('⿲木水火').tree).map(write)).toEqual(['⿴⿰木火水'])
+    expect(splitEnclosureRewrites(parse('⿳木水火').tree).map(write)).toEqual(['⿴⿱木火水'])
+    expect(splitEnclosureRewrites(parse('⿴⿰⿱口口土水').tree).map(write)).toEqual(['⿲⿱口口水土'])
+    expect(splitEnclosureRewrites(parse('⿴[1]⿰木火水').tree)).toEqual([])
   })
 })
 
@@ -109,6 +128,12 @@ describe('reassociated encoded lookup and search', () => {
     expect(await adapter.encoded('⿴行朮')).toEqual(['術'])
     expect(await adapter.encoded('⿴衣中')).toEqual(['衷'])
     expect(await adapter.encoded('⿲彳圭亍')).toEqual(['街'])
+    expect(await adapter.encoded('⿰彳⿰圭亍')).toEqual(['街'])
+    expect(await adapter.encoded('⿰⿰彳圭亍')).toEqual(['街'])
+    expect(await adapter.encoded('⿴行氵')).toEqual(['衍'])
+    expect(await adapter.encoded('⿴衣口')).toEqual(['哀'])
+    expect(await adapter.encoded('⿴⿰彳亍朮')).toEqual(['術'])
+    expect(await adapter.encoded('⿴⿱亠𧘇中')).toEqual(['衷'])
   })
 
   it('prefers direct matches without falling back to reassociation', async () => {
@@ -130,6 +155,27 @@ describe('reassociated encoded lookup and search', () => {
     }
     expect(seen).toContain('㞓')
     expect(seen).toContain('⿸尸旨')
+  })
+
+  it('rewrites arbitrary ⿴(⿰/⿱AB)C ↔ ⿲/⿳ACB in recursiveAlternatives', async () => {
+    const seenLr = []
+    for await (const ev of recursiveAlternatives(parse('⿴⿰木火水').tree, adapter, { maxResults: 20, maxDepth: 2 })) {
+      if (ev.type === 'alternative') seenLr.push(write(ev.tree))
+    }
+    expect(seenLr).toContain('⿲木水火')
+
+    const seenTb = []
+    for await (const ev of recursiveAlternatives(parse('⿴⿱木火水').tree, adapter, { maxResults: 20, maxDepth: 2 })) {
+      if (ev.type === 'alternative') seenTb.push(write(ev.tree))
+    }
+    expect(seenTb).toContain('⿳木水火')
+
+    const seenRev = []
+    for await (const ev of recursiveAlternatives(parse('⿲彳圭亍').tree, adapter, { maxResults: 20, maxDepth: 2 })) {
+      if (ev.type === 'alternative') seenRev.push(write(ev.tree))
+    }
+    expect(seenRev).toContain('⿴⿰彳亍圭')
+    expect(seenRev).toContain('⿴行圭')
   })
 
   it('resolves ⿸尼日 to 㞓 and 2x2 grids against the shipped BabelStone IDS table', async () => {
