@@ -8,13 +8,68 @@ import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
-import { isNode, leaves, parse, replaceAt, write } from './ids.js'
+import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
+import { isNode, leaves, parse, partAt, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
 import { characterScript, partScript } from './scripts.js'
 import { ABSORBED, crossedFamily } from './crossed.js'
 
 const PLACE_NAMES = /** @type {Record<string, import('./positional.js').Place>} */ ({ L: 'left', R: 'right', T: 'top', B: 'bottom' })
 const COMPATIBILITY = /[\uF900-\uFAFF\u{2F800}-\u{2FA1F}]/u
+
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const GRASS_FORMS = [
+  { id: 'connected', text: grassIVS.connected, glyph: '艹' },
+  { id: 'split', text: grassIVS.split, glyph: '⺿' },
+  { id: 'inward', text: grassIVS.inward, glyph: '⻀' },
+]
+/** @type {Record<string, string>} */
+const GRASS_FORM_TEXT = {
+  connected: grassIVS.connected,
+  split: grassIVS.split,
+  inward: grassIVS.inward,
+}
+/** @type {Record<string, 'connected' | 'split' | 'inward'>} */
+const GRASS_SHAPE_ID = { '艹': 'connected', '⺿': 'split', '⻀': 'inward' }
+
+/** Identify a grass-head leaf (`艹`/`⺿`/`⻀`/`艹`/`艹`/`卝`/IVS/SVS) by its shape id.
+ * @param {string} leaf @returns {'connected' | 'split' | 'inward' | null} */
+function grassLeafForm(leaf) {
+  const base = /** @type {string} */ (withoutMarks(leaf))
+  const shape = grassShape(base) ?? grassShape(partKey(base))
+  return shape ? GRASS_SHAPE_ID[shape] ?? null : null
+}
+
+/** Walk `part` and find every grass-head site (leaf or top-position `⿰十十`).
+ * @param {import('./ids.js').Part | undefined} part
+ * @param {import('./positional.js').Place | null | undefined} [place]
+ * @returns {{ path: number[], form: 'connected' | 'split' | 'inward' }[]} */
+export function grassOccurrences(part, place) {
+  if (part == null) return []
+  /** @type {{ path: number[], form: 'connected' | 'split' | 'inward' }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null} node @param {number[]} path @param {boolean} atTop */
+  const walk = (node, path, atTop) => {
+    if (node == null) return
+    if (typeof node === 'string') {
+      const form = grassLeafForm(node)
+      if (form) sites.push({ path, form })
+      return
+    }
+    if (isNode(node)) {
+      if (atTop && write(withoutMarks(node)) === '⿰十十') {
+        sites.push({ path, form: 'split' })
+        return
+      }
+      const topChild = node.op === '⿱' || node.op === '⿳'
+      for (let i = 0; i < node.parts.length; i++) {
+        walk(node.parts[i], [...path, i], topChild && i === 0)
+      }
+    }
+  }
+  walk(part, [], place === 'top')
+  return sites
+}
 
 /** Positional plain-character families indexed by `${place}\t${char}` for both the full component
  * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
@@ -140,6 +195,21 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
+  const grassSites = grassOccurrences(part, context?.place)
+  for (const [index, site] of grassSites.entries()) {
+    if (!site.path.length) {
+      const existingIdx = available.findIndex(group => group.id === 'UCV/152' || group.id === 'grass/head')
+      if (existingIdx !== -1) available.splice(existingIdx, 1)
+    }
+    available.push({
+      id: 'grass/head@' + site.path.join('.'),
+      label: '艹 · UCV 152',
+      ucv: '152',
+      subjects: ['艹'],
+      forms: GRASS_FORMS,
+      occurrence: { kind: 'grass', path: site.path, form: site.form, index, count: grassSites.length },
+    })
+  }
   return available
 }
 
@@ -173,6 +243,18 @@ export function readFormSpelling(part, text) {
 export function chooseVariation(part, family, form) {
   if (family.occurrence) {
     if (form === family.occurrence.form) return null
+    if (family.occurrence.kind === 'grass') {
+      const target = form === null ? '艹' : GRASS_FORM_TEXT[form]
+      if (!target || part == null) return null
+      if (!family.occurrence.path.length) {
+        return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
+      }
+      const clean = withoutMarks(part)
+      const existing = partAt(clean, [...family.occurrence.path])
+      const replacement = existing != null ? withMarks(target, marksOf(existing)) : target
+      const updated = replaceAt(clean, [...family.occurrence.path], replacement)
+      return updated == null ? null : withMarks(updated, marksOf(part))
+    }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
     }
