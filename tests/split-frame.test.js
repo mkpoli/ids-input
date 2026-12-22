@@ -25,13 +25,13 @@ describe('a frame cut down the middle', () => {
     expect(derived(glyph, right.map(i => glyph.contours[i])).box).toEqual([700, 0, 1000, 800])
   })
 
-  it('keeps the enclosed part clear of the right half, as 學 and 覺 set it', () => {
-    // 𦥑's halves and the part between them: the right half opens with its bars a little inside its
-    // column, so the part keeps a wider clearance there than on the left.
+  it('keeps symmetric clearance between the enclosed part and both halves', () => {
+    // 𦥑's halves and the part between them: each side takes 25% of the width and leaves a 2.5%
+    // clearance on both left and right so the enclosed part stays clear of either half.
     const glyph = makePart([box(0, 0, 300, 800), box(700, 0, 1000, 800)])
     const region = [0, 0, 1000, 1000]
     const frame = Composer.prototype.frameHalves.call({ C: constants, ink: () => 1000 }, glyph, '𦥑', region)
-    expect(frame.room[0]).toBeGreaterThanOrEqual(252)
-    expect(frame.room[2]).toBeLessThanOrEqual(725)
+    expect(frame.room[0]).toBeCloseTo(275, 0)
+    expect(frame.room[2]).toBeCloseTo(725, 0)
   })
 })
