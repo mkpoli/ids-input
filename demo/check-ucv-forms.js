@@ -24,21 +24,26 @@ try {
     // The forms arrow on 壬 says the lists are read.
     await page.locator('.ids-tree .ids-cell[data-index="1"] .ids-forms-toggle').waitFor()
     await page.locator('.ids-tree .ids-part').nth(0).click()
-    const traced = page.locator('.ids-swaps .ids-unified[data-ucv="430"] button.ids-unified-form[data-form="u6c3a-01"]')
+    const traced = page.locator('.ids-swaps button.ids-unified-form[data-ucv~="430"][data-form="u6c3a-01"]')
     await traced.locator('svg path').waitFor()
-    assert.equal(await traced.getAttribute('title'), '氵 → 氵q4302')
+    assert.match(await traced.getAttribute('aria-label') ?? '', /^氵 → 氵q4302/)
 
-    // A chosen component with unifiable forms lists them beside its other alternatives.
+    // A chosen component with unifiable forms lists them in the unified Replace group with a UCV badge and hover details.
     await page.locator('.ids-tree .ids-part').nth(1).click()
-    const row = page.locator('.ids-swaps .ids-unified[data-ucv="1"]')
-    await row.waitFor()
-    await row.locator('svg path').first().waitFor()
-    assert.equal(await row.locator('.ids-unified-entry').innerText(), 'UCV 1')
-    assert.match(await row.locator('.ids-unified-entry').getAttribute('href') ?? '', /ucv\.html\?lang=en#ucv-1$/)
-    assert.deepEqual(await row.locator('button.ids-unified-form').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-form'))), ['u58ec-t', 'u738b', 'u2123c'])
-    assert.equal(await row.locator('button.ids-unified-form[data-form="u58ec-t"]').getAttribute('title'), '壬 → 壬q0012', 'the form no code point names is written with its identifier')
+    const ucvButtons = page.locator('.ids-swaps button.ids-unified-form[data-ucv~="1"]')
+    await ucvButtons.first().waitFor()
+    await ucvButtons.locator('svg path').first().waitFor()
+    const forms = await ucvButtons.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-form')))
+    assert.deepEqual([...forms].sort(), ['u2123c', 'u58ec-t', 'u738b'])
+    const variantBtn = page.locator('.ids-swaps button.ids-unified-form[data-form="u58ec-t"]')
+    assert.match(await variantBtn.getAttribute('aria-label') ?? '', /^壬 → 壬q0012/, 'the form no code point names is written with its identifier')
+    await variantBtn.hover()
+    const detail = page.locator('.ids-swap-detail:popover-open')
+    await detail.waitFor()
+    assert.equal(await detail.locator('.ids-unified-entry').innerText(), 'UCV 1')
+    assert.match(await detail.locator('.ids-unified-entry').getAttribute('href') ?? '', /ucv\.html\?lang=en#ucv-1$/)
     if (shots) { await page.screenshot({ path: join(shots, `ucv-part-${scheme}.png`) }); await page.locator('.ids-swaps').screenshot({ path: join(shots, `ucv-alternatives-${scheme}.png`) }) }
-    await row.locator('button.ids-unified-form[data-form="u738b"]').click()
+    await page.locator('.ids-swaps button.ids-unified-form[data-form="u738b"]').click()
     await page.waitForFunction(() => /** @type {HTMLInputElement | null} */ (document.querySelector('.ids-field input'))?.value === '⿰氵王')
 
     assert.deepEqual(errors, [])
