@@ -49,4 +49,31 @@ describe('babelStoneAdapter variants', () => {
     expect(chars).toContain('𣎴')
     expect(chars).not.toContain('⽊')
   })
+
+  it('offers a single valid palette replacement for an out-of-palette or compatibility form', async () => {
+    const tiny = babelStoneAdapter({
+      table: new Map(),
+      formsText: 'form\tchar\tsource\tdetail\n⽊\t木\tunicode-ucd\tEquivalentUnifiedIdeograph\n',
+      palette: [{ part: '木', kind: 'c', uses: 100 }],
+      worker: null,
+    })
+    expect((await tiny.variants?.('⽊'))?.map(item => item.char)).toEqual(['木'])
+    expect(await tiny.variants?.('木')).toEqual([])
+  })
+
+  it('retries variants load after a transient download failure', async () => {
+    let attempts = 0
+    const flaky = babelStoneAdapter({
+      table: new Map(),
+      forms: 'https://example.test/component-forms.tsv',
+      worker: null,
+      fetch: async () => {
+        attempts += 1
+        if (attempts === 1) return new Response('unavailable', { status: 503 })
+        return new Response('form\tchar\tsource\tdetail\n𣎳\t木\tcjkvi-variants\tradical-variant\n', { status: 200 })
+      },
+    })
+    await expect(flaky.variants?.('木')).rejects.toThrow()
+    expect((await flaky.variants?.('木'))?.map(item => item.char)).toEqual(['𣎳'])
+  })
 })

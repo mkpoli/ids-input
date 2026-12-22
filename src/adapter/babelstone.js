@@ -752,10 +752,9 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
   /** @type {Promise<Map<string, import('./types.js').Swap[]>> | null} */
   let variantIndex = null
   const readVariants = () => variantIndex ??= Promise.all([
-    formsText !== undefined ? formsText : forms ? load(forms).then(response => response.text()).catch(() => '') : '',
-    paletteForNames(),
-    parts || givenPalette ? readPalette().catch(() => null) : null,
-  ]).then(([formText, paletteInfo, rows]) => {
+    formsText !== undefined ? formsText : forms ? load(forms).then(response => response.text()) : '',
+    parts || givenPalette ? readPalette() : null,
+  ]).then(([formText, rows]) => {
     /** @type {Map<string, string>} */
     const parent = new Map()
     /** @param {string} char */
@@ -771,8 +770,16 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     let byForm = new Map()
     try { byForm = readForms(formText) } catch { /* palette lookalikes only */ }
     for (const [form, canonical] of byForm) union(form, canonical)
+    /** @type {Set<string> | null} */
+    let paletteParts = null
+    /** @type {Map<string, number> | null} */
+    let paletteUses = null
     if (rows) {
+      paletteParts = new Set()
+      paletteUses = new Map()
       for (const row of rows) {
+        paletteParts.add(row.part)
+        paletteUses.set(row.part, row.uses ?? 0)
         if ('group' in row && row.group && !isSequence(row.part) && !isSequence(row.group)) union(row.part, row.group)
       }
     }
@@ -789,11 +796,11 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     for (const members of groups.values()) {
       const usable = members.filter(char => {
         if (!isComponent(char) || isCompat(char)) return false
-        if (paletteInfo && !paletteInfo.parts.has(char)) return false
+        if (paletteParts && !paletteParts.has(char)) return false
         return true
       })
-      if (usable.length < 2) continue
-      usable.sort((a, b) => (paletteInfo?.uses.get(b) ?? 0) - (paletteInfo?.uses.get(a) ?? 0)
+      if (!usable.length) continue
+      usable.sort((a, b) => (paletteUses?.get(b) ?? 0) - (paletteUses?.get(a) ?? 0)
         || /** @type {number} */ (a.codePointAt(0)) - /** @type {number} */ (b.codePointAt(0)))
       for (const char of members) {
         const others = usable.filter(candidate => candidate !== char).map(candidate => ({ char: candidate }))
