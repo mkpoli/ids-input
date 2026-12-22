@@ -5,6 +5,7 @@ import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-oc
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
+import zheHostsData from './zhe-hosts.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -31,6 +32,100 @@ const GRASS_FORM_TEXT = {
 }
 /** @type {Record<string, 'connected' | 'split' | 'inward'>} */
 const GRASS_SHAPE_ID = { '艹': 'connected', '⺿': 'split', '⻀': 'inward' }
+
+const ZHE_PLAIN = '者'
+const ZHE_DOTTED = '者\u{E0101}'
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const ZHE_FORMS = [
+  { id: 'plain', text: ZHE_PLAIN, glyph: '者' },
+  { id: 'dotted', text: ZHE_DOTTED, glyph: '者' },
+]
+/** @type {Record<string, 'plain' | 'dotted'>} */
+const ZHE_LEAF_FORM = {
+  '者': 'plain',
+  '者\u{E0100}': 'plain',
+  '者\u{E0102}': 'plain',
+  '\u{2F97A}': 'plain',
+  '者': 'dotted',
+  '者': 'dotted',
+  '者\u{E0101}': 'dotted',
+  '者\u{E0103}': 'dotted',
+}
+/** @type {Record<string, string>} */
+const ZHE_HOSTS = zheHostsData.descriptions
+const ZHE_DOTTED_NODES = new Set(['⿻者丶', '⿱⿸耂丶日'])
+
+/** Walk `part` (and any encoded `者`/`者` host characters) and find every `者`/`者` site.
+ * @param {import('./ids.js').Part | undefined} part
+ * @returns {{ path: number[], form: 'plain' | 'dotted' }[]} */
+export function zheOccurrences(part) {
+  if (part == null) return []
+  /** @type {{ path: number[], form: 'plain' | 'dotted' }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null} node @param {number[]} path @param {number} depth */
+  const walk = (node, path, depth) => {
+    if (node == null || depth > 8) return
+    if (typeof node === 'string') {
+      const base = /** @type {string} */ (withoutMarks(node))
+      const direct = ZHE_LEAF_FORM[base]
+      if (direct) {
+        sites.push({ path, form: direct })
+        return
+      }
+      const expanded = Object.hasOwn(ZHE_HOSTS, base) ? ZHE_HOSTS[base] : null
+      if (expanded) {
+        const sub = parse(expanded, { open: true }).tree
+        if (sub != null) walk(sub, path, depth + 1)
+      }
+      return
+    }
+    if (isNode(node)) {
+      if (ZHE_DOTTED_NODES.has(write(withoutMarks(node)))) {
+        sites.push({ path, form: 'dotted' })
+        return
+      }
+      for (let i = 0; i < node.parts.length; i++) {
+        walk(node.parts[i], [...path, i], depth)
+      }
+    }
+  }
+  walk(part, [], 0)
+  return sites
+}
+
+/** Replace the `者`/`者` site at `path` inside `node`, expanding encoded host characters along `path` as needed.
+ * @param {import('./ids.js').Part} node @param {readonly number[]} path @param {string} target
+ * @returns {import('./ids.js').Part | null} */
+function replaceZheAt(node, path, target) {
+  const marks = marksOf(node)
+  const clean = withoutMarks(node)
+  if (!path.length) {
+    if (typeof clean === 'string' && Object.hasOwn(ZHE_HOSTS, clean)) {
+      const sub = parse(ZHE_HOSTS[clean], { open: true }).tree
+      if (sub == null) return null
+      const replaced = replaceZheAt(sub, [], target)
+      return replaced == null ? null : withMarks(replaced, marks)
+    }
+    return withMarks(target, marks)
+  }
+  if (typeof clean === 'string') {
+    const expanded = Object.hasOwn(ZHE_HOSTS, clean) ? ZHE_HOSTS[clean] : null
+    if (!expanded) return null
+    const sub = parse(expanded, { open: true }).tree
+    if (sub == null) return null
+    const replaced = replaceZheAt(sub, path, target)
+    return replaced == null ? null : withMarks(replaced, marks)
+  }
+  if (!isNode(clean)) return null
+  const [head, ...rest] = path
+  const child = clean.parts[head]
+  if (child == null) return null
+  const nextChild = replaceZheAt(child, rest, target)
+  if (nextChild == null) return null
+  const parts = [...clean.parts]
+  parts[head] = nextChild
+  return withMarks({ ...clean, parts }, marks)
+}
 
 /** Identify a grass-head leaf (`艹`/`⺿`/`⻀`/`艹`/`艹`/`卝`/IVS/SVS) by its shape id.
  * @param {string} leaf @returns {'connected' | 'split' | 'inward' | null} */
@@ -210,6 +305,21 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'grass', path: site.path, form: site.form, index, count: grassSites.length },
     })
   }
+  const zheSites = zheOccurrences(part)
+  for (const [index, site] of zheSites.entries()) {
+    if (!site.path.length) {
+      const existingIdx = available.findIndex(group => group.id === 'UCV/241' || group.id === 'zhe/dot')
+      if (existingIdx !== -1) available.splice(existingIdx, 1)
+    }
+    available.push({
+      id: 'zhe/dot@' + site.path.join('.'),
+      label: '者 · UCV 241',
+      ucv: '241',
+      subjects: ['者'],
+      forms: ZHE_FORMS,
+      occurrence: { kind: 'zhe', path: site.path, form: site.form, index, count: zheSites.length },
+    })
+  }
   return available
 }
 
@@ -254,6 +364,12 @@ export function chooseVariation(part, family, form) {
       const replacement = existing != null ? withMarks(target, marksOf(existing)) : target
       const updated = replaceAt(clean, [...family.occurrence.path], replacement)
       return updated == null ? null : withMarks(updated, marksOf(part))
+    }
+    if (family.occurrence.kind === 'zhe') {
+      const target = form === 'dotted' ? ZHE_DOTTED : ZHE_PLAIN
+      if (part == null) return null
+      const updated = replaceZheAt(part, family.occurrence.path, target)
+      return updated == null || formSpelling(updated) === formSpelling(part) ? null : updated
     }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))

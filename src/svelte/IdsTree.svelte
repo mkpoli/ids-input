@@ -430,7 +430,8 @@
     ...familiesOf(menuPart, menu?.path),
     ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
   ])
-  const menuForms = $derived(menuUcv408 ? rawMenuForms.filter(form => form.entry !== '408') : rawMenuForms)
+  const hasZheFamily = $derived(menuFamilies.some(family => family.occurrence?.kind === 'zhe'))
+  const menuForms = $derived(rawMenuForms.filter(form => (!menuUcv408 || form.entry !== '408') && (!hasZheFamily || form.entry !== '241')))
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {
