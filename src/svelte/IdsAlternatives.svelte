@@ -330,13 +330,14 @@
   .ids-option-group{display:flex;flex-direction:column;gap:4px;min-width:0}
   .ids-option-label{font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--_muted)}
   .ids-option-items{display:flex;flex-wrap:wrap;gap:6px}
+  .ids-option-items:has(.ids-swap-badge){padding-top:5px;row-gap:10px}
   .ids-unified-entry{flex:none;font-size:11px;line-height:1;padding:3px 6px;border:1px solid var(--_line);border-radius:5px;color:var(--_muted);white-space:nowrap;text-decoration:none;font-variant-numeric:tabular-nums}
   a.ids-unified-entry:hover{border-color:var(--_accent);color:var(--_accent)}
   .ids-swap{min-width:40px;padding:2px 8px;font-size:22px;line-height:1.25;font-family:var(--_font)}
-  .ids-swap:has(.ids-swap-glyph){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;min-width:44px;min-height:44px;padding:3px 8px}
-  .ids-swap-glyph{display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:1.1;font-family:var(--_font)}
-  .ids-swap-glyph svg{width:24px;height:24px;fill:currentColor}
-  .ids-swap-badge{font:600 9px/1 system-ui,sans-serif;letter-spacing:.04em;color:var(--_accent)}
+  .ids-swap:has(.ids-swap-glyph){position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;height:44px;padding:4px 8px}
+  .ids-swap-glyph{display:inline-flex;align-items:center;justify-content:center;font-size:22px;line-height:1;font-family:var(--_font)}
+  .ids-swap-glyph svg{width:26px;height:26px;fill:currentColor}
+  .ids-swap-badge{position:absolute;top:-6px;right:-4px;padding:1px 4px;border:1px solid color-mix(in srgb,var(--_accent) 55%,var(--_line));border-radius:999px;background:var(--_surface);font:600 8px/1.15 system-ui,sans-serif;letter-spacing:.03em;color:var(--_accent);pointer-events:none}
   .ids-swap-readonly{border:1px dashed var(--_line);border-radius:8px;cursor:default}
   .ids-swap-detail{position:fixed;inset:auto;margin:0;padding:8px 10px;max-width:min(300px,calc(100vw - 16px));border:1px solid var(--_line);border-radius:10px;background:var(--_surface);color:var(--_ink);box-shadow:0 10px 28px -8px rgb(16 16 24 / .32),0 2px 8px rgb(16 16 24 / .14);font-family:system-ui,sans-serif;font-size:12px;line-height:1.35}
   .ids-swap-detail:popover-open{display:flex;flex-direction:column;gap:6px}
