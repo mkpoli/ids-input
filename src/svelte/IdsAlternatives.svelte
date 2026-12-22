@@ -1,8 +1,8 @@
 <script module>
-  import { variationOf, withVariation } from '../core/variation.js'
+  import { variationOf } from '../core/variation.js'
   import { placeAt } from '../core/positional.js'
   import { variationFamiliesOfPart } from '../core/variation-families.js'
-  import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
+  import { grassShape, partKey } from '@han-compose/composer/variants'
   import { isNode, partAt, write } from '../core/ids.js'
 
   /** @param {import('./editor.svelte.js').Editor} editor */
@@ -79,7 +79,6 @@
   const picked = $derived(editor.picked)
   const part = $derived(typeof picked === 'string' ? picked : '')
   const families = $derived(familiesFor(editor))
-  const grass = $derived(grassForm(editor))
   const written = $derived(isNode(picked) ? write(picked) : '')
   const subject = $derived(part || written)
   const unifiable = createUnifiable(() => editor, () => variations)
@@ -100,19 +99,6 @@
 {#if hasAlternatives(editor, unifiable.entries.length)}
 <div class="ids-options">
   {#if showFamilies && editor.chosen}{#each families as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={picked} {t} {family} {variationsHref} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => choose(() => editor.put(replacement, editor.chosen))} onpreview={replacement => { if (replacement !== null && editor.chosen) editor.previewReplacement(replacement, editor.chosen); else editor.clearPreview() }} />{/each}{/if}
-  {#if grass}
-    <div class="ids-option-group" role="group" aria-labelledby={`${uid}-grass`}>
-      <span class="ids-option-label" id={`${uid}-grass`}>{t('ids.grass.head')}</span>
-      <div class="ids-option-items">
-        {#each [grassIVS.connected, grassIVS.split, grassIVS.inward] as form}
-          <button type="button" class="ids-grass" aria-pressed={grass === grassShape(form)} disabled={editor.disabled}
-            onclick={() => { if (variationOf(part) !== form) choose(() => editor.put(withVariation(part, form), editor.chosen)) }}>
-            <span aria-hidden="true">{grassShape(form)}</span>{t(form === grassIVS.connected ? 'ids.grass.connected' : form === grassIVS.split ? 'ids.grass.split' : 'ids.grass.inward')}
-          </button>
-        {/each}
-      </div>
-    </div>
-  {/if}
   {#if groups.swaps.length}
     <div class="ids-option-group" role="group" aria-labelledby={`${uid}-replace`}>
       <span class="ids-option-label" id={`${uid}-replace`}>{t('ids.alternatives.replace')}</span>
@@ -219,9 +205,6 @@
   .ids-option-group{display:flex;flex-direction:column;gap:4px;min-width:0}
   .ids-option-label{font-size:11px;font-weight:500;letter-spacing:.02em;color:var(--_muted)}
   .ids-option-items{display:flex;flex-wrap:wrap;gap:6px}
-  .ids-grass{display:inline-flex;align-items:center;gap:6px;padding:4px 8px}
-  .ids-grass span{font:22px/1.25 var(--_font)}
-  .ids-grass[aria-pressed="true"]{border-color:var(--_accent);color:var(--_accent)}
   .ids-unified{align-items:center}
   .ids-unified-entry{flex:none;font-size:11px;line-height:1;padding:3px 6px;border:1px solid var(--_line);border-radius:5px;color:var(--_muted);white-space:nowrap;text-decoration:none;font-variant-numeric:tabular-nums}
   a.ids-unified-entry:hover{border-color:var(--_accent);color:var(--_accent)}
