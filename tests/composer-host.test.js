@@ -106,4 +106,25 @@ describe('the composer export Worker', () => {
     expect(await composerFile(store(exportFiles()), '/v1-serif-f7/../v1-serif-f7/manifest.json')).toBeNull()
     expect(await composerFile(store(exportFiles()), '/v1-serif-f7/not-json')).toBeNull()
   })
+
+  it('reuses small immutable files from isolate memory without repeating R2 reads', async () => {
+    const files = exportFiles()
+    let gets = 0
+    const env = {
+      COMPOSER: {
+        get: async key => {
+          gets++
+          const value = files.get(key)
+          return value === undefined ? null : { body: value.body, size: value.body.length, httpEtag: `"${key}"`,
+            text: async () => new TextDecoder().decode(value.body) }
+        },
+      },
+    }
+    const first = await worker.fetch(new Request('https://composer.test/v1-serif-f7/g/65/65c0.json'), env)
+    const second = await worker.fetch(new Request('https://composer.test/v1-serif-f7/g/65/65c0.json'), env)
+    expect(first.status).toBe(200)
+    expect(second.status).toBe(200)
+    expect(new Uint8Array(await second.arrayBuffer())).toEqual(new Uint8Array([0x1f, 0x8b, 8]))
+    expect(gets).toBe(1)
+  })
 })

@@ -30,22 +30,71 @@ function split(path) {
 /**
  * A version published as a delta holds only the files that differ from a full version, its base, and
  * names that base in `.delta.json` with the files the base holds and it does not. Null for a full
- * version. A delta found is kept per isolate, since a published version never changes; a missing one
- * is asked again, because the publish writes `.delta.json` after the files.
- * @type {Map<string, Promise<{ base: string, removed: Set<string> } | null>>}
+ * version. Only resolved deltas are kept per bucket binding in the isolate, since a published version
+ * never changes; a missing one is asked again because the publish writes `.delta.json` after the files.
+ * @type {WeakMap<object, Map<string, { base: string, removed: Set<string> }>>}
  */
-const deltas = new Map()
-function deltaOf(env, version) {
-  if (!deltas.has(version)) {
-    // Any path may name a version, so the map is bounded.
-    if (deltas.size >= 256) deltas.clear()
-    deltas.set(version, env.COMPOSER.get(`${version}/.delta.json`).then(async object => {
-      if (!object) { deltas.delete(version); return null }
-      const { base, removed = [] } = JSON.parse(await object.text())
-      return { base, removed: new Set(removed) }
-    }).catch(error => { deltas.delete(version); throw error }))
+const deltasByBucket = new WeakMap()
+async function deltaOf(env, version) {
+  let deltas = deltasByBucket.get(env.COMPOSER)
+  if (!deltas) {
+    deltas = new Map()
+    deltasByBucket.set(env.COMPOSER, deltas)
   }
-  return deltas.get(version)
+  const kept = deltas.get(version)
+  if (kept) return kept
+  const object = await env.COMPOSER.get(`${version}/.delta.json`)
+  if (!object) return null
+  const { base, removed = [] } = JSON.parse(await object.text())
+  const parsed = { base, removed: new Set(removed) }
+  if (deltas.size >= 256) deltas.clear()
+  deltas.set(version, parsed)
+  return parsed
+}
+
+// Hot immutable files kept in isolate memory per bucket binding so repeat reads avoid both
+// `caches.default` overhead and R2 GetObject (especially on `*.workers.dev` where `caches.default`
+// is a no-op). Only settled Uint8Array buffers are stored, bounded by entry count and byte weight.
+const ISOLATE_MAX_ENTRIES = 1024
+const ISOLATE_MAX_BYTES = 16 * 1024 * 1024
+const ISOLATE_MAX_ENTRY_BYTES = 256 * 1024
+/** @type {WeakMap<object, { map: Map<string, { bytes: Uint8Array, contentType: string, etag: string }>, weight: number }>} */
+const filesByBucket = new WeakMap()
+
+function isolateCache(bucket) {
+  let state = filesByBucket.get(bucket)
+  if (!state) {
+    state = { map: new Map(), weight: 0 }
+    filesByBucket.set(bucket, state)
+  }
+  return state
+}
+
+function getIsolate(bucket, key) {
+  const { map } = isolateCache(bucket)
+  const entry = map.get(key)
+  if (!entry) return null
+  map.delete(key)
+  map.set(key, entry)
+  return entry
+}
+
+function putIsolate(bucket, key, bytes, contentType, etag) {
+  if (bytes.byteLength > ISOLATE_MAX_ENTRY_BYTES) return
+  const state = isolateCache(bucket)
+  const prev = state.map.get(key)
+  if (prev) {
+    state.map.delete(key)
+    state.weight -= prev.bytes.byteLength
+  }
+  state.map.set(key, { bytes, contentType, etag })
+  state.weight += bytes.byteLength
+  for (const oldest of state.map.keys()) {
+    if (state.map.size <= ISOLATE_MAX_ENTRIES && state.weight <= ISOLATE_MAX_BYTES) break
+    const dropped = state.map.get(oldest)
+    state.map.delete(oldest)
+    if (dropped) state.weight -= dropped.bytes.byteLength
+  }
 }
 
 /** Whether a key holds gzip bytes the client unpacks: a record shard (`g/`) or a host list (`p/`). */
@@ -61,10 +110,20 @@ const isShard = key => /^[^/]+\/[gp]\//.test(key)
 export async function composerFile(env, path, request, ctx) {
   const found = split(path)
   if (!found) return null
-  // A version's files never change, but the list of versions does: it is read from the bucket every
-  // time, so a publish shows up at once.
   const live = found.key === 'versions.json'
-  const cache = !live && request && typeof caches !== 'undefined' ? caches.default : null
+  if (!live) {
+    const held = getIsolate(env.COMPOSER, found.key)
+    if (held) {
+      return new Response(held.bytes, { headers: {
+        'content-type': held.contentType,
+        'content-length': String(held.bytes.byteLength),
+        etag: held.etag,
+        'cache-control': 'public, max-age=31536000, immutable',
+        'x-content-type-options': 'nosniff', ...SHARED,
+      } })
+    }
+  }
+  const cache = request && typeof caches !== 'undefined' ? caches.default : null
   const key = request ? new Request(new URL(new URL(request.url).pathname, request.url)) : null
   const hit = cache && key ? await cache.match(key) : undefined
   if (hit) return hit
@@ -79,16 +138,28 @@ export async function composerFile(env, path, request, ctx) {
     return Response.json({ detail: 'The export store could not be read.' }, { status: 503,
       headers: { 'cache-control': 'no-store', ...SHARED } })
   }
-  const response = object ? new Response(object.body, { headers: {
-    // A record and a host list are gzip bytes under a .json name, which the client unpacks itself:
-    // sent as bytes, so nothing on the way decodes or compresses them again.
-    'content-type': isShard(found.key) || found.key.endsWith('.gz')
-      ? 'application/octet-stream' : TYPES[found.key.split('.').pop()] ?? 'application/octet-stream',
-    'content-length': String(object.size), etag: object.httpEtag,
-    'cache-control': live ? 'public, max-age=60' : 'public, max-age=31536000, immutable',
-    'x-content-type-options': 'nosniff', ...SHARED,
-  } }) : Response.json({ detail: 'No such composer file.' },
-    { status: 404, headers: { 'cache-control': 'public, max-age=300', ...SHARED } })
+  let response
+  if (object) {
+    const contentType = isShard(found.key) || found.key.endsWith('.gz')
+      ? 'application/octet-stream' : TYPES[found.key.split('.').pop()] ?? 'application/octet-stream'
+    let body = object.body
+    if (!live && object.size <= ISOLATE_MAX_ENTRY_BYTES) {
+      const bytes = new Uint8Array(await new Response(object.body).arrayBuffer())
+      putIsolate(env.COMPOSER, found.key, bytes, contentType, object.httpEtag)
+      body = bytes
+    }
+    response = new Response(body, { headers: {
+      // A record and a host list are gzip bytes under a .json name, which the client unpacks itself:
+      // sent as bytes, so nothing on the way decodes or compresses them again.
+      'content-type': contentType,
+      'content-length': String(object.size), etag: object.httpEtag,
+      'cache-control': live ? 'public, max-age=60' : 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff', ...SHARED,
+    } })
+  } else {
+    response = Response.json({ detail: 'No such composer file.' },
+      { status: 404, headers: { 'cache-control': 'public, max-age=300', ...SHARED } })
+  }
   if (cache && key && ctx) ctx.waitUntil(cache.put(key, response.clone()))
   return response
 }
