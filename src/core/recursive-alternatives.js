@@ -2,6 +2,7 @@
 import { decomposable, lookupChar } from './decompose.js'
 import { isNode, partAt, parse, paths, replaceAt, splitMarks, withMarks, write } from './ids.js'
 import { DEFAULT_LAYOUT_RULES, layoutAlternations } from './layout-alternations.js'
+import { splitEnclosureRewrites } from './reassociate.js'
 import { subtractionIndex, subtractionRemainders } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Part */
@@ -163,7 +164,7 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
       // Local layout alternations need no adapter lookups, so run them before lookup paths
       // that may `continue` on lookup budget exhaustion or adapter failure.
       if (isNode(current) && layoutRules && layoutRules.size > 0) {
-        for (const rewritten of layoutAlternations(current, layoutRules)) {
+        for (const rewritten of [...layoutAlternations(current, layoutRules), ...splitEnclosureRewrites(current)]) {
           signal?.throwIfAborted()
           if (++work > maxWork) { cuts.add('work'); break outer }
           const next = replaceAt(tree, path, rewritten)

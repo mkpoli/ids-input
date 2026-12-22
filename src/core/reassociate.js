@@ -6,7 +6,7 @@
 //   E(E(A, B), C) ↔ E(A, {⿱, ⿰, E}(B, C))
 //   E(A, {⿲, ⿳}(B, C, D)) ↔ E(E(A, B), {⿰, ⿱}(C, D)) / E(E(A, {⿰, ⿱}(B, C)), D)
 // - Overlay associativity (order-preserving): ⿻(⿻ A B) C ↔ ⿻ A (⿻ B C)
-// - Split frame: ⿴({⿰, ⿱}(A, C), B) ↔ {⿲, ⿳}(A, B, C), as in ⿴行朮 ↔ ⿲彳朮亍
+// - Split full-enclosure: ⿴({⿰, ⿱}(A, B), C) ↔ {⿲, ⿳}(A, C, B) ↔ {⿰, ⿱}({⿰, ⿱}(A, C), B) / {⿰, ⿱}(A, {⿰, ⿱}(C, B))
 import { isNode, write } from './ids.js'
 
 /** @typedef {import('./ids.js').Part} Part */
@@ -84,11 +84,13 @@ export function localReassociations(part, expand) {
         const [a, b] = l.parts
         add({ op: op3, parts: [a, b, right] })
         add({ op: op2, parts: [a, { op: op2, parts: [b, right] }] })
+        add({ op: '⿴', parts: [{ op: op2, parts: [a, right] }, b] })
       }
       for (const r of rightSame2) {
         const [b, c] = r.parts
         add({ op: op3, parts: [left, b, c] })
         add({ op: op2, parts: [{ op: op2, parts: [left, b] }, c] })
+        add({ op: '⿴', parts: [{ op: op2, parts: [left, c] }, b] })
       }
       // 4-part same-axis: op2(op2(A, B), op2(C, D)) or op2(op3(A, B, C), D) or op2(A, op3(B, C, D))
       for (const l of leftSame2) {
@@ -164,11 +166,16 @@ export function localReassociations(part, expand) {
       add({ op: enc, parts: [{ op: enc, parts: [outer, b] }, { op: op2, parts: [c, d] }] })
       add({ op: enc, parts: [{ op: enc, parts: [outer, { op: op2, parts: [b, c] }] }, d] })
     }
-    // Split frame: ⿴({⿰, ⿱}(A, C), B) → {⿲, ⿳}(A, B, C)
+    // Split full-enclosure: ⿴({⿰, ⿱}(A, B), C) → {⿲, ⿳}(A, C, B) and binary-nested {⿰, ⿱} equivalents
     if (enc === '⿴') {
       for (const n of openMatching(outer, expand, op => op === '⿰' || op === '⿱')) {
         if (n.parts.length !== 2) continue
-        add({ op: n.op === '⿰' ? '⿲' : '⿳', parts: [n.parts[0], inner, n.parts[1]] })
+        const [a, b] = n.parts
+        const op2 = n.op
+        const op3 = op2 === '⿰' ? '⿲' : '⿳'
+        add({ op: op3, parts: [a, inner, b] })
+        add({ op: op2, parts: [{ op: op2, parts: [a, inner] }, b] })
+        add({ op: op2, parts: [a, { op: op2, parts: [inner, b] }] })
       }
     }
   } else if (node.op === '⿻' && node.parts.length === 2) {
@@ -226,4 +233,27 @@ export function reassociateTrees(tree, expand, { limit = 64 } = {}) {
   }
 
   return out
+}
+
+/**
+ * Pure node-level split full-enclosure rewrite (no component expansion):
+ * `⿴(⿰AB)C ↔ ⿲ACB` and `⿴(⿱AB)C ↔ ⿳ACB`.
+ * @param {Part} part
+ * @returns {Node[]}
+ */
+export function splitEnclosureRewrites(part) {
+  const node = plainNode(part)
+  if (!node) return []
+  if (node.op === '⿴' && node.parts.length === 2) {
+    const [outer, inner] = node.parts
+    const split = plainNode(outer)
+    if (split && (split.op === '⿰' || split.op === '⿱') && split.parts.length === 2) {
+      const [a, b] = split.parts
+      return [{ op: split.op === '⿰' ? '⿲' : '⿳', parts: [a, inner, b] }]
+    }
+  } else if ((node.op === '⿲' || node.op === '⿳') && node.parts.length === 3) {
+    const [a, c, b] = node.parts
+    return [{ op: '⿴', parts: [{ op: node.op === '⿲' ? '⿰' : '⿱', parts: [a, b] }, c] }]
+  }
+  return []
 }
