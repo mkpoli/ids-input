@@ -6,7 +6,7 @@
       "name": "ids-input",
       "dependencies": {
         "@cf-wasm/resvg": "^0.4.0",
-        "@han-compose/composer": "github:mkpoli/han-compose#fe8076c94c2c630c3c1f1a0eb7772bf83638f346",
+        "@han-compose/composer": "github:mkpoli/han-compose#6fbbff6dc073bf76209661152d4f6324dea6115e",
       },
       "devDependencies": {
         "@kurgm/kage-engine": "0.7.0",
@@ -121,7 +121,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@han-compose/composer": ["han-compose@github:mkpoli/han-compose#fe8076c", { "dependencies": { "clipper-lib": "6.4.2", "d3-contour": "4.0.2" }, "bin": { "han-compose-typst": "bin/han-compose-typst.js" } }, "mkpoli-han-compose-fe8076c", "sha512-i0u5enNKL/ZIKO0MhlA8/aJBKxRUYaQ4/VwRC14NwQpB1DumMSzGlnSwte2Xfx13+npyjdvfX/kIsu5zAbwxhA=="],
+    "@han-compose/composer": ["han-compose@github:mkpoli/han-compose#6fbbff6", { "dependencies": { "clipper-lib": "6.4.2", "d3-contour": "4.0.2" }, "bin": { "han-compose-typst": "bin/han-compose-typst.js" } }, "mkpoli-han-compose-6fbbff6", "sha512-vHpNCcTj8t0T4OdKTHNNAO0CNklcVLTjgJw6u5ufSSRV7DbVzL7+l0EcE1Alc1EsNtfOSG97F/2TTIakaB5Clw=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
