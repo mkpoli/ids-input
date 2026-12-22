@@ -7,9 +7,12 @@ test('all 者 / 者 spellings expose a 2-form UCV 241 picker with plain/dotted a
     ['者', 'plain'],
     ['者\u{E0100}', 'plain'],
     ['者\u{E0102}', 'plain'],
-    ['\u{2F97A}', 'plain'],
+    ['者', 'plain'],
+    ['者\uFE01', 'plain'],
     ['者', 'dotted'],
-    ['者', 'dotted'],
+    ['\u{2F97A}', 'dotted'],
+    ['者\uFE00', 'dotted'],
+    ['者\uFE02', 'dotted'],
     ['者\u{E0101}', 'dotted'],
     ['者\u{E0103}', 'dotted'],
   ]
@@ -42,6 +45,16 @@ test('switching between 者 and 者󠄁 preserves marks and handles ⿻者丶', 
   const [overlayFam] = variationFamiliesOfPart(overlayNode).filter(g => g.occurrence?.kind === 'zhe')
   expect(overlayFam.occurrence.form).toBe('dotted')
   expect(write(chooseVariation(overlayNode, overlayFam, 'plain'))).toBe('者')
+
+  const splitPlain = parse('⿱耂日', { open: true }).tree
+  const [splitPlainFam] = variationFamiliesOfPart(splitPlain).filter(g => g.occurrence?.kind === 'zhe')
+  expect(splitPlainFam.occurrence.form).toBe('plain')
+  expect(write(chooseVariation(splitPlain, splitPlainFam, 'dotted'))).toBe('者\u{E0101}')
+
+  const splitDotted = parse('⿻⿱耂日丶', { open: true }).tree
+  const [splitDottedFam] = variationFamiliesOfPart(splitDotted).filter(g => g.occurrence?.kind === 'zhe')
+  expect(splitDottedFam.occurrence.form).toBe('dotted')
+  expect(write(chooseVariation(splitDotted, splitDottedFam, 'plain'))).toBe('者')
 })
 
 test('encoded 者-family host characters and compatibility ideographs expose UCV 241 and rewrite cleanly', () => {
@@ -51,6 +64,7 @@ test('encoded 者-family host characters and compatibility ideographs expose UCV
     ['蝫', 'plain', 'dotted', '⿰虫者\u{E0101}'],
     ['諸', 'plain', 'dotted', '⿰訁者\u{E0101}'],
     ['諸', 'dotted', 'plain', '⿰訁者'],
+    ['諸\uFE00', 'dotted', 'plain', '⿰訁者'],
     ['都', 'plain', 'dotted', '⿰者\u{E0101}阝'],
     ['暑', 'plain', 'dotted', '⿱日者\u{E0101}'],
     ['儲', 'plain', 'dotted', '⿰亻⿰訁者\u{E0101}'],

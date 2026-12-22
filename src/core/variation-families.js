@@ -9,7 +9,7 @@ import zheHostsData from './zhe-hosts.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
-import { grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
+import { compatibilityIdeograph, grassIVS, grassShape, partKey } from '@han-compose/composer/variants'
 import { isNode, leaves, parse, partAt, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
 import { characterScript, partScript } from './scripts.js'
@@ -45,15 +45,20 @@ const ZHE_LEAF_FORM = {
   '者': 'plain',
   '者\u{E0100}': 'plain',
   '者\u{E0102}': 'plain',
-  '\u{2F97A}': 'plain',
+  '者': 'plain',
   '者': 'dotted',
-  '者': 'dotted',
+  '\u{2F97A}': 'dotted',
   '者\u{E0101}': 'dotted',
   '者\u{E0103}': 'dotted',
 }
 /** @type {Record<string, string>} */
 const ZHE_HOSTS = zheHostsData.descriptions
-const ZHE_DOTTED_NODES = new Set(['⿻者丶', '⿱⿸耂丶日'])
+const ZHE_PLAIN_NODES = new Set(['⿱耂日'])
+const ZHE_DOTTED_NODES = new Set(['⿻者丶', '⿱⿸耂丶日', '⿻⿱耂日丶'])
+
+/** Normalize a standardized variation sequence to its compatibility ideograph when present.
+ * @param {string} leaf */
+const zheLeafKey = leaf => compatibilityIdeograph(leaf) ?? leaf
 
 /** Walk `part` (and any encoded `者`/`者` host characters) and find every `者`/`者` site.
  * @param {import('./ids.js').Part | undefined} part
@@ -67,12 +72,13 @@ export function zheOccurrences(part) {
     if (node == null || depth > 8) return
     if (typeof node === 'string') {
       const base = /** @type {string} */ (withoutMarks(node))
-      const direct = ZHE_LEAF_FORM[base]
+      const key = zheLeafKey(base)
+      const direct = ZHE_LEAF_FORM[key]
       if (direct) {
         sites.push({ path, form: direct })
         return
       }
-      const expanded = Object.hasOwn(ZHE_HOSTS, base) ? ZHE_HOSTS[base] : null
+      const expanded = Object.hasOwn(ZHE_HOSTS, key) ? ZHE_HOSTS[key] : null
       if (expanded) {
         const sub = parse(expanded, { open: true }).tree
         if (sub != null) walk(sub, path, depth + 1)
@@ -80,7 +86,12 @@ export function zheOccurrences(part) {
       return
     }
     if (isNode(node)) {
-      if (ZHE_DOTTED_NODES.has(write(withoutMarks(node)))) {
+      const text = write(withoutMarks(node))
+      if (ZHE_PLAIN_NODES.has(text)) {
+        sites.push({ path, form: 'plain' })
+        return
+      }
+      if (ZHE_DOTTED_NODES.has(text)) {
         sites.push({ path, form: 'dotted' })
         return
       }
@@ -100,16 +111,20 @@ function replaceZheAt(node, path, target) {
   const marks = marksOf(node)
   const clean = withoutMarks(node)
   if (!path.length) {
-    if (typeof clean === 'string' && Object.hasOwn(ZHE_HOSTS, clean)) {
-      const sub = parse(ZHE_HOSTS[clean], { open: true }).tree
-      if (sub == null) return null
-      const replaced = replaceZheAt(sub, [], target)
-      return replaced == null ? null : withMarks(replaced, marks)
+    if (typeof clean === 'string') {
+      const key = zheLeafKey(clean)
+      if (Object.hasOwn(ZHE_HOSTS, key)) {
+        const sub = parse(ZHE_HOSTS[key], { open: true }).tree
+        if (sub == null) return null
+        const replaced = replaceZheAt(sub, [], target)
+        return replaced == null ? null : withMarks(replaced, marks)
+      }
     }
     return withMarks(target, marks)
   }
   if (typeof clean === 'string') {
-    const expanded = Object.hasOwn(ZHE_HOSTS, clean) ? ZHE_HOSTS[clean] : null
+    const key = zheLeafKey(clean)
+    const expanded = Object.hasOwn(ZHE_HOSTS, key) ? ZHE_HOSTS[key] : null
     if (!expanded) return null
     const sub = parse(expanded, { open: true }).tree
     if (sub == null) return null
