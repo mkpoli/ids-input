@@ -5,7 +5,9 @@
   "name": "ids-input-composer",
   "main": "src/index.js",
   "compatibility_date": "2025-10-01",
+  // `composer.glyphatlas.org` is attached directly as an R2 Public Custom Domain on
+  // `ids-input-composer` (with Cloudflare URL Rewrite, Response Header, and Cache Rules)
+  // so CDN hits cost 0 Worker requests. `workers_dev` stays enabled as a Worker fallback.
   "workers_dev": true,
-  "routes": [{ "pattern": "composer.glyphatlas.org", "custom_domain": true }],
   "r2_buckets": [{ "binding": "COMPOSER", "bucket_name": "ids-input-composer" }]
 }

@@ -17,11 +17,12 @@
 set -euo pipefail
 directory="$(cd "${1:?usage: scripts/publish_composer_export.sh EXPORT_DIR [--dry-run] [--full]}" && pwd -P)"
 shift
-dry_run='' full=''
+dry_run='' full=1
 for flag in "$@"; do
   case "$flag" in
     --dry-run) dry_run=--dry-run ;;
     --full) full=1 ;;
+    --delta) full='' ;;
     *) echo "$flag is not a flag this script knows" >&2; exit 1 ;;
   esac
 done
