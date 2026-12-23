@@ -6,6 +6,7 @@ import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
 import shiTopIcons from './shi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
+import youIcons from './you-icons.json' with { type: 'json' }
 import zheHostsData from './zhe-hosts.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
@@ -40,6 +41,14 @@ const SHI_FORM_TEXT = {
   dot: '&VR-793B-01;',
   bar: '&VR-793B-02;',
 }
+const YOU_PLAIN = '又'
+const YOU_HOOKED = '#(-㇝x1㇇)'
+const YOU_HOOKED_ALIASES = new Set([YOU_HOOKED, '#(㇝㇇^,0x1)', '&X-01992;'])
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const YOU_FORMS = [
+  { id: 'plain', text: YOU_PLAIN, glyph: '又', outline: youIcons.plain },
+  { id: 'hooked', text: YOU_HOOKED, outline: youIcons.hooked },
+]
 /** @type {Record<string, string>} */
 const GRASS_FORM_TEXT = {
   connected: grassIVS.connected,
@@ -250,6 +259,38 @@ export function shiOccurrences(part) {
   return sites
 }
 
+/** Fallback SVG outline for a hooked `又` chain/entity leaf, or null for any other part.
+ * @param {string | null | undefined} part */
+export function youOutline(part) {
+  if (typeof part !== 'string') return null
+  const base = /** @type {string} */ (withoutMarks(part))
+  return YOU_HOOKED_ALIASES.has(base) ? youIcons.hooked : null
+}
+
+/** Walk `part` and find every plain `又` or hooked `#(-㇝x1㇇)` leaf occurrence.
+ * @param {import('./ids.js').Part | undefined} part
+ * @returns {{ path: number[], form: 'plain' | 'hooked' }[]} */
+export function youOccurrences(part) {
+  if (part == null) return []
+  /** @type {{ path: number[], form: 'plain' | 'hooked' }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null} node @param {number[]} path */
+  const walk = (node, path) => {
+    if (node == null) return
+    if (typeof node === 'string') {
+      const base = /** @type {string} */ (withoutMarks(node))
+      if (base === YOU_PLAIN) sites.push({ path, form: 'plain' })
+      else if (YOU_HOOKED_ALIASES.has(base)) sites.push({ path, form: 'hooked' })
+      return
+    }
+    if (isNode(node)) {
+      for (let i = 0; i < node.parts.length; i++) walk(node.parts[i], [...path, i])
+    }
+  }
+  walk(part, [])
+  return sites
+}
+
 /** Whether `path` lies at or inside `prefix`.
  * @param {readonly number[]} path @param {readonly number[]} prefix */
 const withinPath = (path, prefix) => prefix.length <= path.length && prefix.every((step, i) => path[i] === step)
@@ -398,6 +439,16 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'shi', path: site.path, form: site.form, index, count: shiSites.length },
     })
   }
+  const youSites = youOccurrences(part)
+  for (const [index, site] of youSites.entries()) {
+    available.push({
+      id: 'you/hook@' + site.path.join('.'),
+      label: '又',
+      subjects: ['又'],
+      forms: YOU_FORMS,
+      occurrence: { kind: 'you', path: site.path, form: site.form, index, count: youSites.length },
+    })
+  }
   const grassSites = grassOccurrences(part, context?.place)
   for (const [index, site] of grassSites.entries()) {
     if (!site.path.length) {
@@ -497,6 +548,18 @@ export function chooseVariation(part, family, form) {
     if (family.occurrence.kind === 'shi') {
       const target = form === null ? '礻' : SHI_FORM_TEXT[form]
       if (!target || part == null) return null
+      if (!family.occurrence.path.length) {
+        return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
+      }
+      const clean = withoutMarks(part)
+      const existing = partAt(clean, [...family.occurrence.path])
+      const replacement = existing != null ? withMarks(target, marksOf(existing)) : target
+      const updated = replaceAt(clean, [...family.occurrence.path], replacement)
+      return updated == null ? null : withMarks(updated, marksOf(part))
+    }
+    if (family.occurrence.kind === 'you') {
+      const target = form === 'hooked' ? YOU_HOOKED : YOU_PLAIN
+      if (part == null) return null
       if (!family.occurrence.path.length) {
         return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
       }
