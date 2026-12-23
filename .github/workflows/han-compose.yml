@@ -24,9 +24,12 @@ jobs:
     outputs:
       moved: ${{ steps.update.outputs.moved }}
       head: ${{ steps.update.outputs.head }}
+      base: ${{ steps.update.outputs.base }}
     steps:
+      # A queued run starts from main as it is now, with the pin the run before it moved.
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
@@ -34,6 +37,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - id: update
         run: |
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           # `bun update` keeps a commit pin as it is: the pin itself moves to the branch head.
           head=$(git ls-remote https://github.com/mkpoli/han-compose refs/heads/package | cut -f1)
           [ -n "$head" ] || { echo 'han-compose has no package branch' >&2; exit 1; }
@@ -76,6 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.check.outputs.base }}
           fetch-depth: 0
       - if: needs.check.outputs.moved
         uses: actions/download-artifact@v4
