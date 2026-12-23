@@ -34,12 +34,20 @@ const XIAO_FORMS = [
 /** @type {readonly import('../adapter/types.js').VariationChoice[]} */
 const SHI_FORMS = [
   { id: 'dot', text: '&VR-793B-01;', outline: shiTopIcons.dot },
+  { id: 'vertical', text: '&VR-793B-03;', outline: shiTopIcons.vertical },
   { id: 'bar', text: '&VR-793B-02;', outline: shiTopIcons.bar },
 ]
 /** @type {Record<string, string>} */
 const SHI_FORM_TEXT = {
   dot: '&VR-793B-01;',
+  vertical: '&VR-793B-03;',
   bar: '&VR-793B-02;',
+}
+/** @type {Record<string, { viewBox: string, d: string }>} */
+const SHI_OUTLINES = {
+  '&VR-793B-01;': shiTopIcons.dot,
+  '&VR-793B-02;': shiTopIcons.bar,
+  '&VR-793B-03;': shiTopIcons.vertical,
 }
 const YOU_PLAIN = '又'
 const YOU_HOOKED = '#(-㇝x1㇇)'
@@ -230,12 +238,20 @@ export function xiaoOccurrences(part) {
   return sites
 }
 
-/** Walk `part` and find every `礻`/`⺭` (or explicit `&VR-793B-01;`/`&VR-793B-02;`/`⿱一⿸㇇卜`) occurrence.
+/** Fallback SVG outline for a `礻` top-variant entity leaf, or null for any other part.
+ * @param {string | null | undefined} part */
+export function shiOutline(part) {
+  if (typeof part !== 'string') return null
+  const base = /** @type {string} */ (withoutMarks(part))
+  return SHI_OUTLINES[base] ?? null
+}
+
+/** Walk `part` and find every `礻`/`⺭` (or explicit `&VR-793B-01;`/`&VR-793B-02;`/`&VR-793B-03;` or IDS alias) occurrence.
  * @param {import('./ids.js').Part | undefined} part
- * @returns {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+ * @returns {{ path: number[], form: 'dot' | 'vertical' | 'bar' | null }[]} */
 export function shiOccurrences(part) {
   if (part == null) return []
-  /** @type {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+  /** @type {{ path: number[], form: 'dot' | 'vertical' | 'bar' | null }[]} */
   const sites = []
   /** @param {import('./ids.js').Part | null} node @param {number[]} path */
   const walk = (node, path) => {
@@ -244,11 +260,21 @@ export function shiOccurrences(part) {
       const base = /** @type {string} */ (withoutMarks(node))
       if (base === '礻' || base === '⺭') sites.push({ path, form: null })
       else if (base === '&VR-793B-01;') sites.push({ path, form: 'dot' })
+      else if (base === '&VR-793B-03;') sites.push({ path, form: 'vertical' })
       else if (base === '&VR-793B-02;') sites.push({ path, form: 'bar' })
       return
     }
     if (isNode(node)) {
-      if (write(withoutMarks(node)) === '⿱一⿸㇇卜') {
+      const text = write(withoutMarks(node))
+      if (text === '⿱丶⿸㇇卜') {
+        sites.push({ path, form: 'dot' })
+        return
+      }
+      if (text === '⿱丨⿸㇇卜') {
+        sites.push({ path, form: 'vertical' })
+        return
+      }
+      if (text === '⿱一⿸㇇卜') {
         sites.push({ path, form: 'bar' })
         return
       }
