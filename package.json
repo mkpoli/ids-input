@@ -66,12 +66,14 @@
     "docs/ids-document.example.json"
   ],
   "scripts": {
-    "test": "bun test --timeout 15000 tests",
+    "test": "bun scripts/test.js",
+    "test:corpus": "bun scripts/test.js --corpus",
+    "test:all": "bun scripts/test.js --all",
     "audit:zi": "bun scripts/audit_zi_ids.mjs",
     "check:zi-parity": "bun scripts/check_zi_parity.mjs",
     "check:coverage": "bun scripts/check_coverage_freshness.mjs",
     "types": "node scripts/emit-types.mjs",
-    "check": "tsrs -p tsconfig.json --noEmit && tsrs -p tsconfig.worker.json --noEmit && svelte-check --tsconfig ./tsconfig.svelte.json --threshold warning",
+    "check": "bun scripts/check.js",
     "lint": "oxlint src demo scripts tests worker",
     "lint:py": "uv run --with ruff ruff check scripts",
     "i18n": "x18n check",
