@@ -2,11 +2,11 @@ name: han-compose
 
 # Takes the newest han-compose package: package.json pins a commit of han-compose's `package` branch, and
 # the pin moves to that branch's head once the checks pass with it, and the site is deployed. han-compose
-# starts this on each package it publishes; the hourly run covers a start that did not arrive.
+# starts this on each package it publishes; the daily run covers a start that did not arrive.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '37 4 * * *'
 
 permissions: {}
 
@@ -54,7 +54,7 @@ jobs:
           fi
           echo "head=$(jq -r '.gitHead[:12]' node_modules/@han-compose/composer/package.json)" >> "$GITHUB_OUTPUT"
       - if: steps.update.outputs.moved
-        run: bun run verify && bun run build:site && node tests/worker-og-runtime.mjs
+        run: bun run test && bun run check && bun run build:site && node tests/worker-og-runtime.mjs
       - if: steps.update.outputs.moved
         uses: actions/upload-artifact@v4
         with:

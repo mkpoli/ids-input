@@ -1589,8 +1589,8 @@ bun run build:sketch-parts       # the drawing search's glyph masks, after a fon
 looks unused. Those keys go in `usage.keysInUse` of `x18n.config.json`, and
 `tests/messages.test.js` fails if one of them stops being named by the data.
 
-CI runs verification and builds the workshop and share-card Worker. Production deployment is
-gated to `main` through `.github/workflows/deploy.yml`.
+Run `bun run verify` before merging: a push to `main` builds the workshop and share-card Worker and
+deploys them through `.github/workflows/deploy.yml`, and pull requests have no workflow.
 
 The workshop's bug report form posts to `ids-reports`, a Cloudflare Worker that turns a report into
 an issue on [mkpoli/han-compose](https://github.com/mkpoli/han-compose). Its code and
@@ -1637,7 +1637,7 @@ The checks see the raised timeout through `scripts/check-demo-preload.mjs`, whic
 loads before each check; the check files themselves keep Playwright's defaults.
 
 The demo deploys as a Cloudflare Worker with static assets from every push to `main`, through
-`.github/workflows/deploy.yml`; pull requests build test artifacts. Deployment needs
+`.github/workflows/deploy.yml`. Deployment needs
 the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. The worker in `worker/`
 reads the sequence out of the path, writes the tags a link preview needs, and leaves every other
 request to the assets.
