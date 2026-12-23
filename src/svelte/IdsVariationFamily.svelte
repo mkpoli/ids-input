@@ -114,7 +114,7 @@
                 <path d={silkPathFor(silk, geom, form.id, adapter.fontStyle ?? 'sans')} />
               {/await}
             </svg>
-          {:else if (adapter.icon && (form.glyph || family.occurrence?.kind === 'yao' || family.occurrence?.kind === 'you')) || ((family.occurrence?.kind === 'grass' || family.occurrence?.kind === 'zhe') && form.glyph)}
+          {:else if (adapter.icon && (form.glyph || ['yao', 'you', 'gao'].includes(family.occurrence?.kind ?? ''))) || ((family.occurrence?.kind === 'grass' || family.occurrence?.kind === 'zhe') && form.glyph)}
             <IdsPartIcon sequence={form.glyph ?? form.text} {adapter} fallbackOutline={form.outline ?? null} />
           {:else if form.outline}
             <svg viewBox={form.outline.viewBox ?? '0 0 1000 1000'} aria-hidden="true" focusable="false"><path d={form.outline.d} /></svg>

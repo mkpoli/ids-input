@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, readFormSpelling, shiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
+  import { rateFormsOfPart, formSpelling, gaoOutline, readFormSpelling, shiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -500,7 +500,7 @@
       data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
       aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part)} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part) ?? gaoOutline(part)} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
     {@render formsToggle(part, path)}
     {/if}
   {/if}

@@ -11,6 +11,8 @@ import yiTopIcons from './yi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import youIcons from './you-icons.json' with { type: 'json' }
 import zheHostsData from './zhe-hosts.json' with { type: 'json' }
+import gaoHostsData from './gao-hosts.json' with { type: 'json' }
+import gaoIcons from './gao-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
@@ -107,9 +109,16 @@ const ZHE_HOSTS = zheHostsData.descriptions
 const ZHE_PLAIN_NODES = new Set(['⿱耂日'])
 const ZHE_DOTTED_NODES = new Set(['⿻者丶', '⿱⿸耂丶日', '⿻⿱耂日丶'])
 
+/** 告 with its stem on the bar, clear of 口, or joined to it (UCV 70).
+ * @type {readonly import('../adapter/types.js').VariationChoice[]} */
+export const GAO_FORMS = /** @type {const} */ ([['plain', '&VR-544A-01;'], ['gap', '&VR-544A-02;'], ['joined', '&VR-544A-03;']])
+  .map(([id, text]) => ({ id, text, outline: gaoIcons[id] }))
+/** @type {Record<string, string>} */
+const GAO_HOSTS = gaoHostsData.descriptions
+
 /** Normalize a standardized variation sequence to its compatibility ideograph when present.
  * @param {string} leaf */
-const zheLeafKey = leaf => compatibilityIdeograph(leaf) ?? leaf
+const hostKey = leaf => compatibilityIdeograph(leaf) ?? leaf
 
 /** Walk `part` (and any encoded `者`/`者` host characters) and find every `者`/`者` site.
  * @param {import('./ids.js').Part | undefined} part
@@ -123,7 +132,7 @@ export function zheOccurrences(part) {
     if (node == null || depth > 8) return
     if (typeof node === 'string') {
       const base = /** @type {string} */ (withoutMarks(node))
-      const key = zheLeafKey(base)
+      const key = hostKey(base)
       const direct = ZHE_LEAF_FORM[key]
       if (direct) {
         sites.push({ path, form: direct })
@@ -155,42 +164,75 @@ export function zheOccurrences(part) {
   return sites
 }
 
-/** Replace the `者`/`者` site at `path` inside `node`, expanding encoded host characters along `path` as needed.
+/** Replace the component at `path` inside `node`, expanding the characters `hosts` describes along `path` as needed.
  * @param {import('./ids.js').Part} node @param {readonly number[]} path @param {string} target
+ * @param {Record<string, string>} hosts
  * @returns {import('./ids.js').Part | null} */
-function replaceZheAt(node, path, target) {
+function replaceInHost(node, path, target, hosts) {
   const marks = marksOf(node)
   const clean = withoutMarks(node)
   if (!path.length) {
     if (typeof clean === 'string') {
-      const key = zheLeafKey(clean)
-      if (Object.hasOwn(ZHE_HOSTS, key)) {
-        const sub = parse(ZHE_HOSTS[key], { open: true }).tree
+      const key = hostKey(clean)
+      if (Object.hasOwn(hosts, key)) {
+        const sub = parse(hosts[key], { open: true }).tree
         if (sub == null) return null
-        const replaced = replaceZheAt(sub, [], target)
+        const replaced = replaceInHost(sub, [], target, hosts)
         return replaced == null ? null : withMarks(replaced, marks)
       }
     }
     return withMarks(target, marks)
   }
   if (typeof clean === 'string') {
-    const key = zheLeafKey(clean)
-    const expanded = Object.hasOwn(ZHE_HOSTS, key) ? ZHE_HOSTS[key] : null
+    const key = hostKey(clean)
+    const expanded = Object.hasOwn(hosts, key) ? hosts[key] : null
     if (!expanded) return null
     const sub = parse(expanded, { open: true }).tree
     if (sub == null) return null
-    const replaced = replaceZheAt(sub, path, target)
+    const replaced = replaceInHost(sub, path, target, hosts)
     return replaced == null ? null : withMarks(replaced, marks)
   }
   if (!isNode(clean)) return null
   const [head, ...rest] = path
   const child = clean.parts[head]
   if (child == null) return null
-  const nextChild = replaceZheAt(child, rest, target)
+  const nextChild = replaceInHost(child, rest, target, hosts)
   if (nextChild == null) return null
   const parts = [...clean.parts]
   parts[head] = nextChild
   return withMarks({ ...clean, parts }, marks)
+}
+
+/** Outline of a 告 whose stem is named (`&VR-544A-02;`), or null for any other part.
+ * @param {string | null | undefined} part */
+export function gaoOutline(part) {
+  const base = typeof part === 'string' ? withoutMarks(part) : null
+  return GAO_FORMS.find(form => form.text === base)?.outline ?? null
+}
+
+/** Walk `part`, and the characters written with 告, for every 告, 吿 and named stem. `form` is the
+ * named stem, null for 告 and `encoded` for 吿, whose stem each face draws its own way.
+ * @param {import('./ids.js').Part | undefined} part
+ * @returns {{ path: number[], form: string | null }[]} */
+export function gaoOccurrences(part) {
+  /** @type {{ path: number[], form: string | null }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null | undefined} node @param {number[]} path */
+  const walk = (node, path) => {
+    if (node == null) return
+    if (isNode(node)) {
+      node.parts.forEach((child, i) => walk(child, [...path, i]))
+      return
+    }
+    const key = hostKey(/** @type {string} */ (withoutMarks(node)))
+    const named = GAO_FORMS.find(form => form.text === key)
+    if (named) sites.push({ path, form: named.id })
+    else if (key === '告') sites.push({ path, form: null })
+    else if (key === '吿') sites.push({ path, form: 'encoded' })
+    else if (Object.hasOwn(GAO_HOSTS, key)) walk(parse(GAO_HOSTS[key]).tree, path)
+  }
+  walk(part, [])
+  return sites
 }
 
 /** Identify a grass-head leaf (`艹`/`⺿`/`⻀`/`艹`/`艹`/`卝`/IVS/SVS) by its shape id.
@@ -528,6 +570,16 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'zhe', path: site.path, form: site.form, index, count: zheSites.length },
     })
   }
+  const gaoSites = gaoOccurrences(part)
+  for (const [index, site] of gaoSites.entries()) {
+    available.push({
+      id: 'gao/stem@' + site.path.join('.'),
+      label: '告',
+      subjects: ['告'],
+      forms: GAO_FORMS,
+      occurrence: { kind: 'gao', path: site.path, form: site.form, index, count: gaoSites.length },
+    })
+  }
   const siSites = siOccurrences(text)
   const siForms = siFamily.forms.map(form => ({ id: form.id, text: form.text, glyph: form.text }))
   for (const [index, site] of siSites.entries()) {
@@ -591,8 +643,12 @@ export function chooseVariation(part, family, form) {
     if (family.occurrence.kind === 'zhe') {
       const target = form === 'dotted' ? ZHE_DOTTED : ZHE_PLAIN
       if (part == null) return null
-      const updated = replaceZheAt(part, family.occurrence.path, target)
+      const updated = replaceInHost(part, family.occurrence.path, target, ZHE_HOSTS)
       return updated == null || formSpelling(updated) === formSpelling(part) ? null : updated
+    }
+    if (family.occurrence.kind === 'gao') {
+      const target = form === null ? '告' : GAO_FORMS.find(choice => choice.id === form)?.text
+      return part == null || !target ? null : replaceInHost(part, family.occurrence.path, target, GAO_HOSTS)
     }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
