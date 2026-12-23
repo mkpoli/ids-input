@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-19",
+  "generatedAt": "2026-12-23",
   "faces": [
     {
       "key": "sans",
       "name": "Sans",
       "font": "Noto Sans CJK JP + Plangothic P1/P2",
       "fallback": "Plangothic P1/P2",
-      "version": "c66fb03ecbf9-sans-compose-layout-v4-f7",
+      "version": "c66fb03ecbf9-sans-compose-layout-v4-f7+siblings",
       "commit": "c66fb03ecbf9",
       "format": 7,
       "chars": 99707,
@@ -28,7 +28,7 @@
       "name": "Serif",
       "font": "Noto Serif CJK JP + WenJin Mincho + Jigmo",
       "fallback": "WenJin Mincho + Jigmo",
-      "version": "bdfd736a5724-serif-compose-layout-v4-serif-f7",
+      "version": "bdfd736a5724-serif-compose-layout-v4-serif-f7+siblings",
       "commit": "bdfd736a5724",
       "format": 7,
       "chars": 99707,
@@ -188,6 +188,19 @@
       "covered": 5
     },
     {
+      "file": "door-frames.json",
+      "name": "door-frames",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 0,
+        "fangsong": 1,
+        "regular": 0,
+        "pen-writing": 0
+      },
+      "covered": 3
+    },
+    {
       "file": "enclosure-seats.json",
       "name": "enclosure-seats",
       "counts": {
@@ -214,6 +227,19 @@
       "covered": 6
     },
     {
+      "file": "gate-jamb-forms.json",
+      "name": "gate-jamb-forms",
+      "counts": {
+        "sans": 6,
+        "serif": 6,
+        "woodblock": 6,
+        "fangsong": 6,
+        "regular": 6,
+        "pen-writing": 6
+      },
+      "covered": 6
+    },
+    {
       "file": "ha-nine.json",
       "name": "ha-nine",
       "counts": {
@@ -225,6 +251,19 @@
         "pen-writing": 0
       },
       "covered": 2
+    },
+    {
+      "file": "hooked-cliff-forms.json",
+      "name": "hooked-cliff-forms",
+      "counts": {
+        "sans": 4,
+        "serif": 4,
+        "woodblock": 4,
+        "fangsong": 4,
+        "regular": 4,
+        "pen-writing": 4
+      },
+      "covered": 6
     },
     {
       "file": "host-chain-cuts.json",
@@ -253,6 +292,19 @@
       "covered": 6
     },
     {
+      "file": "jiu-open-forms.json",
+      "name": "jiu-open-forms",
+      "counts": {
+        "sans": 0,
+        "serif": 0,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 4
+    },
+    {
       "file": "k5h00030-cuts.json",
       "name": "k5h00030-cuts",
       "counts": {
@@ -279,6 +331,32 @@
       "covered": 6
     },
     {
+      "file": "kou-pie-forms.json",
+      "name": "kou-pie-forms",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 2,
+        "fangsong": 2,
+        "regular": 2,
+        "pen-writing": 2
+      },
+      "covered": 6
+    },
+    {
+      "file": "mian-tu-cuts.json",
+      "name": "mian-tu-cuts",
+      "counts": {
+        "sans": 0,
+        "serif": 0,
+        "woodblock": 4,
+        "fangsong": 4,
+        "regular": 4,
+        "pen-writing": 4
+      },
+      "covered": 4
+    },
+    {
       "file": "mu-net-forms.json",
       "name": "mu-net-forms",
       "counts": {
@@ -288,6 +366,19 @@
         "fangsong": 3,
         "regular": 3,
         "pen-writing": 3
+      },
+      "covered": 6
+    },
+    {
+      "file": "pie-net-forms.json",
+      "name": "pie-net-forms",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 2,
+        "fangsong": 2,
+        "regular": 2,
+        "pen-writing": 2
       },
       "covered": 6
     },
@@ -357,6 +448,84 @@
       "covered": 6
     },
     {
+      "file": "shi-surround-forms.json",
+      "name": "shi-surround-forms",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 2,
+        "fangsong": 2,
+        "regular": 2,
+        "pen-writing": 2
+      },
+      "covered": 6
+    },
+    {
+      "file": "shi-top-faces.json",
+      "name": "shi-top-faces",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
+    },
+    {
+      "file": "shu-bottom-forms.json",
+      "name": "shu-bottom-forms",
+      "counts": {
+        "sans": 1,
+        "serif": 1,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
+    },
+    {
+      "file": "silk-bottom-faces.json",
+      "name": "silk-bottom-faces",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
+    },
+    {
+      "file": "silk-yao-env.json",
+      "name": "silk-yao-env",
+      "counts": {
+        "sans": 2,
+        "serif": 2,
+        "woodblock": 2,
+        "fangsong": 2,
+        "regular": 2,
+        "pen-writing": 2
+      },
+      "covered": 6
+    },
+    {
+      "file": "slanted-shan-forms.json",
+      "name": "slanted-shan-forms",
+      "counts": {
+        "sans": 1,
+        "serif": 1,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
+    },
+    {
       "file": "split-grass-forms.json",
       "name": "split-grass-forms",
       "counts": {
@@ -407,6 +576,19 @@
         "pen-writing": 3
       },
       "covered": 6
+    },
+    {
+      "file": "u322c4-forms.json",
+      "name": "u322c4-forms",
+      "counts": {
+        "sans": 0,
+        "serif": 0,
+        "woodblock": 0,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 0
+      },
+      "covered": 2
     },
     {
       "file": "ucv-dot-forms.json",
@@ -461,6 +643,32 @@
       "covered": 6
     },
     {
+      "file": "wu-minus-gun-forms.json",
+      "name": "wu-minus-gun-forms",
+      "counts": {
+        "sans": 1,
+        "serif": 1,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 6
+    },
+    {
+      "file": "yao-folded-returning-faces.json",
+      "name": "yao-folded-returning-faces",
+      "counts": {
+        "sans": 1,
+        "serif": 0,
+        "woodblock": 1,
+        "fangsong": 1,
+        "regular": 1,
+        "pen-writing": 1
+      },
+      "covered": 5
+    },
+    {
       "file": "yao-returning-faces.json",
       "name": "yao-returning-faces",
       "counts": {
@@ -485,14 +693,40 @@
         "pen-writing": 1
       },
       "covered": 6
+    },
+    {
+      "file": "yi-top-faces.json",
+      "name": "yi-top-faces",
+      "counts": {
+        "sans": 3,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 3,
+        "pen-writing": 3
+      },
+      "covered": 6
+    },
+    {
+      "file": "you-chain-faces.json",
+      "name": "you-chain-faces",
+      "counts": {
+        "sans": 7,
+        "serif": 3,
+        "woodblock": 3,
+        "fangsong": 3,
+        "regular": 2,
+        "pen-writing": 3
+      },
+      "covered": 6
     }
   ],
   "cutTotals": {
-    "sans": 24,
-    "serif": 22,
-    "woodblock": 25,
-    "fangsong": 25,
-    "regular": 26,
-    "pen-writing": 22
+    "sans": 39,
+    "serif": 36,
+    "woodblock": 41,
+    "fangsong": 43,
+    "regular": 43,
+    "pen-writing": 38
   }
 }
