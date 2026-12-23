@@ -354,6 +354,31 @@ for (const row of components) for (const item of row.equivalents) {
 }
 for (const text of [...unnamed].sort()) forms.push({ first: text, aliases: [text] })
 
+// Project-minted unencoded forms where no upstream table assigns a custom component token
+// (scripts/data/custom-editorial.json).
+const editorialForms = JSON.parse(await readFile(new URL('./data/custom-editorial.json', import.meta.url), 'utf8'))
+/** @type {Map<string, { first: string, aliases: string[], subtractions?: string[], draw?: string, usedIn?: string, description?: string, reason?: string }>} */
+const editorialFormOf = new Map()
+const takenNames = new Set(forms.flatMap(form => form.aliases))
+for (const row of editorialForms.rows) {
+  const aliases = row.aliases?.length ? row.aliases : [row.first]
+  if (!aliases.includes(row.first)) throw new Error(`custom-editorial.json: ${row.first} must be in aliases`)
+  for (const alias of aliases) {
+    if (takenNames.has(alias)) throw new Error(`custom-editorial.json: ${alias} is already a form name`)
+    if (!isNode(plainTree(alias))) throw new Error(`custom-editorial.json: ${alias} is not an IDS expression`)
+    takenNames.add(alias)
+  }
+  for (const written of row.subtractions ?? []) {
+    if (parse(written).problem) throw new Error(`custom-editorial.json: invalid subtraction ${written}`)
+  }
+  if (row.draw) {
+    const drawRead = parse(row.draw, { open: true })
+    if (drawRead.problem || customsOf(drawRead.tree).length) throw new Error(`custom-editorial.json: invalid draw ${row.draw}`)
+  }
+  forms.push({ first: row.first, aliases })
+  editorialFormOf.set(row.first, row)
+}
+
 const ledgerUrl = data('custom-ids.tsv')
 const priorLedger = readLedger(await readFile(ledgerUrl, 'utf8').catch(() => ''))
 const ledger = assignIds(forms, priorLedger, new Date().toISOString().slice(0, 10))
@@ -371,13 +396,27 @@ for (const row of components) {
 /** @type {Map<string, Set<string>>} */
 const claimed = new Map()
 for (const row of components) for (const written of /** @type {{ subtractions?: string[] }} */ (row).subtractions ?? []) claimed.set(written, (claimed.get(written) ?? new Set()).add(/** @type {string} */ (idOf(row.text))))
+for (const ed of editorialFormOf.values()) for (const written of ed.subtractions ?? []) claimed.set(written, (claimed.get(written) ?? new Set()).add(/** @type {string} */ (idOf(ed.first))))
 for (const row of /** @type {{ subtractions?: string[] }[]} */ (components)) {
   if (!row.subtractions) continue
   row.subtractions = row.subtractions.filter(written => claimed.get(written)?.size === 1)
   if (!row.subtractions.length) delete row.subtractions
 }
-const formRows = forms.map(form => ({ id: /** @type {string} */ (idOf(form.first)), char: formChar(/** @type {string} */ (idOf(form.first))), names: form.aliases }))
-  .sort((a, b) => formNumber(a.id) - formNumber(b.id))
+const formRows = forms.map(form => {
+  const id = /** @type {string} */ (idOf(form.first))
+  const ed = editorialFormOf.get(form.first)
+  const subtractions = ed?.subtractions?.filter(written => claimed.get(written)?.size === 1)
+  return {
+    id, char: formChar(id), names: form.aliases,
+    ...(ed ? {
+      editorial: true,
+      ...(ed.draw ? { draw: ed.draw } : {}),
+      ...(subtractions?.length ? { subtractions } : {}),
+      ...(ed.usedIn ? { usedIn: ed.usedIn } : {}),
+      ...(ed.description ? { description: ed.description } : {}),
+    } : {}),
+  }
+}).sort((a, b) => formNumber(a.id) - formNumber(b.id))
 const retiredRows = ledger.rows.filter(row => row.note.startsWith('merged into') || row.note === 'withdrawn').map(row => ({ id: row.id, note: row.note }))
 
 // Characters: a description that names a custom component, said in another table's notation.

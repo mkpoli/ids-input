@@ -174,7 +174,9 @@ zi.tools' `ids_lv1.txt` at the pinned revision. GPL-2.0-or-later, since CHISE's 
 - `characters`: a description of a character reached from another table's, `{ char, text, in,
   from, basis, of, status, ids, attested }`. `attested` is set where the table named by `in` writes
   that description itself; the rest are in a notation whose table did not write them.
-- `forms`: one row per form, `{ id, char, names }`; `retired` lists numbers no longer given out.
+- `forms`: one row per form, `{ id, char, names }`; project-minted editorial forms from
+  `scripts/data/custom-editorial.json` also carry `editorial`, `draw`, `subtractions`, `usedIn`
+  and `description`. `retired` lists numbers no longer given out.
 - `same`: forms read as one shape where no table confirms it, `{ forms, names, drawing, reason }`,
   from `scripts/data/custom-same.json`; their basis is `editorial`.
 - `strokeLetters`, `chainNames`, `sources`, `counts`.
@@ -195,7 +197,7 @@ it belongs to is a relation between identifiers and never changes one.
 The ledger is append-only. A form keeps the number its first name was given. Two numbers found to
 be one form keep the lower, and the other is retired with `merged into`; a form split in two keeps
 its number on the side with its first name; a number whose first name is gone is `withdrawn`. A
-retired number is not given out again. 1,871 forms: 1,586 with a source's name, 285 without.
+retired number is not given out again. 1,872 forms: 1,586 with a source's name, 286 without.
 
 No source states these equalities. A derived row names the characters behind it, and an editorial one
 the glyphs compared.

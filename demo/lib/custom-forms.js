@@ -102,7 +102,7 @@ export function formRows(doc, mine = [], { forms = null } = {}) {
     /** @type {FormName[]} */
     const names = named.length
       ? named.map(row => ({ text: row.text, source: /** @type {Notation} */ (row.source), ...(row.description ? { description: row.description } : {}) }))
-      : form.names.map(text => ({ text, source: /** @type {const} */ ('unnamed') }))
+      : form.names.map((text, at) => ({ text, source: /** @type {const} */ ('unnamed'), ...(at === 0 && form.description ? { description: form.description } : {}) }))
     /** @type {Map<string, FormEquivalent>} */
     const equal = new Map()
     for (const row of named) for (const item of /** @type {any[]} */ (row.equivalents)) {
@@ -116,7 +116,7 @@ export function formRows(doc, mine = [], { forms = null } = {}) {
         count: Math.max(seen?.count ?? 0, item.count, characters.length), characters, ...(item.id ?? seen?.id ? { id: item.id ?? seen?.id } : {}) })
     }
     const equivalents = [...equal.values()].sort((a, b) => Number(b.status === 'confirmed') - Number(a.status === 'confirmed') || b.count - a.count)
-    const subtractions = [...new Set(named.flatMap(row => /** @type {{ subtractions?: string[] }} */ (row).subtractions ?? []))]
+    const subtractions = [...new Set([...named.flatMap(row => /** @type {{ subtractions?: string[] }} */ (row).subtractions ?? []), ...(form.subtractions ?? [])])]
     const of = origin.get(form.id) ?? []
     // The character one of the form's names is read as, with what that reading rests on.
     const reader = named.find(row => row.character)
@@ -133,15 +133,15 @@ export function formRows(doc, mine = [], { forms = null } = {}) {
       paired.set(other, { other, note: [seen?.note, pair.note].filter(Boolean).join(' · ') })
     }
     const mineHere = [...paired.values()]
-    const usedIn = [...new Set(named.flatMap(row => [.../** @type {string} */ (/** @type {any} */ (row).usedIn ?? row.examples.join(''))]))].join('')
-    const status = named.length > 1 || equivalents.some(item => item.status === 'confirmed') || of.some(other => other.relation === 'confirmed') ? 'confirmed' : equivalents.length || of.length ? 'candidate' : character ? 'editorial' : 'none'
+    const usedIn = [...new Set([...named.flatMap(row => [.../** @type {string} */ (/** @type {any} */ (row).usedIn ?? row.examples.join(''))]), ...[...(form.usedIn ?? '')]])].join('')
+    const status = named.length > 1 || equivalents.some(item => item.status === 'confirmed') || of.some(other => other.relation === 'confirmed') ? 'confirmed' : equivalents.length || of.length ? 'candidate' : character || form.editorial ? 'editorial' : 'none'
     const mentions = derived.get(form.id) ?? []
     const hay = [form.id, `&${form.id};`, ...subtractions, character?.text ?? '', ...names.flatMap(name => [name.text, name.description ?? '']),
       ...equivalents.flatMap(item => [item.text, item.characters.join(''), item.id ?? '']), ...of.map(other => other.id),
       usedIn, ...mentions.flatMap(row => [row.char, ...row.spellings.map(one => one.text)]), ...mineHere.flatMap(pair => [pair.other, pair.note])].join('\n').toLowerCase()
     const foldedHay = forms ? foldText(hay, forms) : undefined
     return {
-      id: form.id, number: Number(form.id.slice(2)), shown: named.find(row => row.draw)?.text ?? form.names[0], names, subtractions, ...(character ? { character } : {}), of, equivalents, yours: mineHere,
+      id: form.id, number: Number(form.id.slice(2)), shown: named.find(row => row.draw)?.text ?? form.draw ?? form.names[0], names, subtractions, ...(character ? { character } : {}), of, equivalents, yours: mineHere,
       uses: [...usedIn].length, usedIn, derived: mentions, status: /** @type {FormRow['status']} */ (status), hay, ...(foldedHay !== undefined ? { foldedHay } : {}),
     }
   }).sort((a, b) => a.number - b.number)
