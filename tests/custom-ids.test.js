@@ -113,6 +113,11 @@ describe('a form written as a character less its other parts', () => {
   })
   it('normalizes a subtraction to the form, alone or inside a description', () => {
     expect(custom.normalize('㇯馬灬')).toBe(`&${id('{51}')};`)
+    expect(custom.normalize('㇯𠹧立')).toBe('&X-02059;')
+    expect(custom.drawable('&X-02059;')).toBe('㇯𠹧立')
+    expect(custom.drawable('㇯𠹧立')).toBe('㇯𠹧立')
+    expect(custom.form('&X-02059;').names).toEqual(['⿵⿻人𠔼口', '⿵冂夻', '⿻冂夻'])
+    expect(custom.describe('&X-02059;')).toMatchObject({ id: 'X-02059', subtractions: ['㇯𠹧立'] })
     expect(custom.normalize('⿰木㇯鸟一')).toBe(`⿰木&${id('{53}')};`)
     expect(custom.normalize('⿰氵㇯㇯𠙖冫几')).toBe(`⿰氵&${id('{51}')};`)
     // A subtraction that names no form, and a text with none, stay as they are.

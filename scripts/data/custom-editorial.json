@@ -1,0 +1,16 @@
+{
+  "format": "ids-input/custom-editorial",
+  "version": 1,
+  "note": "Unencoded forms minted editorially by this project where no upstream table (BabelStone, CHISE, zi.tools) assigns a custom component token.",
+  "rows": [
+    {
+      "first": "⿵⿻人𠔼口",
+      "aliases": ["⿵⿻人𠔼口", "⿵冂夻", "⿻冂夻"],
+      "subtractions": ["㇯𠹧立"],
+      "draw": "㇯𠹧立",
+      "usedIn": "𠹧𠾃𠿧𡂦𡃬𥫐",
+      "description": "bottom of 𠹧 (U+20E67)",
+      "reason": "Recurring composite bottom in 𠹧𠾃𠿧𡂦𡃬𥫐; ㇯𠹧立 isolates the exact shape where 人 crosses the top bar of 𠔼 (⿵冂一)."
+    }
+  ]
+}

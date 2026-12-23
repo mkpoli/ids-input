@@ -45349,6 +45349,23 @@
      "relation": "candidate"
     }
    ]
+  },
+  {
+   "id": "X-02059",
+   "entity": "&X-02059;",
+   "char": "U+F080B",
+   "babelstone": "",
+   "chise": "",
+   "zi_tools": "",
+   "expression": "⿵⿻人𠔼口 ⿵冂夻 ⿻冂夻",
+   "subtractions": "㇯𠹧立",
+   "character": "",
+   "description": "bottom of 𠹧 (U+20E67)",
+   "status": "editorial",
+   "uses": 6,
+   "used_in": "𠹧𠾃𠿧𡂦𡃬𥫐",
+   "equivalents": [],
+   "of": []
   }
  ]
 }

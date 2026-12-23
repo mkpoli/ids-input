@@ -9,7 +9,7 @@ import { customsOf, isComponent, isNode, leaves, parse, write } from './ids.js'
  * @typedef {{ text: string, kind: import('./custom.js').CustomKind, source: string, description?: string, fragment?: string,
  *   uses: number, examples: string[], subtractions?: string[], character?: CustomCharacter, draw?: string, drawApproximate?: boolean, id?: string, char?: string, equivalents: CustomEquivalent[] }} CustomComponent
  * @typedef {{ text: string, char: string, variant?: string, in: string, basis: 'editorial' }} CustomCharacter The encoded character a component is read as a form of, in the notation of `in` (𢎘z); `editorial` marks a reading no table states.
- * @typedef {{ id: string, char: string, names: string[] }} CustomForm One form under its identifier, with every name and confirmed expression it has.
+ * @typedef {{ id: string, char: string, names: string[], editorial?: boolean, draw?: string, subtractions?: string[], usedIn?: string, description?: string }} CustomForm One form under its identifier, with every name and confirmed expression it has.
  * @typedef {{ format: string, version: number, components: CustomComponent[], forms?: CustomForm[] }} CustomComponentsData
  * @typedef {{ text: string, id?: string, description?: string, names: { text: string, source: string | null, editorial?: boolean }[], subtractions: string[] }} CustomPart
  *   One component with the other ways its form is written: each table's name for it (`source`), the
@@ -31,6 +31,7 @@ export function createCustomComponents(data) {
   /** @param {CustomComponent} row */
   const drawOf = row => row.draw === '？' ? row.subtractions?.[0] ?? row.draw : row.draw
   for (const row of data.components) if (row.id && row.draw && !formDraw.has(`&${row.id};`)) formDraw.set(`&${row.id};`, drawOf(row) ?? row.draw)
+  for (const form of data.forms ?? []) if (form.draw && !formDraw.has(`&${form.id};`)) formDraw.set(`&${form.id};`, form.draw)
   /** @type {Map<string, string[]>} */
   const formNames = new Map((data.forms ?? []).map(form => [`&${form.id};`, form.names]))
   /** @type {Map<string, import('./ids.js').Part>} */
@@ -55,6 +56,7 @@ export function createCustomComponents(data) {
   /** @type {Map<string, string>} */
   const subtracted = new Map()
   for (const row of data.components) for (const written of row.subtractions ?? []) if (row.id && !subtracted.has(written)) subtracted.set(written, `&${row.id};`)
+  for (const form of data.forms ?? []) for (const written of form.subtractions ?? []) if (!subtracted.has(written)) subtracted.set(written, `&${form.id};`)
   /** `part` with each subtraction that names a form written as that form's identifier, innermost
    * first. @param {import('./ids.js').Part} part @returns {import('./ids.js').Part} */
   const named = part => {
@@ -113,6 +115,12 @@ export function createCustomComponents(data) {
     for (const written of row.subtractions) if (subtracted.get(written) === `&${row.id};` && !list.includes(written)) list.push(written)
     formSubtractions.set(row.id, list)
   }
+  for (const form of data.forms ?? []) {
+    if (!form.subtractions?.length) continue
+    const list = formSubtractions.get(form.id) ?? []
+    for (const written of form.subtractions) if (subtracted.get(written) === `&${form.id};` && !list.includes(written)) list.push(written)
+    formSubtractions.set(form.id, list)
+  }
   return {
     /**
      * A component, or a form's identifier, with the other ways the same form is written. Undefined
@@ -127,7 +135,7 @@ export function createCustomComponents(data) {
       const names = (form?.names ?? []).filter(name => name !== text).map(name => ({ text: name, source: by.get(name)?.source ?? null }))
       const read = [row, ...(form?.names ?? []).map(name => by.get(name))].map(one => one?.character).find(Boolean)
       if (read && read.text !== text && !names.some(name => name.text === read.text)) names.push({ text: read.text, source: read.in, editorial: true })
-      const description = row?.description ?? form?.names.map(name => by.get(name)?.description).find(Boolean)
+      const description = row?.description ?? form?.description ?? form?.names.map(name => by.get(name)?.description).find(Boolean)
       // The shortest subtractions first: one part taken from a common character reads soonest.
       const subtractions = [...(id ? formSubtractions.get(id) ?? [] : [])].sort((a, b) => [...a].length - [...b].length)
       return { text, ...(id ? { id } : {}), ...(description ? { description } : {}), names, subtractions }
