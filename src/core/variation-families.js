@@ -164,6 +164,14 @@ export function zheOccurrences(part) {
   return sites
 }
 
+/** The description `hosts` gives a character, a compatibility ideograph taking its unified character's
+ * where it has none of its own.
+ * @param {Record<string, string>} hosts @param {string} key @returns {string | null} */
+function hostDescription(hosts, key) {
+  for (const char of [key, key.normalize('NFC')]) if (Object.hasOwn(hosts, char)) return hosts[char]
+  return null
+}
+
 /** Replace the component at `path` inside `node`, expanding the characters `hosts` describes along `path` as needed.
  * @param {import('./ids.js').Part} node @param {readonly number[]} path @param {string} target
  * @param {Record<string, string>} hosts
@@ -174,8 +182,9 @@ function replaceInHost(node, path, target, hosts) {
   if (!path.length) {
     if (typeof clean === 'string') {
       const key = hostKey(clean)
-      if (Object.hasOwn(hosts, key)) {
-        const sub = parse(hosts[key], { open: true }).tree
+      const described = hostDescription(hosts, key)
+      if (described) {
+        const sub = parse(described, { open: true }).tree
         if (sub == null) return null
         const replaced = replaceInHost(sub, [], target, hosts)
         return replaced == null ? null : withMarks(replaced, marks)
@@ -185,7 +194,7 @@ function replaceInHost(node, path, target, hosts) {
   }
   if (typeof clean === 'string') {
     const key = hostKey(clean)
-    const expanded = Object.hasOwn(hosts, key) ? hosts[key] : null
+    const expanded = hostDescription(hosts, key)
     if (!expanded) return null
     const sub = parse(expanded, { open: true }).tree
     if (sub == null) return null
@@ -229,7 +238,10 @@ export function gaoOccurrences(part) {
     if (named) sites.push({ path, form: named.id })
     else if (key === '告') sites.push({ path, form: null })
     else if (key === '吿') sites.push({ path, form: 'encoded' })
-    else if (Object.hasOwn(GAO_HOSTS, key)) walk(parse(GAO_HOSTS[key]).tree, path)
+    else {
+      const described = hostDescription(GAO_HOSTS, key)
+      if (described) walk(parse(described).tree, path)
+    }
   }
   walk(part, [])
   return sites

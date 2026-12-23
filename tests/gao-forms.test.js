@@ -42,6 +42,13 @@ it('opens an encoded character down to its 告', () => {
   }
 })
 
+it('opens a compatibility ideograph and its variation sequence', () => {
+  for (const char of ['\u{2F903}', '浩\uFE00']) {
+    expect(gaoOccurrences(char)).toEqual([{ path: [1], form: null }])
+    expect(write(chooseVariation(char, familiesOf(char)[0], 'gap'))).toBe(`⿰氵${GAP}`)
+  }
+})
+
 it('addresses each 告 of a description apart', () => {
   const part = parse('⿰告告').tree
   const families = familiesOf(part)
