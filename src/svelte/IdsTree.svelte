@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, gaoOutline, readFormSpelling, shiOutline, suiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
+  import { coveredEntries, rateFormsOfPart, formSpelling, gaoOutline, readFormSpelling, shiOutline, suiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -77,9 +77,12 @@
       seen.add(form.write)
       forms.push(form)
     }
-    // 告 alone, with no variation sequence beside it, is what its family's own button writes.
-    const whole = familiesOf(part, path).some(family => family.occurrence?.kind === 'gao' && !family.occurrence.path.length)
-    return whole && forms.filter(form => !form.entry).length === 1 ? forms.filter(form => form.entry) : forms
+    // The character and its variation sequences are left out where the families of its forms already show each.
+    const families = familiesOf(part, path).filter(family => family.occurrence)
+    const own = forms.filter(form => !form.entry)
+    const shown = new Set(families.flatMap(family => [...family.subjects, ...family.forms.map(form => form.text)]))
+    const repeats = own.every(form => shown.has(form.write)) || (own.length === 1 && families.some(family => !family.occurrence?.path.length))
+    return repeats ? forms.filter(form => form.entry) : forms
   }
   /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
    * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
@@ -93,14 +96,10 @@
   function occurrenceForms(part, path) {
     if (!ucv || typeof part !== 'string') return []
     const families = familiesOf(part, path)
-    const hasSilkFamily = families.some(f => f.occurrence?.kind === 'silk')
-    const hasYaoFamily = families.some(f => f.occurrence?.kind === 'yao')
-    const hasSiFamily = families.some(f => f.occurrence?.kind === 'si')
-    const hasSuiFamily = families.some(f => f.occurrence?.kind === 'sui')
-    const hasGaoFamily = families.some(f => f.occurrence?.kind === 'gao')
+    const covered = coveredEntries(families)
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
-      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')) && !(hasGaoFamily && form.entry === '70'))
+      .filter(form => !covered.has(form.entry ?? ''))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -435,8 +434,7 @@
     ...familiesOf(menuPart, menu?.path),
     ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
   ])
-  const hasZheFamily = $derived(menuFamilies.some(family => family.occurrence?.kind === 'zhe'))
-  const menuForms = $derived(rawMenuForms.filter(form => (!menuUcv408 || form.entry !== '408') && (!hasZheFamily || form.entry !== '241')))
+  const menuForms = $derived(rawMenuForms.filter(form => !menuUcv408 || form.entry !== '408'))
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {

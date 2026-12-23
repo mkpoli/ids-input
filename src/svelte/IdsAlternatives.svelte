@@ -120,7 +120,9 @@
       }
     }
     const covered = showFamilies ? coveredEntries(families) : new Set()
-    return items.filter(item => !item.ucv.length || !item.ucv.every(entry => covered.has(entry.id)))
+    // A family of the whole part offers its forms by themselves, whichever list else names them.
+    const offered = new Set(showFamilies ? families.filter(family => family.occurrence && !family.occurrence.path.length).flatMap(family => family.forms.map(form => form.text)) : [])
+    return items.filter(item => !offered.has(item.write ?? '') && (!item.ucv.length || !item.ucv.every(entry => covered.has(entry.id))))
   })
 
   /** Hover/focus detail popover state (top-layer popover="hint", WCAG 1.4.13 hoverable & dismissible). */
