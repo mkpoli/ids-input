@@ -40,7 +40,18 @@ jobs:
           sed -i -E "s|(\"@han-compose/composer\": \"github:mkpoli/han-compose#)[0-9a-f]+|\1$head|" package.json
           jq -e --arg v "github:mkpoli/han-compose#$head" '.dependencies["@han-compose/composer"] == $v' package.json
           bun install
-          git diff --quiet -- package.json bun.lock || echo 'moved=true' >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet -- package.json bun.lock; then
+            echo 'moved=true' >> "$GITHUB_OUTPUT"
+            # Bump CARD_VERSION so edge-cached OG cards redraw with the new composer.
+            node -e "
+              const fs = require('node:fs');
+              const p = 'worker/card-version.js';
+              const s = fs.readFileSync(p, 'utf8');
+              const next = s.replace(/CARD_VERSION = 'v(\d+)'/, (_, n) => \`CARD_VERSION = 'v\${Number(n) + 1}'\`);
+              if (next === s) throw new Error('CARD_VERSION not matched');
+              fs.writeFileSync(p, next);
+            "
+          fi
           echo "head=$(jq -r '.gitHead[:12]' node_modules/@han-compose/composer/package.json)" >> "$GITHUB_OUTPUT"
       - if: steps.update.outputs.moved
         run: bun run verify && bun run build:site && node tests/worker-og-runtime.mjs
@@ -51,6 +62,7 @@ jobs:
           path: |
             package.json
             bun.lock
+            worker/card-version.js
   # Nothing is installed here: this job alone can write.
   take:
     needs: check
@@ -78,7 +90,8 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           mv lock/package.json package.json
           mv lock/bun.lock bun.lock
-          git commit --quiet -m "chore(composer): han-compose $HEAD" -- package.json bun.lock
+          mv lock/worker/card-version.js worker/card-version.js
+          git commit --quiet -m "chore(composer): han-compose $HEAD" -- package.json bun.lock worker/card-version.js
           git pull --quiet --rebase origin main
           git push --quiet origin HEAD:main
       # A push made with this job's token starts no workflow. A commit with no Deploy run is deployed
