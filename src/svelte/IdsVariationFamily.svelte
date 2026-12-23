@@ -97,7 +97,7 @@
           onfocus={() => preview(null)} onblur={() => onpreview?.(null)}>{host}</button>
       {/if}
     </div>
-    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3}>
+    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3} class:four={family.occurrence && family.forms.length > 4}>
       {#each family.forms as form (form.id)}
         {@const label = spelling(form.text)}
         {@const note = form.outline || family.occurrence ? '' : caption(form.text)}
@@ -143,6 +143,7 @@
   .rate-original{font-family:var(--_font);padding:1px 5px}
   .rate-grid{display:grid;grid-template-columns:repeat(2,54px);width:fit-content;gap:4px}
   .rate-grid.three{grid-template-columns:repeat(3,54px)}
+  .rate-grid.four{grid-template-columns:repeat(4,54px)}
   .rate-grid button{display:flex;align-items:center;justify-content:center;width:54px;height:54px;aspect-ratio:1;font-size:42px;padding:4px;box-sizing:border-box}
   .rate-grid svg{width:42px;height:42px;fill:currentColor}
   .rate-grid:has(.form-caption){grid-template-columns:repeat(2,minmax(64px,auto));width:auto}

@@ -5,7 +5,10 @@ import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-oc
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import { siOccurrences, selectSi } from '@han-compose/composer/si-occurrences'
 import { siFamily } from '@han-compose/composer/si-catalogue'
+import { suiOccurrences, selectSui } from '@han-compose/composer/sui-occurrences'
+import { suiFamily } from '@han-compose/composer/sui-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
+import suiIcons from './sui-icons.json' with { type: 'json' }
 import shiTopIcons from './shi-top-icons.json' with { type: 'json' }
 import yiTopIcons from './yi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
@@ -34,6 +37,11 @@ const XIAO_FORMS = [
   { id: 'small', text: '小', glyph: '小', outline: silkBottomIcons.small },
   { id: 'straight', text: '𡭔', glyph: '𡭔', outline: silkBottomIcons.straight },
 ]
+/** 夂, 夊, 攵, 文 and 攴; the hooked 夊 and 文 have no code point, so they show by outline alone.
+ * @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const SUI_FORMS = suiFamily.forms.map(({ id, text }) => ({
+  id, text, ...(text.startsWith('&') ? {} : { glyph: text }), outline: /** @type {Record<string, { viewBox: string, d: string }>} */ (suiIcons)[id],
+}))
 /** @type {readonly import('../adapter/types.js').VariationChoice[]} */
 const SHI_FORMS = [
   { id: 'dot', text: '&VR-793B-01;', outline: shiTopIcons.dot },
@@ -254,6 +262,13 @@ export function xiaoOccurrences(part) {
   }
   walk(part, [])
   return sites
+}
+
+/** The outline shown for hooked 夊 or 文 until the face's own drawing loads.
+ * @param {string} part */
+export function suiOutline(part) {
+  const base = withoutMarks(part)
+  return SUI_FORMS.find(form => !form.glyph && form.text === base)?.outline ?? null
 }
 
 /** Fallback SVG outline for a `礻` top-variant entity leaf, or null for any other part.
@@ -543,6 +558,20 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'si', path: site.path, form: site.form, index, count: siSites.length },
     })
   }
+  const suiSites = suiOccurrences(text)
+  for (const [index, site] of suiSites.entries()) {
+    if (!site.path.length && groups.some(group => group.id === suiFamily.id)) {
+      available.splice(available.findIndex(group => group.id === suiFamily.id), 1)
+    }
+    available.push({
+      id: suiFamily.id + '@' + site.path.join('.'),
+      label: '夂',
+      ucv: '92',
+      subjects: suiFamily.subjects,
+      forms: SUI_FORMS,
+      occurrence: { kind: 'sui', path: site.path, form: site.form, index, count: suiSites.length },
+    })
+  }
   return available
 }
 
@@ -599,6 +628,10 @@ export function chooseVariation(part, family, form) {
     }
     if (family.occurrence.kind === 'si') {
       const next = selectSi(formSpelling(part), [...family.occurrence.path], form)
+      return next ? readFormSpelling(part, next) : null
+    }
+    if (family.occurrence.kind === 'sui') {
+      const next = selectSui(formSpelling(part), [...family.occurrence.path], form)
       return next ? readFormSpelling(part, next) : null
     }
     if (family.occurrence.kind === 'xiao') {
