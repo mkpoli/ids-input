@@ -355,7 +355,7 @@
   function openMenu(path, x, y) {
     if (editor.disabled) return
     // Placed where it opened, over everything (so no scrolled or clipped box moves or cuts it), kept inside the window.
-    const W = 260, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
+    const W = 270, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
     menu = { path, x: Math.max(8, Math.min(x, innerWidth - W - 8)), y: Math.max(8, Math.min(y, innerHeight - H - 8)) }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -365,7 +365,7 @@
     if (editor.disabled) return
     const groups = formGroups(formsOf(partAt(editor.tree, path), path)), r = anchor.getBoundingClientRect()
     const familyH = familyHeight(partAt(editor.tree, path), path)
-    const W = Math.max(familyH ? 248 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
+    const W = Math.max(familyH ? 270 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
     const H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, familyH + 10)
     menu = { path, forms: true, x: Math.max(8, Math.min(r.left, innerWidth - W - 8)), y: r.bottom + 4 + H > innerHeight - 8 ? Math.max(8, r.top - H - 4) : r.bottom + 4 }
     editor.choose(path, { toggle: false })
