@@ -106,7 +106,7 @@
           {disabled} title={note ? `${label} · ${note}` : label} aria-label={note ? `${label}, ${note}` : label} onclick={() => choose(form.id)}
           onpointerenter={() => preview(form.id)} onpointerleave={() => onpreview?.(null)}
           onfocus={() => preview(form.id)} onblur={() => onpreview?.(null)}>
-          {#if family.occurrence?.kind === 'silk'}
+          {#if family.occurrence?.kind === 'silk' || family.occurrence?.kind === 'xiao'}
             <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
               {#await silkParts}
                 {#if form.outline}<path d={form.outline.d} />{/if}

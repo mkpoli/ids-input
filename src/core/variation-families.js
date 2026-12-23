@@ -24,6 +24,11 @@ const GRASS_FORMS = [
   { id: 'split', text: grassIVS.split, glyph: '⺿' },
   { id: 'inward', text: grassIVS.inward, glyph: '⻀' },
 ]
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const XIAO_FORMS = [
+  { id: 'small', text: '小', glyph: '小', outline: silkBottomIcons.small },
+  { id: 'straight', text: '𡭔', glyph: '𡭔', outline: silkBottomIcons.straight },
+]
 /** @type {Record<string, string>} */
 const GRASS_FORM_TEXT = {
   connected: grassIVS.connected,
@@ -181,6 +186,34 @@ export function grassOccurrences(part, place) {
   return sites
 }
 
+/** Walk `part` and find every hooked `小` or hookless `𡭔` leaf occurrence.
+ * @param {import('./ids.js').Part | undefined} part
+ * @returns {{ path: number[], form: 'small' | 'straight' }[]} */
+export function xiaoOccurrences(part) {
+  if (part == null) return []
+  /** @type {{ path: number[], form: 'small' | 'straight' }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null} node @param {number[]} path */
+  const walk = (node, path) => {
+    if (node == null) return
+    if (typeof node === 'string') {
+      const base = /** @type {string} */ (withoutMarks(node))
+      if (base === '小') sites.push({ path, form: 'small' })
+      else if (base === '𡭔') sites.push({ path, form: 'straight' })
+      return
+    }
+    if (isNode(node)) {
+      for (let i = 0; i < node.parts.length; i++) walk(node.parts[i], [...path, i])
+    }
+  }
+  walk(part, [])
+  return sites
+}
+
+/** Whether `path` lies at or inside `prefix`.
+ * @param {readonly number[]} path @param {readonly number[]} prefix */
+const withinPath = (path, prefix) => prefix.length <= path.length && prefix.every((step, i) => path[i] === step)
+
 /** Positional plain-character families indexed by `${place}\t${char}` for both the full component
  * and each positional form. Full-form entities (`&HC-...-full;`) and compatibility ideographs are
  * omitted so the picker writes plain characters (`𥫗` vs `竹`). */
@@ -305,6 +338,16 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'silk', path: site.path, form: site.form, index, count: silkSites.length },
     })
   }
+  const xiaoSites = xiaoOccurrences(part).filter(site => !silkSites.some(silk => withinPath(site.path, silk.path)))
+  for (const [index, site] of xiaoSites.entries()) {
+    available.push({
+      id: 'xiao/hook@' + site.path.join('.'),
+      label: '小',
+      subjects: ['小'],
+      forms: XIAO_FORMS,
+      occurrence: { kind: 'xiao', path: site.path, form: site.form, index, count: xiaoSites.length },
+    })
+  }
   const grassSites = grassOccurrences(part, context?.place)
   for (const [index, site] of grassSites.entries()) {
     if (!site.path.length) {
@@ -388,6 +431,18 @@ export function chooseVariation(part, family, form) {
     }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
+    }
+    if (family.occurrence.kind === 'xiao') {
+      const target = form === 'straight' ? '𡭔' : '小'
+      if (part == null) return null
+      if (!family.occurrence.path.length) {
+        return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
+      }
+      const clean = withoutMarks(part)
+      const existing = partAt(clean, [...family.occurrence.path])
+      const replacement = existing != null ? withMarks(target, marksOf(existing)) : target
+      const updated = replaceAt(clean, [...family.occurrence.path], replacement)
+      return updated == null ? null : withMarks(updated, marksOf(part))
     }
     if (form === 'u4e48') {
       const expanded = selectYao(formSpelling(part), [...family.occurrence.path], family.occurrence.form === 'detached' ? 'folded' : 'detached')
