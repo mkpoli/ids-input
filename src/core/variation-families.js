@@ -489,7 +489,8 @@ export function variationFamiliesOfPart(part, lookup, context) {
     }
     available.push({
       id: siFamily.id + '@' + site.path.join('.'),
-      label: '巳 · UCV 120–123',
+      label: '巳',
+      ucv: '120',
       subjects: siFamily.subjects,
       forms: siForms,
       occurrence: { kind: 'si', path: site.path, form: site.form, index, count: siSites.length },
