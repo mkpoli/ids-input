@@ -3,6 +3,8 @@ import { yaoOccurrences, selectYao } from '@han-compose/composer/yao-occurrences
 import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
+import { siOccurrences, selectSi } from '@han-compose/composer/si-occurrences'
+import { siFamily } from '@han-compose/composer/si-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
 import shiTopIcons from './shi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
@@ -479,6 +481,20 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'zhe', path: site.path, form: site.form, index, count: zheSites.length },
     })
   }
+  const siSites = siOccurrences(text)
+  const siForms = siFamily.forms.map(form => ({ id: form.id, text: form.text, glyph: form.text }))
+  for (const [index, site] of siSites.entries()) {
+    if (!site.path.length && groups.some(group => group.id === siFamily.id)) {
+      available.splice(available.findIndex(group => group.id === siFamily.id), 1)
+    }
+    available.push({
+      id: siFamily.id + '@' + site.path.join('.'),
+      label: '巳 · UCV 120–123',
+      subjects: siFamily.subjects,
+      forms: siForms,
+      occurrence: { kind: 'si', path: site.path, form: site.form, index, count: siSites.length },
+    })
+  }
   return available
 }
 
@@ -532,6 +548,10 @@ export function chooseVariation(part, family, form) {
     }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
+    }
+    if (family.occurrence.kind === 'si') {
+      const next = selectSi(formSpelling(part), [...family.occurrence.path], form)
+      return next ? readFormSpelling(part, next) : null
     }
     if (family.occurrence.kind === 'xiao') {
       const target = form === 'straight' ? '𡭔' : '小'
