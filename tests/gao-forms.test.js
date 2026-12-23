@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test'
 import { parse, write } from '../src/core/ids.js'
-import { chooseVariation, gaoOccurrences, gaoOutline, variationFamiliesOfPart } from '../src/core/variation-families.js'
+import { chooseVariation, coveredEntries, gaoOccurrences, gaoOutline, variationFamiliesOfPart } from '../src/core/variation-families.js'
 
 const PLAIN = '&VR-544A-01;', GAP = '&VR-544A-02;', JOINED = '&VR-544A-03;'
 const familiesOf = part => variationFamiliesOfPart(part).filter(family => family.occurrence?.kind === 'gao')
@@ -16,18 +16,20 @@ it('finds 告, 吿 and each named stem, inside encoded characters too', () => {
   expect(gaoOccurrences(null)).toEqual([])
 })
 
-it('offers three stems with their own drawings', () => {
+it('offers each shape once, tagging those UCV 70 lists', () => {
   const [family] = familiesOf('告')
-  expect(family.forms.map(form => form.id)).toEqual(['plain', 'gap', 'joined'])
-  expect(new Set(family.forms.map(form => form.outline?.d)).size).toBe(3)
-  expect([PLAIN, GAP, JOINED].map(text => gaoOutline(text)?.d)).toEqual(family.forms.map(form => form.outline.d))
+  expect(family.forms.map(form => form.id)).toEqual(['plain', 'gap', 'joined', 'u9fb4'])
+  expect(family.forms.filter(form => form.ucv === '70').map(form => form.id)).toEqual(['plain', 'gap', 'u9fb4'])
+  expect([...coveredEntries([family])]).toEqual(['70'])
+  expect(new Set(family.forms.map(form => form.outline?.d)).size).toBe(4)
+  expect([PLAIN, GAP, JOINED].map(text => gaoOutline(text)?.d)).toEqual(family.forms.slice(0, 3).map(form => form.outline.d))
   expect(gaoOutline('告')).toBeNull()
   expect(gaoOutline(undefined)).toBeNull()
 })
 
 it('switches between stems and back to 告, keeping marks', () => {
   let part = parse('⿰木告').tree
-  for (const [id, written] of [['gap', `⿰木${GAP}`], ['joined', `⿰木${JOINED}`], ['plain', `⿰木${PLAIN}`], [null, '⿰木告']]) {
+  for (const [id, written] of [['gap', `⿰木${GAP}`], ['joined', `⿰木${JOINED}`], ['plain', `⿰木${PLAIN}`], ['u9fb4', '⿰木⿱𠂒龴'], [null, '⿰木告']]) {
     part = chooseVariation(part, familiesOf(part)[0], id)
     expect(write(part)).toBe(written)
   }

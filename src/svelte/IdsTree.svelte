@@ -77,7 +77,9 @@
       seen.add(form.write)
       forms.push(form)
     }
-    return forms
+    // 告 alone, with no variation sequence beside it, is what its family's own button writes.
+    const whole = familiesOf(part, path).some(family => family.occurrence?.kind === 'gao' && !family.occurrence.path.length)
+    return whole && forms.filter(form => !form.entry).length === 1 ? forms.filter(form => form.entry) : forms
   }
   /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
    * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
@@ -95,9 +97,10 @@
     const hasYaoFamily = families.some(f => f.occurrence?.kind === 'yao')
     const hasSiFamily = families.some(f => f.occurrence?.kind === 'si')
     const hasSuiFamily = families.some(f => f.occurrence?.kind === 'sui')
+    const hasGaoFamily = families.some(f => f.occurrence?.kind === 'gao')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
-      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')))
+      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')) && !(hasGaoFamily && form.entry === '70'))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -129,7 +132,7 @@
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
   const familiesOf = (part, path) => variationFamiliesOfPart(part, editor.adapter.variationFamilies, { place: path ? placeAt(editor.tree, path) : null })
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
-  const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? 3 : 2)), 0)
+  const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? group.forms.length > 4 || group.occurrence.kind === 'gao' ? 4 : 3 : 2)), 0)
   /** The forms under one heading each: the character and its variation sequences, then each entry's.
    * @param {import('../core/forms.js').ComponentForm[]} forms */
   function formGroups(forms) {

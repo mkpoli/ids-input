@@ -117,10 +117,14 @@ const ZHE_HOSTS = zheHostsData.descriptions
 const ZHE_PLAIN_NODES = new Set(['⿱耂日'])
 const ZHE_DOTTED_NODES = new Set(['⿻者丶', '⿱⿸耂丶日', '⿻⿱耂日丶'])
 
-/** 告 with its stem on the bar, clear of 口, or joined to it (UCV 70).
+/** 告 with its stem on the bar, clear of 口 or joined to it, and with 龴 for 口. UCV 70 lists all but the joined one.
  * @type {readonly import('../adapter/types.js').VariationChoice[]} */
-export const GAO_FORMS = /** @type {const} */ ([['plain', '&VR-544A-01;'], ['gap', '&VR-544A-02;'], ['joined', '&VR-544A-03;']])
-  .map(([id, text]) => ({ id, text, outline: gaoIcons[id] }))
+export const GAO_FORMS = [
+  { id: 'plain', text: '&VR-544A-01;', ucv: '70', outline: gaoIcons.plain },
+  { id: 'gap', text: '&VR-544A-02;', ucv: '70', outline: gaoIcons.gap },
+  { id: 'joined', text: '&VR-544A-03;', outline: gaoIcons.joined },
+  { id: 'u9fb4', text: '⿱𠂒龴', ucv: '70', outline: gaoIcons.u9fb4 },
+]
 /** @type {Record<string, string>} */
 const GAO_HOSTS = gaoHostsData.descriptions
 
@@ -181,7 +185,7 @@ function hostDescription(hosts, key) {
 }
 
 /** Replace the component at `path` inside `node`, expanding the characters `hosts` describes along `path` as needed.
- * @param {import('./ids.js').Part} node @param {readonly number[]} path @param {string} target
+ * @param {import('./ids.js').Part} node @param {readonly number[]} path @param {import('./ids.js').Part} target
  * @param {Record<string, string>} hosts
  * @returns {import('./ids.js').Part | null} */
 function replaceInHost(node, path, target, hosts) {
@@ -220,6 +224,12 @@ function replaceInHost(node, path, target, hosts) {
   return withMarks({ ...clean, parts }, marks)
 }
 
+/** The UCV entries whose every form `families` offer place by place, so a list beside them leaves those entries out.
+ * @param {readonly import('../adapter/types.js').VariationFamily[]} families @returns {Set<string>} */
+export function coveredEntries(families) {
+  return new Set(families.filter(family => ['zhe', 'gao'].includes(family.occurrence?.kind ?? '')).flatMap(family => [family.ucv, ...family.forms.map(form => form.ucv)]).filter(id => id !== undefined))
+}
+
 /** Outline of a 告 whose stem is named (`&VR-544A-02;`), or null for any other part.
  * @param {string | null | undefined} part */
 export function gaoOutline(part) {
@@ -237,14 +247,17 @@ export function gaoOccurrences(part) {
   /** @param {import('./ids.js').Part | null | undefined} node @param {number[]} path */
   const walk = (node, path) => {
     if (node == null) return
+    const named = GAO_FORMS.find(form => form.text === write(/** @type {import('./ids.js').Part} */ (withoutMarks(node))))
+    if (named) {
+      sites.push({ path, form: named.id })
+      return
+    }
     if (isNode(node)) {
       node.parts.forEach((child, i) => walk(child, [...path, i]))
       return
     }
     const key = hostKey(/** @type {string} */ (withoutMarks(node)))
-    const named = GAO_FORMS.find(form => form.text === key)
-    if (named) sites.push({ path, form: named.id })
-    else if (key === '告') sites.push({ path, form: null })
+    if (key === '告') sites.push({ path, form: null })
     else if (key === '吿') sites.push({ path, form: 'encoded' })
     else {
       const described = hostDescription(GAO_HOSTS, key)
@@ -689,7 +702,8 @@ export function chooseVariation(part, family, form) {
     }
     if (family.occurrence.kind === 'gao') {
       const target = form === null ? '告' : GAO_FORMS.find(choice => choice.id === form)?.text
-      return part == null || !target ? null : replaceInHost(part, family.occurrence.path, target, GAO_HOSTS)
+      const written = target ? parse(target, { open: true }).tree : null
+      return part == null || written == null ? null : replaceInHost(part, family.occurrence.path, written, GAO_HOSTS)
     }
     if (family.occurrence.kind === 'silk') {
       return readFormSpelling(part, selectSilkBottom(formSpelling(part), [...family.occurrence.path], form))
