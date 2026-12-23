@@ -25,7 +25,7 @@
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
   import { partChoices } from '../core/ucv-parts.js'
-  import { componentForms, drawnForm, bundledIvsForm } from '../core/forms.js'
+  import { componentForms, drawnForm, identifiedForms, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
@@ -72,7 +72,7 @@
     if (!ucv) return existing
     const forms = typeof part === 'string' ? existing.filter(form => !form.unifiable) : [...existing]
     const seen = new Set(forms.map(form => form.write))
-    for (const form of typeof part === 'string' ? occurrenceForms(part, path) : framedForms(path)) {
+    for (const form of typeof part === 'string' ? identifiedForms(occurrenceForms(part, path), existing) : framedForms(path)) {
       if (seen.has(form.write) || (unnamed(form.write) && drawable.get(form.write) !== true)) continue
       seen.add(form.write)
       forms.push(form)

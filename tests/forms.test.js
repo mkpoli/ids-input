@@ -189,3 +189,16 @@ it('offers plain 天 and VS17 once each, even without exported variation data', 
     expect(componentForms(part, { ucv }).map(form => form.write)).toEqual(['天', long, '夭'])
   }
 })
+
+import { identifiedForms } from '../src/core/forms.js'
+import { occurrenceChoices } from '../src/core/ucv-choice.js'
+
+it('offers an entry form only an outline draws by the identifier that draws it', () => {
+  const listed = occurrenceChoices(ucv, '壬', []).flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))
+  expect(listed.map(form => form.write)).toContain('&GW-u58ec-t;')
+  const forms = identifiedForms(listed, componentForms('壬', { ucv, variants: true }))
+  expect(forms.map(form => form.write)).toEqual(['壬q0012', '王', '𡈼'])
+  expect(formedText('⿰氵' + forms[0].write, ucv)).toBe('⿰氵&GW-u58ec-t;')
+  // Where no identifier may be written, the glyph reference stays.
+  expect(identifiedForms(listed, componentForms('壬', { ucv }))).toEqual(listed)
+})

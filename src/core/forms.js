@@ -111,6 +111,17 @@ export function componentForms(part, { sequences = null, ucv = null, variants = 
   return forms.length > 1 ? forms : []
 }
 
+/**
+ * An entry's forms as a component is written with them: a form only an outline draws, offered by its
+ * glyph reference, takes the component's variant identifier where `forms` has one for it, since
+ * that is the spelling `formed` draws (&GW-u58ec-t; at 壬 is 壬q0012).
+ * @param {ComponentForm[]} listed @param {ComponentForm[]} forms @returns {ComponentForm[]}
+ */
+export function identifiedForms(listed, forms) {
+  const named = new Map(forms.filter(form => form.kind === 'variant').map(form => [`${form.entry} ${glyphReference(form.glyph ?? '')}`, form]))
+  return listed.map(form => named.get(`${form.entry} ${form.write}`) ?? form)
+}
+
 /** The form among `forms` a component is written as, or undefined. @param {ComponentForm[]} forms @param {string} part */
 export const writtenForm = (forms, part) => {
   const written = variationOf(part)
