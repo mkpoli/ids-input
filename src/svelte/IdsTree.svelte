@@ -710,7 +710,7 @@
     :is(.ids-node,.ids-part)[data-drop]::after{display:none}
   }
 
-  .ids-menu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
+  .ids-menu{box-sizing:border-box;position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
     border:1px solid var(--_line);border-radius:10px;background:var(--_surface);box-shadow:0 10px 30px rgb(0 0 0 / .18)}
   .ids-menu-title{margin:2px 6px 4px;font-size:11px;color:var(--_muted)}
   .ids-menu-ucv{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
