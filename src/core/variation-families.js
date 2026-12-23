@@ -41,8 +41,14 @@ const XIAO_FORMS = [
 ]
 /** 夂, 夊, 攵, 文 and 攴; the hooked 夊 and 文 have no code point, so they show by outline alone.
  * @type {readonly import('../adapter/types.js').VariationChoice[]} */
+/** The UCV entries listing each form of the families whose forms come from several.
+ * @type {Record<string, string>} */
+const FORM_ENTRIES = {
+  夂: '92, 194', 夊: '92', 攵: '194, 405', 文: '194', 攴: '405',
+  巳: '121, 123', 己: '120, 121, 122', 已: '122', 㔾: '120, 123',
+}
 const SUI_FORMS = suiFamily.forms.map(({ id, text }) => ({
-  id, text, ...(text.startsWith('&') ? {} : { glyph: text }), outline: /** @type {Record<string, { viewBox: string, d: string }>} */ (suiIcons)[id],
+  id, text, ...(FORM_ENTRIES[text] ? { ucv: FORM_ENTRIES[text] } : {}), ...(text.startsWith('&') ? {} : { glyph: text }), outline: /** @type {Record<string, { viewBox: string, d: string }>} */ (suiIcons)[id],
 }))
 /** @type {readonly import('../adapter/types.js').VariationChoice[]} */
 const SHI_FORMS = [
@@ -635,9 +641,8 @@ export function variationFamiliesOfPart(part, lookup, context) {
     available.push({
       id: siFamily.id + '@' + site.path.join('.'),
       label: '巳',
-      ucv: '120',
       subjects: siFamily.subjects,
-      forms: siForms,
+      forms: siForms.map(form => ({ ...form, ucv: FORM_ENTRIES[form.text] })),
       occurrence: { kind: 'si', path: site.path, form: site.form, index, count: siSites.length },
     })
   }
@@ -649,7 +654,6 @@ export function variationFamiliesOfPart(part, lookup, context) {
     available.push({
       id: suiFamily.id + '@' + site.path.join('.'),
       label: '夂',
-      ucv: '92',
       subjects: suiFamily.subjects,
       forms: SUI_FORMS,
       occurrence: { kind: 'sui', path: site.path, form: site.form, index, count: suiSites.length },

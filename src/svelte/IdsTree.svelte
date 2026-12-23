@@ -78,10 +78,10 @@
       forms.push(form)
     }
     // The character and its variation sequences are left out where the families of its forms already show each.
-    const families = familiesOf(part, path).filter(family => family.occurrence)
+    const families = familiesOf(part, path)
     const own = forms.filter(form => !form.entry)
     const shown = new Set(families.flatMap(family => [...family.subjects, ...family.forms.map(form => form.text)]))
-    const repeats = own.every(form => shown.has(form.write)) || (own.length === 1 && families.some(family => !family.occurrence?.path.length))
+    const repeats = own.every(form => shown.has(form.write)) || (own.length === 1 && families.some(family => family.occurrence && !family.occurrence.path.length))
     return repeats ? forms.filter(form => form.entry) : forms
   }
   /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
@@ -132,19 +132,8 @@
   const familiesOf = (part, path) => variationFamiliesOfPart(part, editor.adapter.variationFamilies, { place: path ? placeAt(editor.tree, path) : null })
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
   const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? group.forms.length > 4 || group.occurrence.kind === 'gao' ? 4 : 3 : 2)), 0)
-  /** The forms under one heading each: the character and its variation sequences, then each entry's.
-   * @param {import('../core/forms.js').ComponentForm[]} forms */
-  function formGroups(forms) {
-    /** @type {{ key: string, title: string | null, entry: string | null, forms: import('../core/forms.js').ComponentForm[] }[]} */
-    const groups = []
-    for (const form of forms) {
-      const key = form.entry ? `${form.unifiable ? 'UCV' : 'NUCV'} ${form.entry}` : ''
-      const group = groups.find(found => found.key === key)
-      if (group) group.forms.push(form)
-      else groups.push({ key, title: key || null, entry: form.entry ?? null, forms: [form] })
-    }
-    return groups
-  }
+  /** The height the listed forms take, heading included. @param {import('../core/forms.js').ComponentForm[]} forms */
+  const formsHeight = forms => forms.length ? 36 + Math.ceil(forms.length / 6) * 49 : 0
   /** Compute the replacement Part for a UCV/IVD menu form without mutating the editor.
    * @param {import('../core/forms.js').ComponentForm} form @param {Path} path @returns {Part | null} */
   function formReplacement(form, path) {
@@ -358,7 +347,7 @@
   function openMenu(path, x, y) {
     if (editor.disabled) return
     // Placed where it opened, over everything (so no scrolled or clipped box moves or cuts it), kept inside the window.
-    const W = 270, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
+    const W = 270, H = 280 + familyHeight(partAt(editor.tree, path), path) + formsHeight(formsOf(partAt(editor.tree, path), path))
     menu = { path, x: Math.max(8, Math.min(x, innerWidth - W - 8)), y: Math.max(8, Math.min(y, innerHeight - H - 8)) }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -366,10 +355,10 @@
   /** The variation sequences of the component at `path`, listed under its button. @param {Path} path @param {HTMLElement} anchor */
   function openForms(path, anchor) {
     if (editor.disabled) return
-    const groups = formGroups(formsOf(partAt(editor.tree, path), path)), r = anchor.getBoundingClientRect()
+    const forms = formsOf(partAt(editor.tree, path), path), r = anchor.getBoundingClientRect()
     const familyH = familyHeight(partAt(editor.tree, path), path)
-    const W = Math.max(familyH ? 270 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
-    const H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, familyH + 10)
+    const W = Math.max(familyH ? 270 : 0, Math.min(Math.max(forms.length, 3), 6) * 42 + 14)
+    const H = familyH + 10 + formsHeight(forms)
     menu = { path, forms: true, x: Math.max(8, Math.min(r.left, innerWidth - W - 8)), y: r.bottom + 4 + H > innerHeight - 8 ? Math.max(8, r.top - H - 4) : r.bottom + 4 }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[aria-checked="true"]') ?? menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -435,7 +424,6 @@
     ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
   ])
   const menuForms = $derived(rawMenuForms.filter(form => !menuUcv408 || form.entry !== '408'))
-  const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {
     if (editor.disabled) return
@@ -544,20 +532,19 @@
       style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={menuKey} onpointerleave={() => editor.clearPreview()}>
       {#each menuFamilies as family (family.id)}<IdsVariationFamily adapter={editor.adapter} part={menuPart} {t} {family} menu {variationsHref} disabled={editor.disabled || !editor.currentTree} onreplace={replacement => { if (menu && editor.put(replacement, menu.path)) closeMenu() }} onpreview={replacement => { if (replacement !== null && menu) editor.previewReplacement(replacement, menu.path); else editor.clearPreview() }} />{/each}
       {#if menuForms.length}
-        {#each menuGroups as group (group.key)}
-          <p class="ids-menu-title">{#if group.entry && variationsHref}<a class="ids-menu-ucv" href={variationsHref(group.entry)} target="_blank" rel="noreferrer">{group.title}</a>{:else}{group.title ?? t('ids.variants.label', { part: menuForms[0].write })}{/if}</p>
-          <div class="ids-menu-forms" data-forms={group.key || 'own'}>
-            {#each group.forms as form (form.write)}
-              {@const formVs = variationSelector(form.write)}
-              <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={menuChoice === form.write} title={formTitle(form)} aria-label={formTitle(form)}
-                onpointerenter={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
-                onpointerleave={() => editor.clearPreview()}
-                onfocus={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
-                onblur={() => editor.clearPreview()}
-                onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} />{#if formVs}<span class="ids-menu-vs" aria-hidden="true">{formVs.tag}</span>{/if}</button>
-            {/each}
-          </div>
-        {/each}
+        <!-- Under a family's own heading the forms need none, unless the character itself is among them. -->
+        {#if !menuFamilies.length || menuForms.some(form => !form.entry)}<p class="ids-menu-title">{t('ids.variants.label', { part: menuForms[0].write })}</p>{/if}
+        <div class="ids-menu-forms">
+          {#each menuForms as form (form.write)}
+            {@const formVs = variationSelector(form.write)}
+            <button type="button" role="menuitemradio" class="ids-menu-form" class:has-vs={Boolean(formVs)} data-form={form.write} data-vs={formVs?.tag} aria-checked={menuChoice === form.write} title={formTitle(form)} aria-label={formTitle(form)}
+              onpointerenter={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+              onpointerleave={() => editor.clearPreview()}
+              onfocus={() => { const rep = menu ? formReplacement(form, menu.path) : null; if (rep !== null && menu) editor.previewReplacement(rep, menu.path) }}
+              onblur={() => editor.clearPreview()}
+              onclick={() => run(() => chooseForm(form, /** @type {Path} */ (menu?.path)))}><IdsPartIcon sequence={form.write} adapter={editor.adapter} />{#if formVs}<span class="ids-menu-vs" aria-hidden="true">{formVs.tag}</span>{/if}{#if form.entry}<span class="ids-menu-badge" aria-hidden="true">{form.unifiable ? 'UCV' : 'NUCV'}</span>{/if}</button>
+          {/each}
+        </div>
       {/if}
       {#if !menu.forms}
       {#if menuForms.length}<div class="ids-menu-sep" role="separator"></div>{/if}
@@ -715,13 +702,13 @@
   .ids-menu{box-sizing:border-box;position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
     border:1px solid var(--_line);border-radius:10px;background:var(--_surface);box-shadow:0 10px 30px rgb(0 0 0 / .18)}
   .ids-menu-title{margin:2px 6px 4px;font-size:11px;color:var(--_muted)}
-  .ids-menu-ucv{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
-  .ids-menu-ucv:hover,.ids-menu-ucv:focus-visible{color:var(--_accent);text-decoration-color:currentColor}
   .ids-menu-ops{display:grid;grid-template-columns:repeat(6,32px);gap:2px}
   .ids-menu-op{display:grid;place-items:center;height:30px;padding:0;border-color:transparent !important;background:none !important}
   .ids-menu-op:hover,.ids-menu-op:focus-visible{background:var(--_accent-light) !important}
   .ids-menu-forms{display:grid;grid-template-columns:repeat(6,40px);gap:2px}
-  .ids-menu-form{display:grid;place-items:center;align-content:center;gap:1px;min-height:40px;padding:3px 2px;font-size:28px;border-color:transparent !important;background:none !important}
+  .ids-menu-forms:has(.ids-menu-badge){row-gap:9px;padding-top:8px}
+  .ids-menu-badge{position:absolute;top:-7px;right:-1px;padding:1px 4px;border:1px solid color-mix(in srgb,var(--_accent) 55%,var(--_line));border-radius:999px;background:var(--_surface);font:600 8px/1.15 system-ui,sans-serif;letter-spacing:.03em;color:var(--_accent);pointer-events:none}
+  .ids-menu-form{position:relative;display:grid;place-items:center;align-content:center;gap:1px;min-height:40px;padding:3px 2px;font-size:28px;border-color:transparent !important;background:none !important}
   .ids-menu-vs{font:600 8.5px/1.1 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--_accent);white-space:nowrap}
   .ids-menu-form:hover,.ids-menu-form:focus-visible{background:var(--_surface-selected) !important}
   .ids-menu-form[aria-checked="true"]{border-color:var(--_accent) !important;background:var(--_accent-light) !important}

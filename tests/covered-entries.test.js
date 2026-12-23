@@ -25,3 +25,16 @@ it('leaves out a supplied family whose forms are all in the family of the part',
   const ids = variationFamiliesOfPart('攵', () => [pair, other]).filter(family => !family.occurrence).map(family => family.id)
   expect(ids).toEqual(['other'])
 })
+
+it('tags a form with every entry of its family that lists it', () => {
+  for (const part of ['攵', '巳', '告']) {
+    const [family] = variationFamiliesOfPart(part).filter(family => family.occurrence)
+    const covered = coveredEntries([family])
+    // UCV 70 lists 告 and 吿, whose shapes the family writes by name.
+    const names = { '&VR-544A-01;': '告', '&VR-544A-02;': '吿' }
+    for (const form of family.forms) {
+      const listing = index.entries.filter(entry => covered.has(entry.id) && entry.forms.some(one => one.text === (names[form.text] ?? form.text))).map(entry => entry.id)
+      expect([form.text, form.ucv ?? '']).toEqual([form.text, listing.join(', ')])
+    }
+  }
+})
