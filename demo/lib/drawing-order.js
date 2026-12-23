@@ -35,3 +35,42 @@ export function createDrawingOrder() {
     }),
   }
 }
+
+/**
+ * Drawings nobody is waiting on, made one after another while no awaited one is outstanding: each
+ * font sample loads its own face's export, and several at once slow every other drawing.
+ * `hold(loading)` says whether the main drawing is loading, which goes first as well.
+ * `ahead(promise)` counts an awaited drawing until it settles; `behind(draw)` is `draw` started in
+ * its turn once none is left. A drawing aborted before its turn never starts and holds up no other.
+ * @returns {{ hold: (loading: boolean) => void, ahead: <T>(drawing: Promise<T>) => Promise<T>,
+ *   behind: <A extends [string, { signal?: AbortSignal }?], T>(draw: (...args: A) => Promise<T>) => (...args: A) => Promise<T> }}
+ */
+export function createBackgroundDrawings() {
+  const order = createDrawingOrder()
+  let awaited = 0, loading = false
+  const update = () => order.hold(loading || awaited > 0)
+  /** @type {Promise<unknown>} */
+  let last = Promise.resolve()
+  return {
+    hold(main) { loading = main; update() },
+    ahead(drawing) {
+      awaited++
+      update()
+      const done = () => { awaited--; update() }
+      drawing.then(done, done)
+      return drawing
+    },
+    behind: draw => (...args) => {
+      const signal = args[1]?.signal
+      const turn = last.then(() => {
+        signal?.throwIfAborted()
+        return order.run(() => {
+          signal?.throwIfAborted()
+          return draw(...args)
+        })
+      })
+      last = turn.catch(() => {})
+      return turn
+    },
+  }
+}

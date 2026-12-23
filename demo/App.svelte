@@ -31,7 +31,7 @@
   import { encodedRcc, matchRcc, rccCode, rccUrl } from './lib/rcc.js'
   import { createIconDrawings } from './lib/icons.js'
   import { createSampleDrawings } from './lib/sample-drawings.js'
-  import { createDrawingOrder } from './lib/drawing-order.js'
+  import { createBackgroundDrawings, createDrawingOrder } from './lib/drawing-order.js'
   import { recognizeDrawing } from './lib/sketch-recognizer.js'
   import { COMPOSER_BASE, COMPOSER_BASES, readFrom } from './lib/composer.js'
   import { DESKTOP, SITE } from './lib/desktop.js'
@@ -401,7 +401,9 @@
   // while it loads, so the other faces' exports and the icons' parts do not share its connection.
   let previewStep = $state(/** @type {'idle' | 'loading' | 'composed' | 'final' | 'failed' | 'capped' | 'unavailable'} */ ('idle'))
   const order = createDrawingOrder()
-  $effect(() => order.hold(previewStep === 'loading'))
+  // The font samples each load a face's export: they are drawn in turn, behind the icons on screen.
+  const background = createBackgroundDrawings()
+  $effect(() => { order.hold(previewStep === 'loading'); background.hold(previewStep === 'loading') })
   $effect(() => { if (previewStep !== 'loading') releaseTables() })
   // Tab icons need their own drawer so their requests cannot cancel the main preview.
   /** @type {Map<string, ReturnType<typeof createIconDrawings>>} */
@@ -430,7 +432,7 @@
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
       const composed = createIconDrawings(drawerAt(at, style, styleRendition), { gate: order.run })
       iconDrawings.set(key, async (sequence, options) =>
-        (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence, options))
+        (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? background.ahead(composed(sequence, options)))
     }
     return /** @type {ReturnType<typeof createIconDrawings>} */ (iconDrawings.get(key))
   }
@@ -460,12 +462,13 @@
     }
     if (!sampleDrawings.has(key)) {
       const face = previewAt(at, separate, option.style, `switch-${option.key}`)
-      const preview = order.after(async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => {
+      // Its turn is taken after the first search, so what is awaited by then is still drawn first.
+      const inTurn = background.behind((/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => face(sequence, options))
+      sampleDrawings.set(key, createSampleDrawings(async (sequence, { signal }) => {
         await firstSearch()
-        options?.signal?.throwIfAborted()
-        return face(sequence, options)
-      })
-      sampleDrawings.set(key, createSampleDrawings((sequence, { signal }) => preview(sequence, { signal })))
+        signal.throwIfAborted()
+        return inTurn(sequence, { signal })
+      }))
     }
     return /** @type {ReturnType<typeof createSampleDrawings>} */ (sampleDrawings.get(key))
   }

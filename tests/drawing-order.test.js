@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDrawingOrder } from '../demo/lib/drawing-order.js'
+import { createBackgroundDrawings, createDrawingOrder } from '../demo/lib/drawing-order.js'
 
 const settle = () => Bun.sleep(1)
 
@@ -48,4 +48,51 @@ test('a drawing aborted while it waits never starts', async () => {
   order.hold(false)
   await expect(answer).rejects.toThrow()
   expect(calls).toBe(0)
+})
+
+test('background drawings are made in turn, after every awaited one', async () => {
+  const background = createBackgroundDrawings()
+  /** @type {string[]} */
+  const log = []
+  const draw = background.behind(async sequence => { log.push(`start ${sequence}`); await Bun.sleep(2); log.push(`end ${sequence}`); return sequence })
+  const icon = Promise.withResolvers(), failing = Promise.withResolvers()
+  background.ahead(icon.promise)
+  background.ahead(failing.promise).catch(() => {})
+  const all = Promise.all([draw('一'), draw('二')])
+  icon.resolve(null)
+  await settle()
+  expect(log).toEqual([])
+  failing.reject(new Error('no drawing'))
+  expect(await all).toEqual(['一', '二'])
+  expect(log).toEqual(['start 一', 'end 一', 'start 二', 'end 二'])
+})
+
+test('a background drawing aborted or failed holds up no other', async () => {
+  const background = createBackgroundDrawings()
+  let calls = 0
+  const draw = background.behind(async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ _options = {}) => { calls++; if (sequence === '二') throw new Error('failed'); return sequence })
+  const controller = new AbortController()
+  const left = draw('一', { signal: controller.signal }), failed = draw('二'), kept = draw('三')
+  controller.abort()
+  await expect(left).rejects.toThrow()
+  await expect(failed).rejects.toThrow('failed')
+  expect(await kept).toBe('三')
+  expect(calls).toBe(2)
+})
+
+test('an icon asked for while the main drawing loads goes before a waiting background drawing', async () => {
+  const background = createBackgroundDrawings()
+  /** @type {string[]} */
+  const log = []
+  background.hold(true)
+  const sample = background.behind(async sequence => { log.push(sequence) })('⿰木口')
+  await settle()
+  const icon = Promise.withResolvers()
+  background.ahead(icon.promise)
+  background.hold(false)
+  await settle()
+  expect(log).toEqual([])
+  icon.resolve(null)
+  await sample
+  expect(log).toEqual(['⿰木口'])
 })
