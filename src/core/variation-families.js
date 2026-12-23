@@ -224,10 +224,16 @@ function replaceInHost(node, path, target, hosts) {
   return withMarks({ ...clean, parts }, marks)
 }
 
-/** The UCV entries whose every form `families` offer place by place, so a list beside them leaves those entries out.
+/** The UCV entries whose shapes each family offers itself.
+ * @type {Record<string, readonly string[]>} */
+const FAMILY_ENTRIES = {
+  silk: ['46'], yao: ['129'], si: ['120', '121', '122', '123'], sui: ['92', '194', '405'], zhe: ['241'], gao: ['70'], grass: ['152'],
+}
+
+/** The UCV entries whose shapes `families` offer place by place, so a list beside them leaves those entries out.
  * @param {readonly import('../adapter/types.js').VariationFamily[]} families @returns {Set<string>} */
 export function coveredEntries(families) {
-  return new Set(families.filter(family => ['zhe', 'gao'].includes(family.occurrence?.kind ?? '')).flatMap(family => [family.ucv, ...family.forms.map(form => form.ucv)]).filter(id => id !== undefined))
+  return new Set(families.flatMap(family => FAMILY_ENTRIES[family.occurrence?.kind ?? ''] ?? []))
 }
 
 /** Outline of a 告 whose stem is named (`&VR-544A-02;`), or null for any other part.
@@ -649,7 +655,9 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'sui', path: site.path, form: site.form, index, count: suiSites.length },
     })
   }
-  return available
+  // A supplied family is left out where one place's own forms include every one of its forms.
+  const whole = available.filter(family => family.occurrence && !family.occurrence.path.length).map(family => new Set(family.forms.map(form => form.text)))
+  return available.filter(family => family.occurrence || !whole.some(shown => family.forms.every(form => shown.has(form.text))))
 }
 
 /** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
