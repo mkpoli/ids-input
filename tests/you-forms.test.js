@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { createCustomComponents } from '../src/core/custom-components.js'
 import { parse, write } from '../src/core/ids.js'
 import { chooseVariation, variationFamiliesOfPart, youOccurrences, youOutline } from '../src/core/variation-families.js'
 
@@ -59,4 +62,13 @@ test('youOutline returns the hooked outline for hooked 又 aliases and null othe
   expect(youOutline('&X-01992;')?.d).toBeTruthy()
   expect(youOutline('又')).toBeNull()
   expect(youOutline(null)).toBeNull()
+})
+
+test('custom-components drawable preserves #(-㇝x1㇇) instead of downgrading to plain 又', () => {
+  const data = JSON.parse(gunzipSync(readFileSync(new URL('../data/custom-components.json.gz', import.meta.url))).toString())
+  const cc = createCustomComponents(data)
+  expect(cc.drawable('#(-㇝x1㇇)')).toBe('#(-㇝x1㇇)')
+  expect(cc.drawable('⿰口#(-㇝x1㇇)')).toBe('⿰口#(-㇝x1㇇)')
+  expect(cc.drawable('#(㇝㇇^,0x1)')).toBe('#(-㇝x1㇇)')
+  expect(cc.drawable('&X-01992;')).toBe('#(-㇝x1㇇)')
 })

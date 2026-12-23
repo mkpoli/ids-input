@@ -17,6 +17,9 @@ import { customsOf, isComponent, isNode, leaves, parse, write } from './ids.js'
  *   of (`editorial`), and the subtractions that name it.
  */
 
+const YOU_HOOKED = '#(-㇝x1㇇)'
+const YOU_HOOKED_ALIASES = new Set([YOU_HOOKED, '#(㇝㇇^,0x1)', '&X-01992;'])
+
 /**
  * @param {CustomComponentsData} data
  */
@@ -38,6 +41,9 @@ export function createCustomComponents(data) {
   const drawn = new Map()
   /** @param {string} text @returns {import('./ids.js').Part | undefined} */
   const drawTree = text => {
+    // han-compose draws Korean hooked 又 (#(-㇝x1㇇)) natively via you-chain.js across all faces;
+    // keep the chain spelling instead of downgrading it to plain 又 from custom-components.json.
+    if (YOU_HOOKED_ALIASES.has(text)) return YOU_HOOKED
     if (drawn.has(text)) return drawn.get(text)
     const row = by.get(text)
     let draw = (row && drawOf(row)) ?? formDraw.get(text)

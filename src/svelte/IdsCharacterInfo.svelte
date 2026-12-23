@@ -8,7 +8,7 @@
   import { codePoints, parseVariationSelector, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import { chainPath } from '../core/chain-shape.js'
   import { placeAt } from '../core/positional.js'
-  import { variationFamiliesOfPart } from '../core/variation-families.js'
+  import { variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import { componentIdentity } from '../core/component-identity.js'
@@ -78,6 +78,8 @@
     const written = [char, ...(custom?.names ?? []).map(name => name.text)]
     const cut = written.find(name => componentDrawing(name, adapter.fontStyle))
     if (cut) return { kind: /** @type {const} */ ('drawn'), sequence: cut }
+    const you = youOutline(char)
+    if (you) return { kind: /** @type {const} */ ('drawn'), sequence: '#(-㇝x1㇇)', fallbackOutline: you }
     if (custom?.outline) return { kind: /** @type {const} */ ('outline'), d: custom.outline.d, title: `${custom.outline.source} · ${custom.outline.from}` }
     for (const name of written) { const d = chainPath(name); if (d) return { kind: /** @type {const} */ ('chain'), d } }
     return { kind: /** @type {const} */ ('drawn'), sequence: char }
@@ -627,7 +629,7 @@
         <span class="glyph custom-glyph">
           {#if shape.kind === 'outline'}<svg viewBox="0 0 200 200" role="img" aria-label={shape.title}><title>{shape.title}</title><path d={shape.d} fill="currentColor" /></svg>
           {:else if shape.kind === 'chain'}<svg viewBox="0 0 1000 1000" aria-hidden="true"><path d={shape.d} fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          {:else}{#key shape.sequence}<IdsPartIcon sequence={shape.sequence} {adapter} />{/key}{/if}
+          {:else}{#key shape.sequence}<IdsPartIcon sequence={shape.sequence} {adapter} fallbackOutline={shape.fallbackOutline ?? null} />{/key}{/if}
         </span>
       {:else if useIconGlyph}
         <span class="glyph vs-glyph">
