@@ -1,4 +1,5 @@
 // The index a share card names its character from: an IDS to the character it describes.
+import { isSupersededDescription } from '../../src/core/ids-disambiguations.js'
 
 const CORPUS_STATUSES = new Set(['ready', 'unresolved', 'unsupported'])
 const UCS_SUBJECT = /^ucs:([0-9A-Fa-f]{4,6})$/
@@ -34,7 +35,7 @@ export function buildIdsIndex(table, editorial = [], corpus = null) {
     rows++
     for (const listed of written.split(' ')) {
       const ids = listed.replace(/\([A-Z]+\)$/, '')
-      if (ids) index[ids] ??= char
+      if (ids && !isSupersededDescription(char, ids)) index[ids] ??= char
     }
   }
   if (corpus?.descriptions?.columns && corpus?.descriptions?.rows) {
@@ -54,7 +55,7 @@ export function buildIdsIndex(table, editorial = [], corpus = null) {
       if (!text || text.includes('.')) continue
       const cp = parseInt(match[1], 16)
       const char = String.fromCodePoint(cp)
-      if (text === char) continue
+      if (text === char || isSupersededDescription(char, text)) continue
       let rank = 99
       for (const idx of row[provAt] ?? []) {
         const r = ranks[idx] ?? 99

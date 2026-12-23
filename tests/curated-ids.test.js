@@ -12,3 +12,12 @@ it('puts a curated description before the source it corrects', async () => {
   const table = await adapter.table()
   expect(table.get('𣲍')?.map(row => row.text)).toEqual(['⿰氵兀', '⿰水兀'])
 })
+
+it('suppresses superseded upstream descriptions so ⿰立𤣥 stays unencoded while ⿰立玄 resolves to 𥩚', async () => {
+  const source = new Map([
+    ['𥩚', [{ text: '⿰立𤣥', regions: 'G', sources: ['babelstone'] }, { text: '⿰立玄', sources: ['zitools'] }]],
+  ])
+  const adapter = babelStoneAdapter({ table: source, worker: null })
+  expect(await adapter.encoded('⿰立玄')).toEqual(['𥩚'])
+  expect(await adapter.encoded('⿰立𤣥')).toEqual([])
+})

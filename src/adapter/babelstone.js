@@ -14,6 +14,7 @@ import { createSearch, readForms, readStructuralForms, turn } from '../core/sear
 import { createNameSearch, readFolds, readNames } from '../core/names.js'
 import { unicodeProperty } from '../core/unicode.js'
 import { isComponent, isCustom, isSequence, parse, write } from '../core/ids.js'
+import { isSupersededDescription } from '../core/ids-disambiguations.js'
 import { reassociateTrees } from '../core/reassociate.js'
 import { createCustomComponents } from '../core/custom-components.js'
 import { formedText } from '../core/forms.js'
@@ -501,7 +502,15 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
     for (const extra of [base, fromZitools]) if (extra) merged = mergeIdsTables(merged, expandNumberedComponents(/** @type {Map<string, Sequence[]>} */ (extra), parts))
     if (fromChise) merged = mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromChise))
     if (doc) merged = mergeIdsTables(merged, sealTable(doc))
-    return fromSealIds ? mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromSealIds)) : merged
+    const out = fromSealIds ? mergeIdsTables(merged, /** @type {Map<string, Sequence[]>} */ (fromSealIds)) : merged
+    for (const [char, sequences] of out) {
+      const kept = sequences.filter(row => row.sources?.includes('project') || !isSupersededDescription(char, row.text))
+      if (kept.length !== sequences.length) {
+        if (kept.length) out.set(char, kept)
+        else out.delete(char)
+      }
+    }
+    return out
   })
     .catch(error => { table = null; throw error })
 
