@@ -46,6 +46,13 @@ it('fills in Unicode 17.0 Ext J and other corpus descriptions missing from Babel
   expect(buildIdsIndex('', [], read('ids-corpus')).index['⿱二山']).toBe('\u{32402}')
 })
 
+it('disambiguates ⿰立玄 (𥩚) from the Kangxi taboo form ⿰立𤣥', () => {
+  const babel = gunzipSync(readFileSync(new URL('../data/babelstone-ids.tsv.gz', import.meta.url))).toString('utf8')
+  const { index } = buildIdsIndex(babel, [], read('ids-corpus'))
+  expect(index['⿰立玄']).toBe('𥩚')
+  expect(index['⿰立𤣥']).toBeUndefined()
+})
+
 it('reads a sequence with a character only when the index does not say it composes it', () => {
   expect(readWith('\u{19075}', '\u{19075}')).toBeNull()
   expect(readWith('講', null)).toBe('講')

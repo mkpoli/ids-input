@@ -17,6 +17,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { parse } from '../src/core/ids.js'
+import { isSupersededDescription } from '../src/core/ids-disambiguations.js'
 
 const args = process.argv.slice(2)
 const option = name => { const at = args.indexOf(name); return at < 0 ? null : args[at + 1] }
@@ -554,9 +555,11 @@ for (const row of rows) {
   const found = seen.get(key)
   if (found) { if (!found.prov.includes(row.prov)) found.prov.push(row.prov); continue }
   const resolved = resolvedOf(row.text)
+  const superseded = row.role === 'source' && typeof row.subject === 'number'
+    && isSupersededDescription(String.fromCodePoint(row.subject), row.text)
   seen.set(key, {
     subject: typeof row.subject === 'string' ? row.subject : `ucs:${row.subject.toString(16).toUpperCase()}`, text: row.text, resolved,
-    prov: [row.prov], regions: regions(row), role: row.role, status: statusOf(row.text, resolved),
+    prov: [row.prov], regions: regions(row), role: row.role, status: superseded ? 'superseded' : statusOf(row.text, resolved),
   })
 }
 // A character's descriptions lead with the Japanese-tagged reading: the face draws the Japanese

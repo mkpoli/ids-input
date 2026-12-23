@@ -1001,3 +1001,4 @@
 𱵶	⿰礻瑩	babelstone IDS ⿰礻瑩 (Z); curated, the leading description writes ⿰示瑩; source kept
 洅	⿰氵⿻[1:-1]丨⿱一⿻[xx,xx]冂二	JMJ-015262 (J); corrects yi-bai/ids lv0 ⿰氵.⿱[:-1]一.冉K(J) simplification bug (confirmed by baysoftware, 2026-12-16)
 𱆢	⿰⿳霝大𤣩鬼	curated; the 王 at the foot of the left column ends in a rising stroke (𤣩), whereas yi-bai/ids lv0 writes ⿰⿳霝大王鬼
+𥩚	⿰立玄	curated; modern fonts and han-compose draw 𥩚 (U+25A5A) with dotted 玄, superseding BabelStone ⿰立𤣥 (G4K-28225 Kangxi taboo) so ⿰立𤣥 stays unencoded

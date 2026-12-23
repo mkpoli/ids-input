@@ -156,4 +156,12 @@ describe('the merged corpus', () => {
     expect(count).toBe(101919)
     expect(table.get('𠐑')).toEqual([{ text: '⿰亻𤴡', regions: '', sources: ['chise'] }])
   })
+
+  it('marks superseded taboo descriptions so ⿰立𤣥 does not map to 𥩚', () => {
+    const u25a5a = rows.filter(row => row[subject] === 'ucs:25A5A')
+    const taboo = u25a5a.find(row => row[text] === '⿰立𤣥')
+    const dotted = u25a5a.find(row => row[text] === '⿰立玄' && row[role] === 'editorial')
+    expect(taboo?.[status]).toBe('superseded')
+    expect(dotted?.[status]).toBe('ready')
+  })
 })
