@@ -4,6 +4,7 @@ import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { silkOccurrences, selectSilkBottom } from '@han-compose/composer/silk-occurrences'
 import { silkBottomFamily } from '@han-compose/composer/silk-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
+import shiTopIcons from './shi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import youIcons from './you-icons.json' with { type: 'json' }
 import zheHostsData from './zhe-hosts.json' with { type: 'json' }
@@ -30,6 +31,16 @@ const XIAO_FORMS = [
   { id: 'small', text: '小', glyph: '小', outline: silkBottomIcons.small },
   { id: 'straight', text: '𡭔', glyph: '𡭔', outline: silkBottomIcons.straight },
 ]
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const SHI_FORMS = [
+  { id: 'dot', text: '&VR-793B-01;', outline: shiTopIcons.dot },
+  { id: 'bar', text: '&VR-793B-02;', outline: shiTopIcons.bar },
+]
+/** @type {Record<string, string>} */
+const SHI_FORM_TEXT = {
+  dot: '&VR-793B-01;',
+  bar: '&VR-793B-02;',
+}
 const YOU_PLAIN = '又'
 const YOU_HOOKED = '#(-㇝x1㇇)'
 const YOU_HOOKED_ALIASES = new Set([YOU_HOOKED, '#(㇝㇇^,0x1)', '&X-01992;'])
@@ -219,6 +230,35 @@ export function xiaoOccurrences(part) {
   return sites
 }
 
+/** Walk `part` and find every `礻`/`⺭` (or explicit `&VR-793B-01;`/`&VR-793B-02;`/`⿱一⿸㇇卜`) occurrence.
+ * @param {import('./ids.js').Part | undefined} part
+ * @returns {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+export function shiOccurrences(part) {
+  if (part == null) return []
+  /** @type {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+  const sites = []
+  /** @param {import('./ids.js').Part | null} node @param {number[]} path */
+  const walk = (node, path) => {
+    if (node == null) return
+    if (typeof node === 'string') {
+      const base = /** @type {string} */ (withoutMarks(node))
+      if (base === '礻' || base === '⺭') sites.push({ path, form: null })
+      else if (base === '&VR-793B-01;') sites.push({ path, form: 'dot' })
+      else if (base === '&VR-793B-02;') sites.push({ path, form: 'bar' })
+      return
+    }
+    if (isNode(node)) {
+      if (write(withoutMarks(node)) === '⿱一⿸㇇卜') {
+        sites.push({ path, form: 'bar' })
+        return
+      }
+      for (let i = 0; i < node.parts.length; i++) walk(node.parts[i], [...path, i])
+    }
+  }
+  walk(part, [])
+  return sites
+}
+
 /** Fallback SVG outline for a hooked `又` chain/entity leaf, or null for any other part.
  * @param {string | null | undefined} part */
 export function youOutline(part) {
@@ -389,6 +429,16 @@ export function variationFamiliesOfPart(part, lookup, context) {
       occurrence: { kind: 'xiao', path: site.path, form: site.form, index, count: xiaoSites.length },
     })
   }
+  const shiSites = shiOccurrences(part)
+  for (const [index, site] of shiSites.entries()) {
+    available.push({
+      id: 'shi/top@' + site.path.join('.'),
+      label: '礻',
+      subjects: ['礻'],
+      forms: SHI_FORMS,
+      occurrence: { kind: 'shi', path: site.path, form: site.form, index, count: shiSites.length },
+    })
+  }
   const youSites = youOccurrences(part)
   for (const [index, site] of youSites.entries()) {
     available.push({
@@ -486,6 +536,18 @@ export function chooseVariation(part, family, form) {
     if (family.occurrence.kind === 'xiao') {
       const target = form === 'straight' ? '𡭔' : '小'
       if (part == null) return null
+      if (!family.occurrence.path.length) {
+        return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
+      }
+      const clean = withoutMarks(part)
+      const existing = partAt(clean, [...family.occurrence.path])
+      const replacement = existing != null ? withMarks(target, marksOf(existing)) : target
+      const updated = replaceAt(clean, [...family.occurrence.path], replacement)
+      return updated == null ? null : withMarks(updated, marksOf(part))
+    }
+    if (family.occurrence.kind === 'shi') {
+      const target = form === null ? '礻' : SHI_FORM_TEXT[form]
+      if (!target || part == null) return null
       if (!family.occurrence.path.length) {
         return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
       }
