@@ -7,6 +7,7 @@ import { siOccurrences, selectSi } from '@han-compose/composer/si-occurrences'
 import { siFamily } from '@han-compose/composer/si-catalogue'
 import silkBottomIcons from './silk-bottom-icons.json' with { type: 'json' }
 import shiTopIcons from './shi-top-icons.json' with { type: 'json' }
+import yiTopIcons from './yi-top-icons.json' with { type: 'json' }
 import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import youIcons from './you-icons.json' with { type: 'json' }
 import zheHostsData from './zhe-hosts.json' with { type: 'json' }
@@ -36,12 +37,35 @@ const XIAO_FORMS = [
 /** @type {readonly import('../adapter/types.js').VariationChoice[]} */
 const SHI_FORMS = [
   { id: 'dot', text: '&VR-793B-01;', outline: shiTopIcons.dot },
+  { id: 'vertical', text: '&VR-793B-03;', outline: shiTopIcons.vertical },
   { id: 'bar', text: '&VR-793B-02;', outline: shiTopIcons.bar },
+]
+/** @type {readonly import('../adapter/types.js').VariationChoice[]} */
+const YI_FORMS = [
+  { id: 'dot', text: '&VR-8864-01;', outline: yiTopIcons.dot },
+  { id: 'vertical', text: '&VR-8864-03;', outline: yiTopIcons.vertical },
+  { id: 'bar', text: '&VR-8864-02;', outline: yiTopIcons.bar },
 ]
 /** @type {Record<string, string>} */
 const SHI_FORM_TEXT = {
   dot: '&VR-793B-01;',
+  vertical: '&VR-793B-03;',
   bar: '&VR-793B-02;',
+}
+/** @type {Record<string, string>} */
+const YI_FORM_TEXT = {
+  dot: '&VR-8864-01;',
+  vertical: '&VR-8864-03;',
+  bar: '&VR-8864-02;',
+}
+/** @type {Record<string, { viewBox: string, d: string }>} */
+const SHI_OUTLINES = {
+  '&VR-793B-01;': shiTopIcons.dot,
+  '&VR-793B-02;': shiTopIcons.bar,
+  '&VR-793B-03;': shiTopIcons.vertical,
+  '&VR-8864-01;': yiTopIcons.dot,
+  '&VR-8864-02;': yiTopIcons.bar,
+  '&VR-8864-03;': yiTopIcons.vertical,
 }
 const YOU_PLAIN = '又'
 const YOU_HOOKED = '#(-㇝x1㇇)'
@@ -232,26 +256,48 @@ export function xiaoOccurrences(part) {
   return sites
 }
 
-/** Walk `part` and find every `礻`/`⺭` (or explicit `&VR-793B-01;`/`&VR-793B-02;`/`⿱一⿸㇇卜`) occurrence.
+/** Fallback SVG outline for a `礻` top-variant entity leaf, or null for any other part.
+ * @param {string | null | undefined} part */
+export function shiOutline(part) {
+  if (typeof part !== 'string') return null
+  const base = /** @type {string} */ (withoutMarks(part))
+  return SHI_OUTLINES[base] ?? null
+}
+
+/** Walk `part` and find every `礻`/`⺭`/`衤` (or explicit `&VR-793B-01..03;`/`&VR-8864-01..03;` or IDS alias) occurrence.
  * @param {import('./ids.js').Part | undefined} part
- * @returns {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+ * @returns {{ path: number[], radical: '礻' | '衤', form: 'dot' | 'vertical' | 'bar' | null }[]} */
 export function shiOccurrences(part) {
   if (part == null) return []
-  /** @type {{ path: number[], form: 'dot' | 'bar' | null }[]} */
+  /** @type {{ path: number[], radical: '礻' | '衤', form: 'dot' | 'vertical' | 'bar' | null }[]} */
   const sites = []
   /** @param {import('./ids.js').Part | null} node @param {number[]} path */
   const walk = (node, path) => {
     if (node == null) return
     if (typeof node === 'string') {
       const base = /** @type {string} */ (withoutMarks(node))
-      if (base === '礻' || base === '⺭') sites.push({ path, form: null })
-      else if (base === '&VR-793B-01;') sites.push({ path, form: 'dot' })
-      else if (base === '&VR-793B-02;') sites.push({ path, form: 'bar' })
+      if (base === '礻' || base === '⺭') sites.push({ path, radical: '礻', form: null })
+      else if (base === '&VR-793B-01;') sites.push({ path, radical: '礻', form: 'dot' })
+      else if (base === '&VR-793B-03;') sites.push({ path, radical: '礻', form: 'vertical' })
+      else if (base === '&VR-793B-02;') sites.push({ path, radical: '礻', form: 'bar' })
+      else if (base === '衤') sites.push({ path, radical: '衤', form: null })
+      else if (base === '&VR-8864-01;') sites.push({ path, radical: '衤', form: 'dot' })
+      else if (base === '&VR-8864-03;') sites.push({ path, radical: '衤', form: 'vertical' })
+      else if (base === '&VR-8864-02;') sites.push({ path, radical: '衤', form: 'bar' })
       return
     }
     if (isNode(node)) {
-      if (write(withoutMarks(node)) === '⿱一⿸㇇卜') {
-        sites.push({ path, form: 'bar' })
+      const text = write(withoutMarks(node))
+      if (text === '⿱丶⿸㇇卜') {
+        sites.push({ path, radical: '礻', form: 'dot' })
+        return
+      }
+      if (text === '⿱丨⿸㇇卜') {
+        sites.push({ path, radical: '礻', form: 'vertical' })
+        return
+      }
+      if (text === '⿱一⿸㇇卜') {
+        sites.push({ path, radical: '礻', form: 'bar' })
         return
       }
       for (let i = 0; i < node.parts.length; i++) walk(node.parts[i], [...path, i])
@@ -433,11 +479,12 @@ export function variationFamiliesOfPart(part, lookup, context) {
   }
   const shiSites = shiOccurrences(part)
   for (const [index, site] of shiSites.entries()) {
+    const isYi = site.radical === '衤'
     available.push({
-      id: 'shi/top@' + site.path.join('.'),
-      label: '礻',
-      subjects: ['礻'],
-      forms: SHI_FORMS,
+      id: (isYi ? 'yi/top@' : 'shi/top@') + site.path.join('.'),
+      label: site.radical,
+      subjects: [site.radical],
+      forms: isYi ? YI_FORMS : SHI_FORMS,
       occurrence: { kind: 'shi', path: site.path, form: site.form, index, count: shiSites.length },
     })
   }
@@ -567,7 +614,8 @@ export function chooseVariation(part, family, form) {
       return updated == null ? null : withMarks(updated, marksOf(part))
     }
     if (family.occurrence.kind === 'shi') {
-      const target = form === null ? '礻' : SHI_FORM_TEXT[form]
+      const isYi = family.subjects[0] === '衤'
+      const target = form === null ? (isYi ? '衤' : '礻') : (isYi ? YI_FORM_TEXT[form] : SHI_FORM_TEXT[form])
       if (!target || part == null) return null
       if (!family.occurrence.path.length) {
         return formSpelling(part) === target ? null : withMarks(target, marksOf(part))
