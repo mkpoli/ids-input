@@ -1,7 +1,7 @@
 <script module>
   import { variationOf } from '../core/variation.js'
   import { placeAt } from '../core/positional.js'
-  import { variationFamiliesOfPart } from '../core/variation-families.js'
+  import { coveredEntries, variationFamiliesOfPart } from '../core/variation-families.js'
   import { grassShape, partKey } from '@han-compose/composer/variants'
   import { isNode, partAt, write } from '../core/ids.js'
 
@@ -119,7 +119,8 @@
         }
       }
     }
-    return items
+    const covered = showFamilies ? coveredEntries(families) : new Set()
+    return items.filter(item => !item.ucv.length || !item.ucv.every(entry => covered.has(entry.id)))
   })
 
   /** Hover/focus detail popover state (top-layer popover="hint", WCAG 1.4.13 hoverable & dismissible). */

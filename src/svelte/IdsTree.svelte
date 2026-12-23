@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, readFormSpelling, shiOutline, suiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
+  import { rateFormsOfPart, formSpelling, gaoOutline, readFormSpelling, shiOutline, suiOutline, ucv408FamilyFor, variationFamiliesOfPart, youOutline } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -77,7 +77,9 @@
       seen.add(form.write)
       forms.push(form)
     }
-    return forms
+    // 告 alone, with no variation sequence beside it, is what its family's own button writes.
+    const whole = familiesOf(part, path).some(family => family.occurrence?.kind === 'gao' && !family.occurrence.path.length)
+    return whole && forms.filter(form => !form.entry).length === 1 ? forms.filter(form => form.entry) : forms
   }
   /** The forms a part takes where it stands in the frame of a UCV entry's forms: the 里 of
    * ⿱⿰里犬灬, or the ⿴囗丷 of ⿻木⿴囗丷 written back as 日. @param {Path} path */
@@ -95,9 +97,10 @@
     const hasYaoFamily = families.some(f => f.occurrence?.kind === 'yao')
     const hasSiFamily = families.some(f => f.occurrence?.kind === 'si')
     const hasSuiFamily = families.some(f => f.occurrence?.kind === 'sui')
+    const hasGaoFamily = families.some(f => f.occurrence?.kind === 'gao')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
-      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')))
+      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')) && !(hasGaoFamily && form.entry === '70'))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
@@ -129,7 +132,7 @@
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
   const familiesOf = (part, path) => variationFamiliesOfPart(part, editor.adapter.variationFamilies, { place: path ? placeAt(editor.tree, path) : null })
   /** @param {Part | undefined} part @param {Path | undefined} [path] */
-  const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? 3 : 2)), 0)
+  const familyHeight = (part, path) => familiesOf(part, path).reduce((height, group) => height + 30 + 56 * Math.ceil(group.forms.length / (group.occurrence ? group.forms.length > 4 || group.occurrence.kind === 'gao' ? 4 : 3 : 2)), 0)
   /** The forms under one heading each: the character and its variation sequences, then each entry's.
    * @param {import('../core/forms.js').ComponentForm[]} forms */
   function formGroups(forms) {
@@ -356,7 +359,7 @@
   function openMenu(path, x, y) {
     if (editor.disabled) return
     // Placed where it opened, over everything (so no scrolled or clipped box moves or cuts it), kept inside the window.
-    const W = 260, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
+    const W = 270, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
     menu = { path, x: Math.max(8, Math.min(x, innerWidth - W - 8)), y: Math.max(8, Math.min(y, innerHeight - H - 8)) }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -366,7 +369,7 @@
     if (editor.disabled) return
     const groups = formGroups(formsOf(partAt(editor.tree, path), path)), r = anchor.getBoundingClientRect()
     const familyH = familyHeight(partAt(editor.tree, path), path)
-    const W = Math.max(familyH ? 248 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
+    const W = Math.max(familyH ? 270 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
     const H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, familyH + 10)
     menu = { path, forms: true, x: Math.max(8, Math.min(r.left, innerWidth - W - 8)), y: r.bottom + 4 + H > innerHeight - 8 ? Math.max(8, r.top - H - 4) : r.bottom + 4 }
     editor.choose(path, { toggle: false })
@@ -501,7 +504,7 @@
       data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
       aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part) ?? suiOutline(part)} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part) ?? suiOutline(part) ?? gaoOutline(part)} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
     {@render formsToggle(part, path)}
     {/if}
   {/if}
@@ -711,7 +714,7 @@
     :is(.ids-node,.ids-part)[data-drop]::after{display:none}
   }
 
-  .ids-menu{position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
+  .ids-menu{box-sizing:border-box;position:fixed;z-index:50;display:flex;flex-direction:column;gap:2px;width:max-content;max-width:270px;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;
     border:1px solid var(--_line);border-radius:10px;background:var(--_surface);box-shadow:0 10px 30px rgb(0 0 0 / .18)}
   .ids-menu-title{margin:2px 6px 4px;font-size:11px;color:var(--_muted)}
   .ids-menu-ucv{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}

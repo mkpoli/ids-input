@@ -97,9 +97,9 @@
           onfocus={() => preview(null)} onblur={() => onpreview?.(null)}>{host}</button>
       {/if}
     </div>
-    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3} class:four={family.occurrence && family.forms.length > 4}>
+    <div class="rate-grid" class:three={family.occurrence && family.forms.length === 3} class:four={family.occurrence && (family.forms.length > 4 || family.occurrence.kind === 'gao')}>
       {#each family.forms as form (form.id)}
-        {@const label = spelling(form.text)}
+        {@const label = spelling(form.text) + (form.ucv ? ` · UCV ${form.ucv}` : '')}
         {@const note = form.outline || family.occurrence ? '' : caption(form.text)}
         <button type="button" data-form-id={form.id} data-rate-form={exactRateForm(form.text)?.id} role={menu ? 'menuitemradio' : undefined}
           aria-checked={menu ? (family.occurrence ? family.occurrence.form === form.id : current === form.text) : undefined} aria-pressed={menu ? undefined : (family.occurrence ? family.occurrence.form === form.id : current === form.text)}
@@ -114,7 +114,7 @@
                 <path d={silkPathFor(silk, geom, form.id, adapter.fontStyle ?? 'sans')} />
               {/await}
             </svg>
-          {:else if (adapter.icon && (form.glyph || family.occurrence?.kind === 'yao' || family.occurrence?.kind === 'you')) || ((family.occurrence?.kind === 'grass' || family.occurrence?.kind === 'zhe') && form.glyph)}
+          {:else if (adapter.icon && (form.glyph || ['yao', 'you', 'gao'].includes(family.occurrence?.kind ?? ''))) || ((family.occurrence?.kind === 'grass' || family.occurrence?.kind === 'zhe') && form.glyph)}
             <IdsPartIcon sequence={form.glyph ?? form.text} {adapter} fallbackOutline={form.outline ?? null} />
           {:else if form.outline}
             <svg viewBox={form.outline.viewBox ?? '0 0 1000 1000'} aria-hidden="true" focusable="false"><path d={form.outline.d} /></svg>
@@ -125,6 +125,7 @@
           {:else}
             <IdsPartIcon sequence={form.text} {adapter} />
           {/if}
+          {#if form.ucv}<span class="form-badge" aria-hidden="true">UCV</span>{/if}
           {#if note}<span class="form-caption" aria-hidden="true">{note}</span>{/if}
         </button>
       {/each}
@@ -144,9 +145,11 @@
   .rate-grid{display:grid;grid-template-columns:repeat(2,54px);width:fit-content;gap:4px}
   .rate-grid.three{grid-template-columns:repeat(3,54px)}
   .rate-grid.four{grid-template-columns:repeat(4,54px)}
-  .rate-grid button{display:flex;align-items:center;justify-content:center;width:54px;height:54px;aspect-ratio:1;font-size:42px;padding:4px;box-sizing:border-box}
+  .rate-grid:has(.form-badge){padding-top:4px}
+  .rate-grid button{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:54px;aspect-ratio:1;font-size:42px;padding:4px;box-sizing:border-box}
   .rate-grid svg{width:42px;height:42px;fill:currentColor}
   .rate-grid:has(.form-caption){grid-template-columns:repeat(2,minmax(64px,auto));width:auto}
   .rate-grid button:has(.form-caption){width:auto;height:auto;aspect-ratio:auto;min-height:58px;flex-direction:column;gap:1px;padding:4px 6px}
+  .form-badge{position:absolute;top:-6px;right:-4px;padding:1px 4px;border:1px solid color-mix(in srgb,var(--_accent) 55%,var(--_line));border-radius:999px;background:var(--_surface);font:600 8px/1.15 system-ui,sans-serif;letter-spacing:.03em;color:var(--_accent);pointer-events:none}
   .form-caption{color:var(--_muted);font:10px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
