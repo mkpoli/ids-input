@@ -94,9 +94,10 @@
     const hasSilkFamily = families.some(f => f.occurrence?.kind === 'silk')
     const hasYaoFamily = families.some(f => f.occurrence?.kind === 'yao')
     const hasSiFamily = families.some(f => f.occurrence?.kind === 'si')
+    const hasSuiFamily = families.some(f => f.occurrence?.kind === 'sui')
     return [...framedForms(path), ...occurrenceChoices(ucv, variationOf(part), editor.chosen && samePath(editor.chosen, path) ? decompositionChoices(editor) : [])
       .flatMap(entry => entry.forms.map(form => ({ write: form.write, glyph: form.glyph, entry: entry.id, unifiable: true, kind: /** @type {const} */ ('sibling') })))]
-      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')))
+      .filter(form => !(hasSilkFamily && form.entry === '46') && !(hasYaoFamily && form.entry === '129') && !(hasSiFamily && ['120', '121', '122', '123'].includes(form.entry ?? '')) && !(hasSuiFamily && ['92', '194', '405'].includes(form.entry ?? '')))
   }
   // A form with a component no code point names is offered once the face is known to draw that
   // component as itself; a form it cannot draw, or draws only by a stand-in, is left out.
