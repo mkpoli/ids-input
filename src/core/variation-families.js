@@ -264,6 +264,13 @@ export function xiaoOccurrences(part) {
   return sites
 }
 
+/** The outline shown for hooked 夊 or 文 until the face's own drawing loads.
+ * @param {string} part */
+export function suiOutline(part) {
+  const base = withoutMarks(part)
+  return SUI_FORMS.find(form => !form.glyph && form.text === base)?.outline ?? null
+}
+
 /** Fallback SVG outline for a `礻` top-variant entity leaf, or null for any other part.
  * @param {string | null | undefined} part */
 export function shiOutline(part) {
