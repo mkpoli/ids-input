@@ -35,7 +35,7 @@ try {
     await shot('forms-before')
     await toggle.click()
     assert.deepEqual(await menuForms(), ['壬', '壬q0012', '王', '𡈼'])
-    assert.deepEqual(await page.locator('.ids-menu .ids-menu-title').allInnerTexts(), ['Forms of 壬', 'UCV 1'])
+    assert.deepEqual(await page.locator('.ids-menu .ids-menu-title').allInnerTexts(), ['Forms of 壬'])
     assert.equal(await page.locator('.ids-menu .ids-menu-form[data-form="壬q0012"]').getAttribute('title'), '壬q0012 · UCV 1')
     assert.equal(await page.locator('.ids-menu .ids-menu-form[data-form="壬"]').getAttribute('aria-checked'), 'true')
     assert.equal(await page.locator('.ids-menu .ids-menu-form[data-form="王"]').getAttribute('title'), 'U+738B · UCV 1')
@@ -82,15 +82,15 @@ try {
     assert.deepEqual(await menuForms(), ['壬', '王', '𡈼'])
     await page.keyboard.press('Escape')
 
-    // A non-unifiable entry is headed as such: 閒 and 間.
+    // A form of a non-unifiable entry is tagged as such: 閒 and 間.
     await page.goto(`${url}/?lang=en&ids=${encodeURIComponent('⿰亻閒')}`, { waitUntil: 'domcontentloaded' })
     await field.waitFor()
     await toggle.waitFor()
     await toggle.click()
     // The export may draw variation sequences of 閒 too; they come before the entry's forms.
-    assert.deepEqual(await page.locator('.ids-menu [data-forms="NUCV 325"] .ids-menu-form').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-form'))), ['間'])
+    assert.deepEqual(await page.locator('.ids-menu .ids-menu-form:has(.ids-menu-badge)').evaluateAll(nodes => nodes.map(node => [node.getAttribute('data-form'), node.querySelector('.ids-menu-badge')?.textContent]).filter(([, tag]) => tag === 'NUCV')), [['間', 'NUCV']])
     assert.equal((await menuForms())[0], '閒')
-    assert.deepEqual(await page.locator('.ids-menu .ids-menu-title').allInnerTexts(), ['Forms of 閒', 'NUCV 325'])
+    assert.deepEqual(await page.locator('.ids-menu .ids-menu-title').allInnerTexts(), ['Forms of 閒'])
     await page.keyboard.press('Escape')
 
     // A form an entry gives as a description is put in as that description.
