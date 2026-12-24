@@ -30,6 +30,8 @@
   import { EXAMPLES, EXAMPLE_GROUPS } from './lib/examples.js'
   import { encodedRcc, matchRcc, rccCode, rccUrl } from './lib/rcc.js'
   import { createIconDrawings } from './lib/icons.js'
+  import { sharedWorker } from './lib/shared-worker.js'
+  import ComposerWorker from '@han-compose/composer/worker?worker'
   import { createSampleDrawings } from './lib/sample-drawings.js'
   import { createDrawingOrder } from './lib/drawing-order.js'
   import { recognizeDrawing } from './lib/sketch-recognizer.js'
@@ -401,16 +403,27 @@
   // while it loads, so the other faces' exports and the icons' parts do not share its connection.
   let previewStep = $state(/** @type {'idle' | 'loading' | 'composed' | 'final' | 'failed' | 'capped' | 'unavailable'} */ ('idle'))
   const order = createDrawingOrder()
-  $effect(() => order.hold(previewStep === 'loading'))
+  // The samples read whole typefaces, so they wait for the icons too.
+  const samplesOrder = createDrawingOrder()
+  let previewLoading = false, iconsBusy = 0
+  const holdSamples = () => samplesOrder.hold(previewLoading || iconsBusy > 0)
+  $effect(() => {
+    previewLoading = previewStep === 'loading'
+    order.hold(previewLoading)
+    holdSamples()
+  })
   $effect(() => { if (previewStep !== 'loading') releaseTables() })
   // Tab icons need their own drawer so their requests cannot cancel the main preview.
   /** @type {Map<string, ReturnType<typeof createIconDrawings>>} */
   const iconDrawings = new Map()
-  /** A face's drawer for tabs and the tree, falling back to the default export. @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
-  const drawerAt = (at, style, styleRendition = 'matched') => {
-    const composed = composerPreview({ base: at, fontStyle: style, rendition: styleRendition, loaders: bundlesFor(style) })
+  /** How many icons are in progress at once: a drawing mostly waits for files, one round after another. */
+  const ICONS_AT_ONCE = 8
+  const composerWorker = () => sharedWorker(() => new ComposerWorker())
+  /** A face's drawer for tabs and the tree, falling back to the default export. @param {{ own: ReturnType<typeof sharedWorker>, sans: ReturnType<typeof sharedWorker> }} workers @param {string} at @param {'sans' | 'serif' | 'woodblock' | 'regular' | 'fangsong' | 'pen-writing'} style @param {'matched' | 'native'} [styleRendition] */
+  const drawerAt = (workers, at, style, styleRendition = 'matched') => {
+    const composed = composerPreview({ base: at, fontStyle: style, worker: workers.own, rendition: styleRendition, loaders: bundlesFor(style) })
     if (exportUrl(at) === preparedBase && style === 'sans' && styleRendition === 'matched') return composed
-    const sans = composerPreview({ base: COMPOSER_BASE, fontStyle: 'sans', loaders: bundlesFor('sans') })
+    const sans = composerPreview({ base: COMPOSER_BASE, fontStyle: 'sans', worker: workers.sans, loaders: bundlesFor('sans') })
     return async (/** @type {string} */ sequence) => {
       const adapted = await babel.overwrite?.(sequence).catch(() => []) ?? []
       for (const char of adapted) {
@@ -428,7 +441,9 @@
     const key = `${at}\0${style}\0${styleRendition}`
     if (!iconDrawings.has(key)) {
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
-      const composed = createIconDrawings(drawerAt(at, style, styleRendition), { gate: order.run })
+      const workers = { own: composerWorker(), sans: composerWorker() }
+      const composed = createIconDrawings(Array.from({ length: ICONS_AT_ONCE }, () => drawerAt(workers, at, style, styleRendition)),
+        { gate: order.run, grace: 1000, onbusy: busy => { iconsBusy += busy ? 1 : -1; holdSamples() } })
       iconDrawings.set(key, async (sequence, options) =>
         (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence, options))
     }
@@ -460,11 +475,11 @@
     }
     if (!sampleDrawings.has(key)) {
       const face = previewAt(at, separate, option.style, `switch-${option.key}`)
-      const preview = order.after(async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => {
+      const drawn = samplesOrder.after(face)
+      const preview = async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => {
         await firstSearch()
-        options?.signal?.throwIfAborted()
-        return face(sequence, options)
-      })
+        return drawn(sequence, options)
+      }
       sampleDrawings.set(key, createSampleDrawings((sequence, { signal }) => preview(sequence, { signal })))
     }
     return /** @type {ReturnType<typeof createSampleDrawings>} */ (sampleDrawings.get(key))
