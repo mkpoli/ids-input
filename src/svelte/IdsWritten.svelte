@@ -23,8 +23,11 @@
   })
 </script>
 
-{#each pieces as piece}{@const shape = drawn.get(piece.text)}{#if shape !== undefined}<span class="written-part" role="img" aria-label={piece.text} title={piece.text}><IdsPartIcon sequence={shape} {adapter} /></span>{:else}{piece.text}{/if}{/each}
+{#each pieces as piece}{@const shape = drawn.get(piece.text)}{#if shape !== undefined}<span class="written-part" role="img" aria-label={piece.text} title={piece.text}><span class="written-code">{piece.text}</span><span class="written-glyph"><IdsPartIcon sequence={shape} {adapter} /></span></span>{:else}{piece.text}{/if}{/each}
 
 <style>
-  .written-part{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
+  .written-part{display:inline-block;width:1em;height:1em;vertical-align:-.12em;overflow:hidden;white-space:nowrap;line-height:1;letter-spacing:0}
+  /* The code takes no room beside its glyph, and copied text keeps it. */
+  .written-code{font-size:0}
+  .written-glyph{display:inline-block;width:1em;height:1em;vertical-align:top;user-select:none;-webkit-user-select:none}
 </style>

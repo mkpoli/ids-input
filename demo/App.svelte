@@ -1967,7 +1967,7 @@
             onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
           {#if searchQuery}
             <section class="similar" aria-labelledby="similar-heading">
-              <h3 class="label" id="similar-heading">{t('ids.search.similarTo', { sequence: componentLookup?.char ?? searchQuery })}</h3>
+              <h3 class="label" id="similar-heading"><IdsWritten text={t('ids.search.similarTo', { sequence: componentLookup?.char ?? searchQuery })} {adapter} /></h3>
               <IdsSearch {adapter} query={searchQuery} mode="similar" limit={12} {messages} {locale}
                 onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
             </section>
