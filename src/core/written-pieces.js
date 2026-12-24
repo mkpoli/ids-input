@@ -23,10 +23,11 @@ export function writtenPieces(text) {
   return pieces
 }
 
-/** Whether `drawable` answered a component with something that draws all of it as itself.
+/** Whether `drawable` answered a component with something that draws all of it as itself: no
+ * subtraction, empty slot, unknown part or stand-in.
  * @param {{ text: string, approximate?: string[] }} answer */
 export function drawsWhole(answer) {
-  if (answer.approximate?.length || /[㇯⬚]/.test(answer.text)) return false
+  if (answer.approximate?.length || /[㇯⬚？?]/.test(answer.text)) return false
   const { tree, problem } = parse(answer.text, { open: true })
   return !problem && tree != null && !customsOf(tree).length
 }

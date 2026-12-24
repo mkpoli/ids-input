@@ -16,5 +16,6 @@ test('only a component drawn whole and as itself is drawn', () => {
   expect(whole('&CDP-8CDE;')).toBe(true)
   expect(whole('&U-i001+2FF1;')).toBe(false) // nothing draws it
   expect(whole('&CDP-884A;')).toBe(false) // a subtraction
+  expect(whole('&CDP-8662;')).toBe(false) // an unknown part
   expect(drawsWhole({ text: '又', approximate: ['#(-㇝x1㇇)'] })).toBe(false)
 })
