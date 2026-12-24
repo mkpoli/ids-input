@@ -1,45 +1,21 @@
 // The bundled fallback outlines, one webfont face per 256-code-point shard. A text-style sheet
 // downloads every face whose range its text meets at once, so a panel of rare characters would pull
 // megabytes on first paint. Each shard is a `FontFace` registered and loaded the first time one of
-// its characters is shown, so the reader pays for the shards their screens need. The dev server
-// names the files itself; `demo/vite.config.js` writes `unicode.json` with the published names.
-
-import { download } from '@han-compose/composer/retry'
+// its characters is shown, so the reader pays for the shards their screens need.
 
 // The shards are registered under `IDS Fallback Shared`, and `--fallback-font` names it in the
 // stacks: a family that a stylesheet also declares would match nothing in Firefox and WeChat.
 const SHARED = 'IDS Fallback Shared'
 // No element uses the oblique style, so the browser does not pull the faces for plain text.
 const STYLE = 'oblique 0deg'
-/** The shards, by the first byte of their range, read from the sheet that declares them. */
-/** @type {Set<string>} */
-const SHARDS = new Set()
-/** @type {Record<string, string>} */
-let published = {}
-/** The dev server's addresses for the shards, the fonts directory's files as URL imports.
- * @type {Record<string, string>} */
-const DEV_SHARDS = {}
+/** Each shard's address, by the range it covers (`100` for U+10000–100FF). @type {Map<string, string>} */
+const SHARDS = new Map()
 /** Each published shard's range, from the stylesheet the builder wrote. @type {Map<string, string>} */
 const RANGES = new Map()
 for (const [, name, range] of (await import('../../fonts/unicode.css?raw')).default.matchAll(/url\("\.\/unicode\/([0-9a-f]{3})\.woff2"\)[^}]*unicode-range:([^}]*)\}/g)) RANGES.set(name, range)
-// Each shard as a module URL the dev server serves; the build hashes them into its asset folder and
-// names them in `unicode.json` instead.
-const DEV = import.meta.glob('../../fonts/unicode/*.woff2', { query: '?url', import: 'default', eager: true })
-for (const [path, url] of Object.entries(DEV)) DEV_SHARDS[/\/([0-9a-f]{3})\.woff2$/.exec(path)?.[1] ?? path] = url
-
-// The shards are known before `unicode.json` is asked for: its answer can come while this module still
-// awaits the stylesheet, and a callback reading them then would throw, leaving every shard unloaded.
-// While developing, the sheet names the shards; the build writes `unicode.json` with their names.
-// A dev server answers a file it does not have with the page itself, so only JSON is read.
-const ready = download(new URL('unicode.json', new URL('./', document.baseURI)))
-  .then(response => response.ok && /json/.test(response.headers.get('content-type') ?? '') ? response.json() : { files: {} })
-  .then(data => {
-    published = data.files ?? {}
-    for (const name of Object.keys(published)) SHARDS.add(name)
-    // The dev server has no `unicode.json`: the shards are the files it publishes.
-    for (const name of Object.keys(DEV_SHARDS)) SHARDS.add(name)
-  })
-  .catch(() => { for (const name of Object.keys(DEV_SHARDS)) SHARDS.add(name) })
+// Each shard as a module URL: the bundler of the page this runs in hashes the files and fills in their addresses.
+for (const [path, url] of Object.entries(import.meta.glob('../../fonts/unicode/*.woff2', { query: '?url', import: 'default', eager: true })))
+  SHARDS.set(/\/([0-9a-f]{3})\.woff2$/.exec(path)?.[1] ?? path, /** @type {string} */ (url))
 
 /** @type {Map<string, Promise<FontFace>>} */
 const faces = new Map()
@@ -64,13 +40,11 @@ export function loadFallback(char) {
   const name = ((char.codePointAt(0) ?? 0) >> 8).toString(16).padStart(3, '0')
   let face = faces.get(name)
   if (!face) {
-    face = ready.then(async () => {
-      if (!SHARDS.has(name)) throw new Error('no shard')
-      // The build writes `unicode.json` beside the page with the published shard files in it; the
-      // dev server publishes the shard as a URL import, which the bundler hands here as a file URL.
+    face = (async () => {
+      const url = SHARDS.get(name)
+      if (!url) throw new Error('no shard')
       // A shard draws only its own range: a face without one covers every character, and a shard
       // with no glyph for a character in its range would then hide the later faces for it.
-      const url = published[name] ?? DEV_SHARDS[name]
       const attempt = () => {
         const made = new FontFace(SHARED, `url("${url}")`, { style: STYLE, unicodeRange: RANGES.get(name) })
         document.fonts.add(made)
@@ -88,7 +62,7 @@ export function loadFallback(char) {
         address()
         return made
       }
-    }).catch(() => { faces.delete(name); return new FontFace(SHARED, '') })
+    })().catch(() => { faces.delete(name); return new FontFace(SHARED, '') })
     faces.set(name, face)
   }
   face.catch(() => {})
@@ -116,8 +90,7 @@ export function loadFallbackText(text, stack) {
   }
   if (!checking && waiting.length) {
     checking = true
-    // The shards are known once `unicode.json` has been read: a check made before would skip every character.
-    ready.then(() => whenIdle(check))
+    whenIdle(check)
   }
 }
 
