@@ -18,10 +18,13 @@
  * null.
  * @typedef {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} IconDraw
  * @param {IconDraw | IconDraw[]} draws
- * @param {{ gate?: <T>(fn: () => T) => Promise<T> }} [options]
+ * A drawing in progress that nobody waits for any more is ended after `grace` milliseconds, unless it
+ * is asked for again by then: a list drawn anew drops its icons and asks for the same ones. `onbusy`
+ * hears when there is something to draw and when all of it is done.
+ * @param {{ gate?: <T>(fn: () => T) => Promise<T>, grace?: number, onbusy?: (busy: boolean) => void }} [options]
  * @returns {(sequence: string, options?: IconDrawOptions) => Promise<any>}
  */
-export function createIconDrawings(draws, { gate } = {}) {
+export function createIconDrawings(draws, { gate, grace = 0, onbusy } = {}) {
   /** @type {Map<string, any>} */
   const drawn = new Map()
   /** @type {Map<string, QueueEntry>} */
@@ -30,6 +33,18 @@ export function createIconDrawings(draws, { gate } = {}) {
   const waiting = []
   /** The drawers with nothing to draw. */
   const idle = [draws].flat()
+  let busy = false
+  /** Say whether anything is still to be drawn, where that changed. */
+  function tell() {
+    if (busy === asking.size > 0) return
+    busy = !busy
+    onbusy?.(busy)
+  }
+  /** @param {QueueEntry} entry */
+  function forget(entry) {
+    if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+    tell()
+  }
   let scheduled = false
   let seq = 0
 
@@ -77,7 +92,7 @@ export function createIconDrawings(draws, { gate } = {}) {
           if (!entry) return null
           entry.started = true
           if (!entry.waiters.length || entry.controller.signal.aborted) {
-            if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+            forget(entry)
             return { entry, promise: null }
           }
           /** @type {Promise<any>} */
@@ -92,7 +107,7 @@ export function createIconDrawings(draws, { gate } = {}) {
         if (!promise) continue
         let drawing = null
         try { drawing = await promise } catch { drawing = null }
-        if (asking.get(entry.sequence) === entry) asking.delete(entry.sequence)
+        forget(entry)
         const result = entry.controller.signal.aborted ? null : drawing
         if (result) {
           if (drawn.size > 120) drawn.delete(drawn.keys().next().value)
@@ -116,6 +131,7 @@ export function createIconDrawings(draws, { gate } = {}) {
       entry = { sequence, order: ++seq, controller: new AbortController(), waiters: [], started: false }
       asking.set(sequence, entry)
       waiting.push(entry)
+      tell()
     }
     const target = entry
     return new Promise(resolve => {
@@ -132,14 +148,18 @@ export function createIconDrawings(draws, { gate } = {}) {
         target.waiters.splice(at, 1)
         waiter.cleanup()
         waiter.resolve(null)
-        if (!target.waiters.length) {
+        if (target.waiters.length) return
+        const end = () => {
+          if (target.waiters.length) return
           target.controller.abort()
-          if (asking.get(target.sequence) === target) asking.delete(target.sequence)
-          if (!target.started) {
-            const q = waiting.indexOf(target)
-            if (q >= 0) waiting.splice(q, 1)
-          }
+          forget(target)
         }
+        if (!target.started) {
+          const q = waiting.indexOf(target)
+          if (q >= 0) waiting.splice(q, 1)
+          end()
+        } else if (grace) setTimeout(end, grace)
+        else end()
       }
       signal?.addEventListener('abort', cancel, { once: true })
       target.waiters.push(waiter)

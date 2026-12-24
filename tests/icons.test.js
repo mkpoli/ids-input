@@ -119,3 +119,43 @@ test('switching active tab while held renders the new active tab first once rele
   await Promise.all([first, second])
   expect(drawn).toEqual(['new', 'old'])
 })
+
+test('a drawing dropped and asked for again within its grace is made once', async () => {
+  const signals = [], done = []
+  const draw = createIconDrawings((sequence, { signal } = {}) => { signals.push(signal); return new Promise(resolve => done.push(resolve)) }, { grace: 20 })
+  const left = new AbortController()
+  const first = draw('⿰木口', { signal: left.signal })
+  await Bun.sleep(1)
+  left.abort()
+  expect(await first).toBeNull()
+  const again = draw('⿰木口')
+  await Bun.sleep(40)
+  expect(signals[0].aborted).toBe(false)
+  done[0]('drawn')
+  expect(await again).toBe('drawn')
+  expect(signals).toHaveLength(1)
+})
+
+test('a drawing nobody asks for again ends after its grace', async () => {
+  const signals = []
+  const draw = createIconDrawings((sequence, { signal } = {}) => { signals.push(signal); return new Promise(() => {}) }, { grace: 20 })
+  const left = new AbortController()
+  void draw('⿰木口', { signal: left.signal })
+  await Bun.sleep(1)
+  left.abort()
+  expect(signals[0].aborted).toBe(false)
+  await Bun.sleep(40)
+  expect(signals[0].aborted).toBe(true)
+})
+
+test('says when there are icons to draw and when they are all done', async () => {
+  const heard = []
+  const draw = createIconDrawings(async sequence => { if (sequence === '丙') throw new Error('gone'); return sequence }, { onbusy: busy => heard.push(busy) })
+  await Promise.all(['甲', '乙', '丙'].map(sequence => draw(sequence)))
+  expect(heard).toEqual([true, false])
+  const left = new AbortController()
+  const dropped = draw('丁', { signal: left.signal })
+  left.abort()
+  await dropped
+  expect(heard).toEqual([true, false, true, false])
+})

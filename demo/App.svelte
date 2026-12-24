@@ -403,7 +403,15 @@
   // while it loads, so the other faces' exports and the icons' parts do not share its connection.
   let previewStep = $state(/** @type {'idle' | 'loading' | 'composed' | 'final' | 'failed' | 'capped' | 'unavailable'} */ ('idle'))
   const order = createDrawingOrder()
-  $effect(() => order.hold(previewStep === 'loading'))
+  // The samples read whole typefaces, so they wait for the icons too.
+  const samplesOrder = createDrawingOrder()
+  let previewLoading = false, iconsBusy = 0
+  const holdSamples = () => samplesOrder.hold(previewLoading || iconsBusy > 0)
+  $effect(() => {
+    previewLoading = previewStep === 'loading'
+    order.hold(previewLoading)
+    holdSamples()
+  })
   $effect(() => { if (previewStep !== 'loading') releaseTables() })
   // Tab icons need their own drawer so their requests cannot cancel the main preview.
   /** @type {Map<string, ReturnType<typeof createIconDrawings>>} */
@@ -434,7 +442,8 @@
     if (!iconDrawings.has(key)) {
       // A prepared drawing needs no export: it is answered ahead of the composed icons' queue.
       const workers = { own: composerWorker(), sans: composerWorker() }
-      const composed = createIconDrawings(Array.from({ length: ICONS_AT_ONCE }, () => drawerAt(workers, at, style, styleRendition)), { gate: order.run })
+      const composed = createIconDrawings(Array.from({ length: ICONS_AT_ONCE }, () => drawerAt(workers, at, style, styleRendition)),
+        { gate: order.run, grace: 1000, onbusy: busy => { iconsBusy += busy ? 1 : -1; holdSamples() } })
       iconDrawings.set(key, async (sequence, options) =>
         (style === 'sans' && styleRendition === 'matched' && exportUrl(at) === preparedBase && !hasEmoji(sequence) ? await preparedFor(sequence) : null) ?? composed(sequence, options))
     }
@@ -466,11 +475,11 @@
     }
     if (!sampleDrawings.has(key)) {
       const face = previewAt(at, separate, option.style, `switch-${option.key}`)
-      const preview = order.after(async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => {
+      const drawn = samplesOrder.after(face)
+      const preview = async (/** @type {string} */ sequence, /** @type {{ signal?: AbortSignal }} */ options) => {
         await firstSearch()
-        options?.signal?.throwIfAborted()
-        return face(sequence, options)
-      })
+        return drawn(sequence, options)
+      }
       sampleDrawings.set(key, createSampleDrawings((sequence, { signal }) => preview(sequence, { signal })))
     }
     return /** @type {ReturnType<typeof createSampleDrawings>} */ (sampleDrawings.get(key))
