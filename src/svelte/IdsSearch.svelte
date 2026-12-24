@@ -10,6 +10,7 @@
   import { loadStrokes } from './strokes.js'
   import { translator } from './i18n.js'
   import { watchFallback } from './fallback-font.js'
+  import IdsWritten from './IdsWritten.svelte'
 
   /** @typedef {import('../adapter/types.js').IdsHit} IdsHit */
   /** @type {{ adapter: import('../adapter/types.js').IdsAdapter, query?: string, messages?: Record<string, string>, locale?: string, limit?: number, delay?: number, mode?: 'ids' | 'structure' | 'unknown' | 'similar',
@@ -197,7 +198,7 @@
           <button type="button" class="open" data-character={hit.char} title={`${t('ids.search.open', { sequence: hit.sequence })} · ${cp(hit.char)}`} draggable="true"
             ondragstart={event => event.dataTransfer?.setData('text/plain', hit.char)} onclick={() => onopen?.(hit)}>
             <span class="char" lang="ja">{hit.char}</span>
-            <span class="seq" lang="ja">{#each pieces(hit) as piece, i (i)}{#if piece.marked}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</span>
+            <span class="seq" lang="ja">{#each pieces(hit) as piece, i (i)}{#if piece.marked}<mark><IdsWritten text={piece.text} {adapter} /></mark>{:else}<IdsWritten text={piece.text} {adapter} />{/if}{/each}</span>
             <span class="code">{cp(hit.char)}</span>
           </button>
           {#if ontake}<button type="button" class="take" title={t('ids.search.take', { char: hit.char })} aria-label={t('ids.search.take', { char: hit.char })} onclick={() => ontake?.(hit)}>

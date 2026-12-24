@@ -28,6 +28,7 @@
   import { componentForms, drawnForm, identifiedForms, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
+  import IdsWritten from './IdsWritten.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
   import { shortcut } from './shortcut.js'
   import { nodeLayout, treeSizes } from './tree-layout.js'
@@ -468,7 +469,7 @@
         {#if editing && samePath(editing.path, path)}
           {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} onclose={() => editing = null} />{/key}
         {:else}
-          <span class="ids-subsequence" lang="ja" title={write(part)}>{write(part)}</span>
+          <span class="ids-subsequence" lang="ja" title={write(part)}><IdsWritten text={write(part)} adapter={editor.adapter} /></span>
         {/if}
         {#if familiesOf(part, path).length || framedForms(path).length}{@render formsToggle(part, path)}{/if}
         <button type="button" class="ids-unwrap" tabindex="-1" disabled={editor.disabled} aria-label={t('ids.unwrapNode', { what })} title={t('ids.unwrapHint')}
