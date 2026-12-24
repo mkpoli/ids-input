@@ -16,8 +16,7 @@ const ORT_DIR = fileURLToPath(new URL('../node_modules/onnxruntime-web/dist/', i
 const ORT_ALIAS = fileURLToPath(new URL('../node_modules/onnxruntime-web/dist/ort.wasm.min.mjs', import.meta.url))
 
 // The fallback webfont's shards load on demand (src/svelte/fallback-font.js): the build takes its
-// `@font-face` rules out of the stylesheet and writes a list of the published shards the app reads,
-// so the page asks for only the ranges it shows. The dev server serves the files as they are.
+// `@font-face` rules out of the stylesheet, so the page asks for only the ranges it shows.
 const CSS_FACE = /@font-face\{[^}]*IDS Fallback[^}]*\}/g
 
 /** Every built page recovers from an entry module that fails to load (`lib/load-retry.js`). The
@@ -46,13 +45,6 @@ function lazyFallbackFont() {
         const text = typeof asset.source === 'string' ? asset.source : new TextDecoder().decode(asset.source)
         if (!text.match(CSS_FACE)) continue
         asset.source = text.replace(CSS_FACE, '')
-        // The published shards' names, which the app reads to build each face's URL.
-        const files = {}
-        for (const name of Object.keys(bundle)) {
-          const match = /^(?:assets\/)?([0-9a-f]{3})-[^/]+\.woff2$/.exec(name)
-          if (match) files[match[1]] = name
-        }
-        this.emitFile({ type: 'asset', fileName: 'unicode.json', source: JSON.stringify({ files }) })
       }
     },
   }
