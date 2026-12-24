@@ -69,6 +69,7 @@
   import { tick } from 'svelte'
   import { codePoints } from '../core/variation.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
+  import IdsWritten from './IdsWritten.svelte'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { createUnifiable } from './unifiable.svelte.js'
 
@@ -273,7 +274,7 @@
             aria-label={t('ids.merge', { part: written, char })} onclick={() => choose(() => editor.merge(char))}>{char}</button>
         {/each}
         {#each groups.merged as option (option.text)}
-          <button type="button" class="ids-swap ids-merge" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+          <button type="button" class="ids-swap ids-merge" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}><IdsWritten text={option.text} adapter={editor.adapter} /></button>
         {/each}
       </div>
     </div>
@@ -284,10 +285,10 @@
       <div class="ids-option-items">
         {#each groups.splits as sequence (sequence)}
           <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.split', { part })}
-            onclick={() => choose(() => editor.take(sequence))}>{sequence}</button>
+            onclick={() => choose(() => editor.take(sequence))}><IdsWritten text={sequence} adapter={editor.adapter} /></button>
         {/each}
         {#each groups.split as option (option.text)}
-          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}><IdsWritten text={option.text} adapter={editor.adapter} /></button>
         {/each}
       </div>
     </div>
@@ -297,7 +298,7 @@
       <span class="ids-option-label" id={`${uid}-layout`}>{t('ids.alternatives.layout')}</span>
       <div class="ids-option-items">
         {#each groups.layout as option (option.text)}
-          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}><IdsWritten text={option.text} adapter={editor.adapter} /></button>
         {/each}
       </div>
     </div>
@@ -307,7 +308,7 @@
       <span class="ids-option-label" id={`${uid}-both`}>{t('ids.alternatives.both')}</span>
       <div class="ids-option-items">
         {#each groups.both as option (option.text)}
-          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}>{option.text}</button>
+          <button type="button" class="ids-swap ids-split" disabled={editor.disabled} title={t('ids.use')} onclick={() => choose(() => editor.put(option.tree, editor.chosen))}><IdsWritten text={option.text} adapter={editor.adapter} /></button>
         {/each}
       </div>
     </div>
