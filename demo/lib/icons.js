@@ -1,5 +1,6 @@
-// Drawings for the tabs' icons, one after another: the composer's drawer ends the drawing in
-// progress when another is asked for, so the strip asks for one at a time and keeps each drawing.
+// Drawings for the icons of the tabs and the menus, a few at once: the composer's drawer ends the
+// drawing in progress when another is asked for, so each drawer is asked for one at a time, and each
+// drawing is kept.
 // A failed drawing is not kept, so asking again retries it. A caller that leaves aborts its
 // request, so a page turned away from does not hold up the page being read.
 
@@ -8,24 +9,27 @@
 /** @typedef {{ sequence: string, order: number, controller: AbortController, waiters: IconWaiter[], started: boolean }} QueueEntry */
 
 /**
- * `draw(sequence, { signal })` answers a drawing or rejects; a drawing is cached by sequence. A
+ * `draw(sequence, { signal })` answers a drawing or rejects; a drawing is cached by sequence. Given
+ * several, each draws one sequence at a time, beside the others. A
  * sequence asked for again is answered from the cache, and a sequence already waiting is not asked
  * for twice. Queued requests run in priority order (lower number first, breaking ties in arrival
  * order); a priority function is read when choosing the next request so switching tabs moves its
  * neighbours ahead of tabs still waiting. An aborted request is removed from the queue and answers
  * null.
- * @param {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} draw
+ * @typedef {(sequence: string, options?: { signal?: AbortSignal }) => Promise<any>} IconDraw
+ * @param {IconDraw | IconDraw[]} draws
  * @param {{ gate?: <T>(fn: () => T) => Promise<T> }} [options]
  * @returns {(sequence: string, options?: IconDrawOptions) => Promise<any>}
  */
-export function createIconDrawings(draw, { gate } = {}) {
+export function createIconDrawings(draws, { gate } = {}) {
   /** @type {Map<string, any>} */
   const drawn = new Map()
   /** @type {Map<string, QueueEntry>} */
   const asking = new Map()
   /** @type {QueueEntry[]} */
   const waiting = []
-  let busy = false
+  /** The drawers with nothing to draw. */
+  const idle = [draws].flat()
   let scheduled = false
   let seq = 0
 
@@ -55,17 +59,17 @@ export function createIconDrawings(draw, { gate } = {}) {
   }
 
   function schedule() {
-    if (busy || scheduled) return
+    if (!idle.length || scheduled) return
     scheduled = true
     queueMicrotask(() => {
       scheduled = false
-      void next()
+      // A drawer that finds nothing left to draw is idle again at once.
+      for (const draw of idle.splice(0, waiting.length)) void next(draw)
     })
   }
 
-  async function next() {
-    if (busy) return
-    busy = true
+  /** @param {IconDraw} draw */
+  async function next(draw) {
     try {
       while (waiting.length) {
         const startNext = () => {
@@ -100,7 +104,7 @@ export function createIconDrawings(draw, { gate } = {}) {
           waiter.resolve(result)
         }
       }
-    } finally { busy = false }
+    } finally { idle.push(draw) }
   }
 
   return (sequence, { signal, priority = 0 } = {}) => {
