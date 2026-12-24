@@ -136,6 +136,20 @@ test('a drawing dropped and asked for again within its grace is made once', asyn
   expect(signals).toHaveLength(1)
 })
 
+test('each time a drawing is dropped it has its whole grace', async () => {
+  const signals = []
+  const draw = createIconDrawings((sequence, { signal } = {}) => { signals.push(signal); return new Promise(() => {}) }, { grace: 200 })
+  const drop = async () => { const left = new AbortController(); void draw('⿰木口', { signal: left.signal }); await Bun.sleep(1); left.abort() }
+  await drop()
+  await Bun.sleep(120)
+  await drop()
+  await Bun.sleep(120)
+  expect(signals).toHaveLength(1)
+  expect(signals[0].aborted).toBe(false)
+  await Bun.sleep(120)
+  expect(signals[0].aborted).toBe(true)
+})
+
 test('a drawing nobody asks for again ends after its grace', async () => {
   const signals = []
   const draw = createIconDrawings((sequence, { signal } = {}) => { signals.push(signal); return new Promise(() => {}) }, { grace: 20 })

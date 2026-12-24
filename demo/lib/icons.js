@@ -6,7 +6,7 @@
 
 /** @typedef {{ signal?: AbortSignal, priority?: number | (() => number) }} IconDrawOptions */
 /** @typedef {{ signal?: AbortSignal, priority: () => number, resolve: (drawing: any) => void, cleanup: () => void }} IconWaiter */
-/** @typedef {{ sequence: string, order: number, controller: AbortController, waiters: IconWaiter[], started: boolean }} QueueEntry */
+/** @typedef {{ sequence: string, order: number, controller: AbortController, waiters: IconWaiter[], started: boolean, ending?: ReturnType<typeof setTimeout> }} QueueEntry */
 
 /**
  * `draw(sequence, { signal })` answers a drawing or rejects; a drawing is cached by sequence. Given
@@ -158,10 +158,11 @@ export function createIconDrawings(draws, { gate, grace = 0, onbusy } = {}) {
           const q = waiting.indexOf(target)
           if (q >= 0) waiting.splice(q, 1)
           end()
-        } else if (grace) setTimeout(end, grace)
+        } else if (grace) target.ending = setTimeout(end, grace)
         else end()
       }
       signal?.addEventListener('abort', cancel, { once: true })
+      clearTimeout(target.ending)
       target.waiters.push(waiter)
       schedule()
     })
