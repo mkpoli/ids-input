@@ -7,25 +7,34 @@
 /**
  * A maker of workers for `composerPreview`'s `worker` option, each a line to the one worker `make`
  * starts. A drawer ends its worker to drop a drawing it no longer needs: that closes its line, and
- * ends the shared worker only where no other line waits for a drawing. An error of the worker is
+ * the shared worker ends once no other line waits for a drawing while the dropped one is still being
+ * made, so a file that never arrives is asked for anew. An error of the worker is
  * heard on every line, and the next drawing starts another.
  * @param {() => WorkerLike} make
  * @returns {() => WorkerLike}
  */
 export function sharedWorker(make) {
   /** @typedef {{ line: WorkerLike, id: number, warm: boolean }} Asked */
-  /** @type {{ worker: WorkerLike, asked: Map<number, Asked>, lines: Set<WorkerLike> } | null} */
+  /** @type {{ worker: WorkerLike, asked: Map<number, Asked>, dropped: Set<number>, lines: Set<WorkerLike> } | null} */
   let shared = null
   let next = 0
+  /** End `live` where all it still draws was dropped. @param {NonNullable<typeof shared>} live */
+  function retire(live) {
+    if (shared !== live || !live.dropped.size || [...live.asked.values()].some(asked => !asked.warm)) return
+    shared = null
+    live.worker.terminate()
+  }
   function connect() {
     if (shared) return shared
-    const live = { worker: make(), asked: /** @type {Map<number, Asked>} */ (new Map()), lines: /** @type {Set<WorkerLike>} */ (new Set()) }
+    const live = { worker: make(), asked: /** @type {Map<number, Asked>} */ (new Map()), dropped: /** @type {Set<number>} */ (new Set()), lines: /** @type {Set<WorkerLike>} */ (new Set()) }
     live.worker.onmessage = ({ data }) => {
+      if (!data.sketch) live.dropped.delete(data.id)
       const from = live.asked.get(data.id)
       if (!from) return
       // A sketch comes ahead of its drawing, which is still to be answered.
       if (!data.sketch) live.asked.delete(data.id)
       from.line.onmessage?.({ data: { ...data, id: from.id } })
+      retire(live)
     }
     live.worker.onerror = event => {
       event?.preventDefault?.()
@@ -54,11 +63,12 @@ export function sharedWorker(make) {
       terminate() {
         if (!on) return
         on.lines.delete(line)
-        let dropped = false
-        for (const [id, asked] of on.asked) if (asked.line === line) { on.asked.delete(id); dropped ||= !asked.warm }
-        if (!dropped || shared !== on || [...on.asked.values()].some(asked => !asked.warm)) return
-        shared = null
-        on.worker.terminate()
+        for (const [id, asked] of on.asked) {
+          if (asked.line !== line) continue
+          on.asked.delete(id)
+          if (!asked.warm) on.dropped.add(id)
+        }
+        retire(on)
       },
     }
     return line

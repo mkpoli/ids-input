@@ -44,6 +44,20 @@ it('keeps the worker for the drawings still wanted, and ends it with the last', 
   expect((await third).drawn.d).toBe('丙')
 })
 
+it('ends the worker once only a dropped drawing is left in it', async () => {
+  const { made, make } = workers(), [a, b] = drawers(make, 2)
+  a.draw('甲')
+  const second = b.draw('乙')
+  a.cancel()
+  made[0].answer('乙')
+  expect((await second).status).toBe('composed')
+  expect(made[0].ended).toBe(true)
+  const again = a.draw('甲')
+  expect(made).toHaveLength(2)
+  made[1].answer('甲')
+  expect((await again).status).toBe('composed')
+})
+
 it('fails every drawing in progress when the worker fails, and starts another', async () => {
   const { made, make } = workers(), [a, b] = drawers(make, 2)
   const both = [a.draw('甲'), b.draw('乙')]
