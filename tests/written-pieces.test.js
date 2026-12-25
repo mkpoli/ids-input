@@ -9,6 +9,7 @@ test('a description divides at its components no code point names', () => {
   expect(writtenPieces('⿰{43}匕').map(piece => piece.text)).toEqual(['⿰', '{43}', '匕'])
   expect(writtenPieces('&CDP-8CDE;H').map(piece => piece.text)).toEqual(['&CDP-8CDE;', 'H'])
   expect(writtenPieces('⿲{1}')).toEqual([{ text: '⿲{1}', custom: false }])
+  expect(writtenPieces('{1}', '⿲{1}')).toEqual([{ text: '{1}', custom: false }])
   expect(writtenPieces('⿱宀口')).toEqual([{ text: '⿱宀口', custom: false }])
 })
 

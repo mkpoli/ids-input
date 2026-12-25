@@ -5,8 +5,9 @@ import { customAt } from './custom.js'
 /** @typedef {{ text: string, custom: boolean }} Piece */
 
 /** A description as runs of plain text and the components no code point names.
- * @param {string} text @returns {Piece[]} */
-export function writtenPieces(text) {
+ * `sequence` is the description `text` quotes or is cut from, which says how its braces read.
+ * @param {string} text @param {string} [sequence] @returns {Piece[]} */
+export function writtenPieces(text, sequence = text) {
   const chars = [...text]
   /** @type {Piece[]} */
   const pieces = []
@@ -21,7 +22,7 @@ export function writtenPieces(text) {
   }
   if (plain) pieces.push({ text: plain, custom: false })
   // ⿲{1} describes a character by its braces and digit, so nothing in it is a component's code.
-  if (pieces.some(piece => piece.custom) && readingOf(text) === 'literal') return [{ text, custom: false }]
+  if (pieces.some(piece => piece.custom) && readingOf(sequence) === 'literal') return [{ text, custom: false }]
   return pieces
 }
 

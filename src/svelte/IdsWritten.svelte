@@ -14,10 +14,10 @@
   import { drawsWhole, writtenPieces } from '../core/written-pieces.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
 
-  /** `hint` is each component's tooltip in place of its code.
-   * @type {{ text: string, adapter: import('../adapter/types.js').IdsAdapter, hint?: string }} */
-  let { text, adapter, hint } = $props()
-  const pieces = $derived(writtenPieces(text))
+  /** `sequence` is the description `text` quotes or is cut from; `hint` is each component's tooltip in place of its code.
+   * @type {{ text: string, adapter: import('../adapter/types.js').IdsAdapter, sequence?: string, hint?: string }} */
+  let { text, adapter, sequence, hint } = $props()
+  const pieces = $derived(writtenPieces(text, sequence))
   /** What draws each component, by the component. */
   let drawn = $state.raw(/** @type {Map<string, string>} */ (new Map()))
 

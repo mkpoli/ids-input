@@ -193,7 +193,7 @@
     <div class="ids-swaps" class:ids-sheet={sheet} class:ready={placed} bind:this={panel} role="group" aria-label={label} aria-busy={search.loading}
       style:top={sheet ? undefined : `${top}px`} style:left={sheet ? undefined : `${left}px`} style:max-height="{maxHeight}px">
       <div class="ids-swaps-head">
-        <span class="ids-title" title={label}><IdsWritten text={label} adapter={editor.adapter} /></span>
+        <span class="ids-title" title={label}><IdsWritten text={label} sequence={part || written} adapter={editor.adapter} /></span>
         <button type="button" class="ids-swaps-close" aria-label={t('ids.swaps.close')} title={t('ids.swaps.close')} onclick={hide}>×</button>
       </div>
       <IdsAlternatives {editor} {variations} {variationsHref} onspent={() => {

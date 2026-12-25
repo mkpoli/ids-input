@@ -198,7 +198,7 @@
           <button type="button" class="open" data-character={hit.char} title={`${t('ids.search.open', { sequence: hit.sequence })} · ${cp(hit.char)}`} draggable="true"
             ondragstart={event => event.dataTransfer?.setData('text/plain', hit.char)} onclick={() => onopen?.(hit)}>
             <span class="char" lang="ja">{hit.char}</span>
-            <span class="seq" lang="ja">{#each pieces(hit) as piece, i (i)}{#if piece.marked}<mark><IdsWritten text={piece.text} {adapter} /></mark>{:else}<IdsWritten text={piece.text} {adapter} />{/if}{/each}</span>
+            <span class="seq" lang="ja">{#each pieces(hit) as piece, i (i)}{#if piece.marked}<mark><IdsWritten text={piece.text} sequence={hit.sequence} {adapter} /></mark>{:else}<IdsWritten text={piece.text} sequence={hit.sequence} {adapter} />{/if}{/each}</span>
             <span class="code">{cp(hit.char)}</span>
           </button>
           {#if ontake}<button type="button" class="take" title={t('ids.search.take', { char: hit.char })} aria-label={t('ids.search.take', { char: hit.char })} onclick={() => ontake?.(hit)}>
