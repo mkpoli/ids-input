@@ -28,7 +28,7 @@
 
 <style>
   /* Marked as the Shape view marks a coded component's cell. */
-  .written-part{margin:0 .1em;border-bottom:max(1px,.1em) dotted color-mix(in oklab,var(--ids-accent,light-dark(#2944c7,#8ea8ff)) 70%,transparent);font-family:var(--ids-ui-font,system-ui,sans-serif);letter-spacing:0;white-space:nowrap}
+  .written-part{margin:0 .1em;border-bottom:max(1px,.1em) dotted color-mix(in oklab,var(--ids-accent,light-dark(#2944c7,#8ea8ff)) 70%,transparent);font-family:var(--ids-ui-font,system-ui),var(--_font,var(--ids-font,sans-serif));letter-spacing:0;white-space:nowrap}
   .written-part.long{white-space:normal;overflow-wrap:anywhere}
   .written-glyph{display:inline-block;width:1em;height:1em;margin-right:.15em;vertical-align:-.12em;overflow:hidden;line-height:1;user-select:none;-webkit-user-select:none}
   .written-code{font-size:var(--ids-written-code,max(9px,.55em));font-weight:500;color:var(--ids-muted,light-dark(#686874,#9d9daa))}
