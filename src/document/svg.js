@@ -1,7 +1,7 @@
 // @ts-check
 // Compose a document's scoped drawing into SVG. Component cuts become a mask scoped to their
-// component; operator unions become groups; ㇯ masks its first operand by the silhouette of its
-// second. Layer transforms are already baked into the pieces by renderScopes. A component's own
+// component; operator unions become groups; ㇯ is its first operand, which the composer draws without
+// the strokes taken out, masked by its second only where that has an outline of its own. Layer transforms are already baked into the pieces by renderScopes. A component's own
 // fill replaces the drawing's ink there, alpha included.
 import { EMOJI_CUT_MATRIX, emojiPlace, emojiTransform } from '../core/preview.js'
 import { fillPaint } from './fill.js'
@@ -99,11 +99,15 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
     if (scope.op === '㇯' && scope.children.length >= 2) {
       const [first, second] = scope.children
       if (first.kind === 'slot') return ''
-      if (second.kind === 'slot') return silhouette(first, tone)
+      if (!inked(second)) return silhouette(first, tone)
       return `<g ${mask(subtractMask(second))}>${silhouette(first, tone)}</g>`
     }
     return `<g>${scope.children.map(child => silhouette(child, tone)).join('')}</g>`
   }
+  /** Whether a scope draws anything. The composer gives a part it has already taken out no outline.
+   * @param {Scope} scope @returns {boolean} */
+  const inked = scope => scope.kind === 'component' ? scope.positive.length > 0
+    : scope.kind === 'group' ? inked(scope.child) : scope.kind === 'operator' && scope.children.some(inked)
   /** A mask that is white outside `scope` and black inside it. @param {Scope} scope */
   function subtractMask(scope) {
     const id = `${prefix}-m${++count}`
@@ -118,7 +122,7 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
     if (scope.op === '㇯' && scope.children.length >= 2) {
       const [first, second] = scope.children
       if (first.kind === 'slot') return ''
-      if (second.kind === 'slot') return render(first)
+      if (!inked(second)) return render(first)
       return `<g ${mask(subtractMask(second))}>${render(first)}</g>`
     }
     return `<g>${scope.children.map(render).join('')}</g>`
