@@ -71,7 +71,7 @@ describe('compositing SVG', () => {
   })
   it('draws what the composer leaves of ㇯ without a mask', () => {
     const taken = { geometry: node => ({ pieces: node.char === '丶' ? [] : [square()] }), placement: () => identity }
-    for (const sequence of ['㇯眞丶', '⿰忄㇯眞丶', '㇯㇯眞丶丶']) {
+    for (const sequence of ['㇯眞丶', '⿰忄㇯眞丶', '㇯㇯眞丶丶', '㇯眞㇯丶木']) {
       const drawing = renderScopes(fromSequence(sequence), taken)
       expect(drawing.complete).toBe(true)
       expect(scopesSvg(drawing)).toContain('<path')

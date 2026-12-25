@@ -106,8 +106,9 @@ export function scopesMarkup(drawing, { ink = '#000000', background = null, size
   }
   /** Whether a scope draws anything. The composer gives a part it has already taken out no outline.
    * @param {Scope} scope @returns {boolean} */
-  const inked = scope => scope.kind === 'component' ? scope.positive.length > 0
-    : scope.kind === 'group' ? inked(scope.child) : scope.kind === 'operator' && scope.children.some(inked)
+  const inked = scope => scope.kind === 'component' ? scope.positive.some(piece => piece.d !== '')
+    : scope.kind === 'group' ? inked(scope.child)
+      : scope.kind === 'operator' && (scope.op === '㇯' ? scope.children.slice(0, 1) : scope.children).some(inked)
   /** A mask that is white outside `scope` and black inside it. @param {Scope} scope */
   function subtractMask(scope) {
     const id = `${prefix}-m${++count}`
