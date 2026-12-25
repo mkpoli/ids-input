@@ -1,3 +1,12 @@
+<script module>
+  // The text a glyph shows while it is composed would put a line break in copied text.
+  if (typeof document !== 'undefined') document.addEventListener('copy', () => {
+    const { classList } = document.documentElement
+    classList.add('ids-copying')
+    setTimeout(() => classList.remove('ids-copying'))
+  })
+</script>
+
 <script>
   // A description as text. Each component no code point names stands on a grey tile: its glyph, where the
   // adapter can draw it, then its code as a small label.
@@ -23,16 +32,7 @@
     })
     return () => controller.abort()
   })
-
-  /** The text a glyph shows while it is composed would put a line break in copied text. */
-  function oncopy() {
-    const { classList } = document.documentElement
-    classList.add('ids-copying')
-    setTimeout(() => classList.remove('ids-copying'))
-  }
 </script>
-
-<svelte:document {oncopy} />
 
 {#each pieces as piece}{#if piece.custom}{@const shape = drawn.get(piece.text)}<span class="written-part" class:long={piece.text.length > 14} title={hint ?? piece.text}>{#if shape !== undefined}<span class="written-glyph" aria-hidden="true"><IdsPartIcon sequence={shape} {adapter} /></span>{/if}<span class="written-code">{#if piece.text[0] === '&'}<span class="written-mark">&amp;</span>{piece.text.slice(1, -1)}<span class="written-mark">;</span>{:else}{piece.text}{/if}</span></span>{:else}{piece.text}{/if}{/each}
 
