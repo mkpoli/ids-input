@@ -380,9 +380,9 @@
   .sequence-paint span.tinted{color:color-mix(in oklab,var(--_ink) 76%,var(--tint));background:color-mix(in oklab,var(--tint) 12%,transparent)}
   /* A part no code point names is written by its code: marked, so it does not read as loose punctuation. */
   .sequence-paint span.custom{border-radius:4px;background-image:linear-gradient(color-mix(in oklab,var(--_ink) 13%,transparent) 0 0)}
-  .sequence-paint span:first-child{border-radius:3px 0 0 3px}
-  .sequence-paint span:last-of-type{border-radius:0 3px 3px 0}
-  .sequence-paint span:only-of-type{border-radius:3px}
+  .sequence-paint span:first-child:not(.custom){border-radius:3px 0 0 3px}
+  .sequence-paint span:last-of-type:not(.custom){border-radius:0 3px 3px 0}
+  .sequence-paint span:only-of-type:not(.custom){border-radius:3px}
   input{position:relative;box-sizing:border-box;width:100%;caret-color:var(--_ink);-webkit-text-fill-color:transparent;min-width:0;font:inherit;font-size:22px;line-height:1.5;padding:calc(6px + var(--vs-height,0px)) 10px calc(6px + var(--scope-height,0px)) 10px;font-family:var(--_font);color:inherit;
     border:1px solid var(--_control-border);border-radius:8px;background:transparent}
   input::placeholder{-webkit-text-fill-color:var(--_muted);color:color-mix(in srgb,var(--_muted) 70%,transparent)}
