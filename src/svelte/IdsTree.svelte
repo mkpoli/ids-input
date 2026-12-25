@@ -28,6 +28,7 @@
   import { componentForms, drawnForm, identifiedForms, bundledIvsForm } from '../core/forms.js'
   import { loadUcvIndex } from './ucv.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
+  import IdsWritten from './IdsWritten.svelte'
   import OperatorIcon from './OperatorIcon.svelte'
   import { shortcut } from './shortcut.js'
   import { nodeLayout, treeSizes } from './tree-layout.js'
@@ -468,7 +469,7 @@
         {#if editing && samePath(editing.path, path)}
           {#key editing}<IdsInlineEdit {editor} {path} owner={rootEl} onclose={() => editing = null} />{/key}
         {:else}
-          <span class="ids-subsequence" lang="ja" title={write(part)}>{write(part)}</span>
+          <span class="ids-subsequence" lang="ja" title={write(part)}><IdsWritten text={write(part)} adapter={editor.adapter} /></span>
         {/if}
         {#if familiesOf(part, path).length || framedForms(path).length}{@render formsToggle(part, path)}{/if}
         <button type="button" class="ids-unwrap" tabindex="-1" disabled={editor.disabled} aria-label={t('ids.unwrapNode', { what })} title={t('ids.unwrapHint')}
@@ -490,7 +491,7 @@
       data-path={key(path)} data-hover-path={key(path)} disabled={editor.disabled} title={`${part === null ? label : t('ids.choose', { part })}${vs ? ` · ${vs.tag} (${vs.codePoint})` : ''}${path.length ? ` · ${t('ids.dragSibling')}` : ''}`}
       aria-label={`${parent ? t('ids.part', { part: label, n: parent.n, name: editor.name(parent.op) }) : label}${vs ? ` (${vs.tag})` : ''}`}
       onclick={() => editor.choose(path)} oncontextmenu={event => contextmenu(event, path)} onkeydown={event => partKey(event, path)}
-      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part) ?? suiOutline(part) ?? gaoOutline(part)} /><span class="ids-custom-name">{part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
+      ondragover={event => dragover(event, path)} ondragleave={() => { overPath = null; overAction = null }} ondrop={event => drop(event, path)}>{#if part !== null && isSpace(part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if part !== null && isCustom(part)}<span class="ids-custom"><IdsPartIcon sequence={part} adapter={editor.adapter} fallbackOutline={youOutline(part) ?? shiOutline(part) ?? suiOutline(part) ?? gaoOutline(part)} /><span class="ids-custom-name">{part[0] === '&' ? part.slice(1, -1) : part}</span></span>{:else if part !== null && (bundledIvsForm(variationOf(part)) || (varied(part) && editor.adapter.icon && !(vs && isJurchen(vs.base))))}<span class="ids-form"><IdsPartIcon sequence={variationOf(part)} adapter={editor.adapter} />{part.slice(variationOf(part).length)}</span>{:else}{part ?? '⬚'}{/if}{#if vs}<span class="ids-vs-badge" aria-hidden="true">{vs.tag}</span>{/if}</button>
     {@render formsToggle(part, path)}
     {/if}
   {/if}
@@ -608,7 +609,7 @@
   .ids-node.dragged,.ids-op.dragged,.ids-part.dragged{opacity:.35;border-style:dashed !important;transform:scale(.96)}
   .ids-head{position:absolute;top:3em;left:4em;right:4em;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
   .ids-head button{pointer-events:auto;flex-shrink:0}
-  .ids-subsequence{pointer-events:auto;flex:1;min-width:0;margin:0 .545em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11em/1.4 var(--_font);color:var(--_muted)}
+  .ids-subsequence{--ids-written-code:.72em;pointer-events:auto;flex:1;min-width:0;margin:0 .545em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11em/1.4 var(--_font);color:var(--_muted)}
   .ids-op{display:grid;place-items:center;padding:1em 3em;border-width:1em;border-radius:6em;border-color:transparent;background:none}
   .ids-op:hover,.ids-op[aria-pressed="true"]{border-color:var(--_accent)}
   .ids-unwrap{padding:0 .385em;font-size:13em;line-height:1.2;border-width:.077em;border-radius:.46em;color:var(--_muted);border-color:transparent;background:none}
@@ -645,8 +646,8 @@
   [data-op="⿹"] > .ids-parts > [data-index="0"] > .ids-part{place-items:start end}
   [data-op="⿺"] > .ids-parts > [data-index="0"] > .ids-part{place-items:end start}
   [data-op="⿽"] > .ids-parts > [data-index="0"] > .ids-part{place-items:end end}
-  .ids-custom{display:grid;justify-items:center;gap:1px;max-width:100%;line-height:1;border-bottom:2px dotted color-mix(in oklab,var(--_accent) 70%,transparent)}
-  .ids-custom-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 10px/1.2 var(--ids-ui-font,system-ui,sans-serif);color:var(--_muted)}
+  .ids-custom{display:grid;justify-items:center;gap:min(3px,3cqh);max-width:100%;box-sizing:border-box;padding:min(5px,4cqh) min(5px,4cqw) min(4px,3cqh);border-radius:min(7px,8cqh);background:color-mix(in oklab,var(--_ink) 9%,var(--_surface));line-height:1}
+  .ids-custom-name{max-width:100%;box-sizing:border-box;padding:0 4px;border-radius:3px;background:var(--_surface);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 min(10px,14cqh)/1.3 var(--ids-ui-font,system-ui,sans-serif);color:color-mix(in oklab,var(--_ink) 78%,var(--_surface))}
   .ids-part{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;padding:min(2px,2cqh) min(4px,2cqw);font-size:min(var(--ids-part-size,32px),max(0px,calc(66cqh - 3px)),max(0px,calc(66cqw - 3px)));line-height:1.4;overflow:hidden;
     font-family:var(--_font);color:var(--_ink);background:var(--_surface);border:min(1px,1cqw,1cqh) solid var(--_line);border-radius:min(8px,8cqw,8cqh)}
   .ids-part.vs{border-color:color-mix(in oklab,var(--_accent) 55%,var(--_line))}

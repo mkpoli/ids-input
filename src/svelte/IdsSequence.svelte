@@ -379,10 +379,10 @@
     font:600 8.5px/1.15 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
   .sequence-paint span.tinted{color:color-mix(in oklab,var(--_ink) 76%,var(--tint));background:color-mix(in oklab,var(--tint) 12%,transparent)}
   /* A part no code point names is written by its code: marked, so it does not read as loose punctuation. */
-  .sequence-paint span.custom{text-decoration:underline dotted color-mix(in oklab,var(--_accent) 70%,transparent);text-decoration-thickness:2px;text-underline-offset:5px}
-  .sequence-paint span:first-child{border-radius:3px 0 0 3px}
-  .sequence-paint span:last-of-type{border-radius:0 3px 3px 0}
-  .sequence-paint span:only-of-type{border-radius:3px}
+  .sequence-paint span.custom{border-radius:4px;background-image:linear-gradient(color-mix(in oklab,var(--_ink) 13%,transparent) 0 0)}
+  .sequence-paint span:first-child:where(:not(.custom)){border-radius:3px 0 0 3px}
+  .sequence-paint span:last-of-type:where(:not(.custom)){border-radius:0 3px 3px 0}
+  .sequence-paint span:only-of-type:where(:not(.custom)){border-radius:3px}
   input{position:relative;box-sizing:border-box;width:100%;caret-color:var(--_ink);-webkit-text-fill-color:transparent;min-width:0;font:inherit;font-size:22px;line-height:1.5;padding:calc(6px + var(--vs-height,0px)) 10px calc(6px + var(--scope-height,0px)) 10px;font-family:var(--_font);color:inherit;
     border:1px solid var(--_control-border);border-radius:8px;background:transparent}
   input::placeholder{-webkit-text-fill-color:var(--_muted);color:color-mix(in srgb,var(--_muted) 70%,transparent)}
@@ -411,7 +411,7 @@
   .sequence-paint span.missing{color:var(--_fault);font-size:.95em;margin-inline:.08em}
   .sequence-paint span.selected.missing{background:color-mix(in oklab,var(--_fault) 16%,transparent)}
   .sequence-paint span.hovered{box-shadow:inset 0 -3px var(--_accent);border-radius:3px}
-  .sequence-paint span.hovered.tinted{background:color-mix(in oklab,var(--tint) 40%,transparent)}
+  .sequence-paint span.hovered.tinted{background-color:color-mix(in oklab,var(--tint) 40%,transparent)}
   .sequence-paint span.hovered + span.hovered{border-start-start-radius:0;border-end-start-radius:0}
   .sequence-paint span.hovered:has(+ span.hovered){border-start-end-radius:0;border-end-end-radius:0}
   .sequence-paint span.selected{background:color-mix(in oklab,var(--_accent) 22%,transparent);box-shadow:inset 0 -2px var(--_accent)}

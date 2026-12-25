@@ -13,10 +13,11 @@
   //
   // `lookup` is shared with an editor so each character is asked once; one is made when none is given.
   import { untrack } from 'svelte'
-  import { isNode, leaves, write } from '../core/ids.js'
+  import { customLength, isNode, leaves, write } from '../core/ids.js'
   import { variationSelector } from '../core/variation.js'
   import { DEPTH, ROOTS, decomposable, lookupChar, namedParts, roots, searchParts, tokens, treeKey, unencoded, variants } from '../core/decompose.js'
   import { createLookup } from './lookup.svelte.js'
+  import IdsWritten from './IdsWritten.svelte'
   import { translator } from './i18n.js'
   import { watchFallback } from './fallback-font.js'
 
@@ -311,7 +312,7 @@
   {#each tokens(sequence) as token, i (i)}
     {@const n = unencoded(token)}
     {@const vs = variationSelector(token)}
-    {#if n !== null}<abbr class="from-unencoded" title={t('ids.from.unencoded', { n })}>{token}</abbr>{:else if vs}<span class="from-varied" data-vs={vs.tag}>{token}<sup aria-hidden="true">{vs.tag}</sup></span>{:else}{token}{/if}
+    {#if n !== null}<IdsWritten text={token} {adapter} hint={t('ids.from.unencoded', { n })} />{:else if vs}<span class="from-varied" data-vs={vs.tag}>{token}<sup aria-hidden="true">{vs.tag}</sup></span>{:else if customLength(token)}<IdsWritten text={token} {adapter} />{:else}{token}{/if}
   {/each}
 {/snippet}
 
@@ -357,7 +358,7 @@
             <span class="from-note" class:fault={row.status === 'failed'} aria-hidden="true">{statusText(row)}</span>
             {#if row.status === 'failed'}<span class="from-retry" aria-hidden="true">{t('ids.from.retry')}</span>{/if}
           {:else}
-            <span class="from-take" lang="ja" aria-hidden="true">{#if row.kind === 'char'}{row.part}{:else}{@render written(row.text ?? '')}{/if}</span>
+            <span class="from-take" lang="ja" aria-hidden="true">{#if row.kind === 'char'}<IdsWritten text={row.part ?? ''} {adapter} />{:else}{@render written(row.text ?? '')}{/if}</span>
             {#if vs}<span class="from-vs" aria-hidden="true">{vs.tag}</span>{/if}
             {#if row.regions}<span class="from-regions" aria-hidden="true" title={regionsTitle(row.regions)}>{row.regions}</span>{/if}
             {#if shownSources(row).length}<span class="from-sources" aria-hidden="true" title={t('ids.from.sources', { sources: sourceNames(shownSources(row)) })}>{#each shownSources(row) as source (source)}<span class="from-source">{t(`ids.source.${source}`)}</span>{/each}</span>{/if}
@@ -429,7 +430,6 @@
   .sequence .from-take,.node .from-take{font-size:17px;color:var(--_ink-soft)}
   .from-row:not(.off):hover .from-take{border-color:var(--_accent);background:var(--_surface)}
   .off .from-take{color:var(--_muted)}
-  .from-unencoded{text-decoration:underline dotted;font-family:ui-monospace,monospace;font-size:12px;color:var(--_muted);cursor:help}
   .from-vs{padding:1px 5px;border-radius:4px;background:var(--_accent-light);color:var(--_accent);border:1px solid color-mix(in oklab,var(--_accent) 35%,transparent);font:600 10px/1.2 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;white-space:nowrap}
   .from-varied{display:inline-flex;align-items:baseline}
   .from-varied sup{margin-inline-start:1px;font:600 9px/1 var(--ids-ui-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--_accent)}
