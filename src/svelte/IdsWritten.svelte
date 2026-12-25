@@ -1,12 +1,13 @@
 <script>
-  // A description as text. Each component no code point names is underlined with dots, its code small
-  // after its glyph, and the glyph shows where the adapter can draw it.
+  // A description as text. Each component no code point names stands on a grey tile: its glyph, where the
+  // adapter can draw it, then its code as a small label.
   import { untrack } from 'svelte'
   import { drawsWhole, writtenPieces } from '../core/written-pieces.js'
   import IdsPartIcon from './IdsPartIcon.svelte'
 
-  /** @type {{ text: string, adapter: import('../adapter/types.js').IdsAdapter }} */
-  let { text, adapter } = $props()
+  /** `hint` is each component's tooltip in place of its code.
+   * @type {{ text: string, adapter: import('../adapter/types.js').IdsAdapter, hint?: string }} */
+  let { text, adapter, hint } = $props()
   const pieces = $derived(writtenPieces(text))
   /** What draws each component, by the component. */
   let drawn = $state.raw(/** @type {Map<string, string>} */ (new Map()))
@@ -22,14 +23,25 @@
     })
     return () => controller.abort()
   })
+
+  /** The text a glyph shows while it is composed would put a line break in copied text. */
+  function oncopy() {
+    const { classList } = document.documentElement
+    classList.add('ids-copying')
+    setTimeout(() => classList.remove('ids-copying'))
+  }
 </script>
 
-{#each pieces as piece}{#if piece.custom}{@const shape = drawn.get(piece.text)}<span class="written-part" class:long={piece.text.length > 14} title={piece.text}>{#if shape !== undefined}<span class="written-glyph" aria-hidden="true"><IdsPartIcon sequence={shape} {adapter} /></span>{/if}<span class="written-code">{piece.text}</span></span>{:else}{piece.text}{/if}{/each}
+<svelte:document {oncopy} />
+
+{#each pieces as piece}{#if piece.custom}{@const shape = drawn.get(piece.text)}<span class="written-part" class:long={piece.text.length > 14} title={hint ?? piece.text}>{#if shape !== undefined}<span class="written-glyph" aria-hidden="true"><IdsPartIcon sequence={shape} {adapter} /></span>{/if}<span class="written-code">{#if piece.text[0] === '&'}<span class="written-mark">&amp;</span>{piece.text.slice(1, -1)}<span class="written-mark">;</span>{:else}{piece.text}{/if}</span></span>{:else}{piece.text}{/if}{/each}
 
 <style>
-  /* Marked as the Shape view marks a coded component's cell. */
-  .written-part{margin:0 .1em;border-bottom:max(1px,.1em) dotted color-mix(in oklab,var(--ids-accent,light-dark(#2944c7,#8ea8ff)) 70%,transparent);font-family:var(--ids-ui-font,system-ui),var(--_font,var(--ids-font,sans-serif));letter-spacing:0;white-space:nowrap}
-  .written-part.long{white-space:normal;overflow-wrap:anywhere}
-  .written-glyph{display:inline-block;width:1em;height:1em;margin-right:.15em;vertical-align:-.12em;overflow:hidden;line-height:1;user-select:none;-webkit-user-select:none}
-  .written-code{font-size:var(--ids-written-code,max(9px,.55em));font-weight:500;color:var(--ids-muted,light-dark(#686874,#9d9daa))}
+  .written-part{--ink:var(--ids-ink,light-dark(#1c1c22,#ececf2));--surface:var(--ids-surface,light-dark(#fff,#1b1b20));margin:0 .1em;padding:.08em .2em;border-radius:.25em;background:color-mix(in oklab,var(--ink) 9%,var(--surface));font-family:var(--ids-ui-font,system-ui),var(--_font,var(--ids-font,sans-serif));letter-spacing:0;white-space:nowrap}
+  .written-part.long{white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .written-glyph{display:inline-block;width:1em;height:1em;margin-right:.18em;vertical-align:-.12em;overflow:hidden;line-height:1;color:var(--ink);user-select:none;-webkit-user-select:none}
+  .written-code{padding:0 .3em;border-radius:.25em;background:color-mix(in oklab,var(--ink) 18%,var(--surface));font-size:var(--ids-written-code,max(9px,.55em));font-weight:500;color:color-mix(in oklab,var(--ink) 78%,var(--surface));vertical-align:.06em}
+  /* The marks around an entity's name stay out of sight, and copied text keeps them. */
+  .written-mark{font-size:0}
+  :global(:root.ids-copying) .written-glyph :global(text){display:none}
 </style>
