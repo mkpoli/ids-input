@@ -239,17 +239,22 @@
   .fault{color:var(--_fault)}
   .hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin:0;padding:0;list-style:none;transition:opacity .15s}
   .hits.stale{opacity:.55}
-  .hit{position:relative;aspect-ratio:1;min-width:0}
+  .hit{position:relative;display:grid;aspect-ratio:1;min-width:0}
   .hit button{border:1px solid var(--_line);border-radius:10px;background:var(--_surface);color:inherit;font:inherit;cursor:pointer}
   .hit button:hover{border-color:var(--_accent);background:var(--_surface-subtle)}
   .open{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 5px;text-align:center}
   .char{font-family:var(--_font);font-size:clamp(22px,2.2vw,34px);line-height:1.15}
   .seq{display:block;width:100%;font-family:var(--_font);font-size:10.5px;line-height:1.3;color:var(--_muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* A sequence with a coded component wraps, so its code stays in view. */
+  .seq:has(:global(.written-part)){white-space:normal;line-height:1.45}
+  .seq :global(.written-part){display:inline-block;max-width:100%;margin:0;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
   .code{display:none;font:10.5px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--_muted)}
-  .hit:hover .seq,.hit:focus-within .seq{display:none}
-  .hit:hover .code,.hit:focus-within .code{display:block}
+  .hit:hover .seq:not(:has(:global(.written-part))),.hit:focus-within .seq:not(:has(:global(.written-part))){display:none}
+  .hit:hover .seq:not(:has(:global(.written-part))) + .code,.hit:focus-within .seq:not(:has(:global(.written-part))) + .code{display:block}
   @media (hover:none){.code{display:block}}
   mark{background:var(--_accent-light);color:var(--_ink);border-radius:3px;box-shadow:0 -2px 0 var(--_accent) inset}
+  /* The highlight alone marks the match, so the dots under the component show. */
+  mark:has(:global(.written-part)){box-shadow:none}
   .take{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:22px;height:22px;padding:0;border-color:transparent;background:var(--_surface);color:var(--_muted);opacity:0;transition:opacity .12s}
   .hit:hover .take,.hit:focus-within .take{opacity:1}
   .take:hover{color:var(--_accent);border-color:var(--_accent)}
