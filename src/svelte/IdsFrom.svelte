@@ -13,7 +13,7 @@
   //
   // `lookup` is shared with an editor so each character is asked once; one is made when none is given.
   import { untrack } from 'svelte'
-  import { isNode, leaves, write } from '../core/ids.js'
+  import { isCustom, isNode, leaves, write } from '../core/ids.js'
   import { variationSelector } from '../core/variation.js'
   import { DEPTH, ROOTS, decomposable, lookupChar, namedParts, roots, searchParts, tokens, treeKey, unencoded, variants } from '../core/decompose.js'
   import { createLookup } from './lookup.svelte.js'
@@ -312,7 +312,7 @@
   {#each tokens(sequence) as token, i (i)}
     {@const n = unencoded(token)}
     {@const vs = variationSelector(token)}
-    {#if n !== null}<IdsWritten text={token} {adapter} hint={t('ids.from.unencoded', { n })} />{:else if vs}<span class="from-varied" data-vs={vs.tag}>{token}<sup aria-hidden="true">{vs.tag}</sup></span>{:else}<IdsWritten text={token} {adapter} />{/if}
+    {#if n !== null}<IdsWritten text={token} {adapter} hint={t('ids.from.unencoded', { n })} />{:else if vs}<span class="from-varied" data-vs={vs.tag}>{token}<sup aria-hidden="true">{vs.tag}</sup></span>{:else if isCustom(token)}<IdsWritten text={token} {adapter} />{:else}{token}{/if}
   {/each}
 {/snippet}
 

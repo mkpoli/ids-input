@@ -258,7 +258,7 @@
   /* A match that wraps at a coded component is one joined wash around its tile. */
   mark:has(:global(.written-part)){background:var(--match);box-shadow:none;--match:color-mix(in oklab,var(--_accent) 24%,var(--_surface))}
   .seq mark :global(.written-part){max-width:calc(100% - 4px);margin:0 2px;box-shadow:0 0 0 2px var(--match)}
-  .seq:has(mark :global(.written-part)){padding-bottom:2px}
+  .seq:has(mark :global(.written-part)){padding-block:2px}
   .take{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:22px;height:22px;padding:0;border-color:transparent;background:var(--_surface);color:var(--_muted);opacity:0;transition:opacity .12s}
   .hit:hover .take,.hit:focus-within .take{opacity:1}
   .take:hover{color:var(--_accent);border-color:var(--_accent)}
