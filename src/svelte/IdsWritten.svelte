@@ -26,7 +26,7 @@
     if (untrack(() => drawn.size)) drawn = new Map()
     if (!customs.length || !icon || !drawable) return
     const controller = new AbortController(), { signal } = controller
-    // A component whose answer fails stays as text.
+    // A component whose answer fails shows its code alone.
     Promise.all(customs.map(custom => drawable(custom, { signal }).then(answer => drawsWhole(answer) ? answer.text : null, () => null))).then(found => {
       if (!signal.aborted) drawn = new Map(customs.flatMap((custom, i) => found[i] === null ? [] : [/** @type {[string, string]} */ ([custom, found[i]])]))
     })
