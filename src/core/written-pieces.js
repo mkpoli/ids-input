@@ -9,20 +9,20 @@ import { customAt } from './custom.js'
  * @param {string} text @param {string} [sequence] @returns {Piece[]} */
 export function writtenPieces(text, sequence = text) {
   const chars = [...text]
-  // ⿲{1} describes a character by its braces and digit, so no {n} in it is a component's code.
-  const literal = text.includes('{') && readingOf(sequence) === 'literal'
   /** @type {Piece[]} */
   const pieces = []
   let plain = ''
   for (let at = 0; at < chars.length;) {
     const custom = customAt(chars, at)
-    if (!custom || literal && custom.text[0] === '{') { plain += chars[at++]; continue }
+    if (!custom) { plain += chars[at++]; continue }
     if (plain) pieces.push({ text: plain, custom: false })
     plain = ''
     pieces.push({ text: custom.text, custom: true })
     at = custom.end
   }
   if (plain) pieces.push({ text: plain, custom: false })
+  // ⿲{1} describes a character by its braces and digit, so nothing in it is a component's code.
+  if (pieces.some(piece => piece.custom) && readingOf(sequence) === 'literal') return [{ text, custom: false }]
   return pieces
 }
 
