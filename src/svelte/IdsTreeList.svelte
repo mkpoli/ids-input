@@ -312,7 +312,7 @@
           <OperatorIcon {op} size={16} />
           <span class="name">{row.name}</span>
         {:else}
-          <span class="part" class:empty={row.part === null} lang="ja">{#if row.part !== null && isSpace(row.part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if vs && editor.adapter.icon && !isJurchen(vs.base)}<span class="part-form"><IdsPartIcon sequence={vs.sequence} adapter={editor.adapter} />{(row.part ?? '').slice(vs.sequence.length)}</span>{:else}<IdsWritten text={row.part ?? '⬚'} adapter={editor.adapter} />{/if}</span>
+          <span class="part" class:empty={row.part === null} lang="ja">{#if row.part !== null && isSpace(row.part)}<span class="ids-space" aria-hidden="true">␣</span>{:else if vs && editor.adapter.icon && !isJurchen(vs.base)}<span class="part-form"><IdsPartIcon sequence={vs.sequence} adapter={editor.adapter} />{(row.part ?? '').slice(vs.sequence.length)}</span>{:else}<span><IdsWritten text={row.part ?? '⬚'} adapter={editor.adapter} /></span>{/if}</span>
           {#if vs}<span class="vs-tag">{vs.tag}</span>{/if}
           <span class="name">{row.part === null ? t('ids.empty') : vs ? vs.codePoint : ''}</span>
         {/if}

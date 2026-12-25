@@ -38,7 +38,7 @@
 
 <style>
   .written-part{--ink:var(--ids-ink,light-dark(#1c1c22,#ececf2));--surface:var(--ids-surface,light-dark(#fff,#1b1b20));margin:0 .1em;padding:.08em .2em;border-radius:.25em;background:color-mix(in oklab,var(--ink) 9%,var(--surface));font-family:var(--ids-ui-font,system-ui),var(--_font,var(--ids-font,sans-serif));letter-spacing:0;white-space:nowrap}
-  .written-part.long{white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .written-part.long{white-space:inherit;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .written-glyph{display:inline-block;width:1em;height:1em;margin-right:.18em;vertical-align:-.12em;overflow:hidden;line-height:1;color:var(--ink);user-select:none;-webkit-user-select:none}
   .written-code{padding:0 .3em;border-radius:.25em;background:var(--surface);font-size:var(--ids-written-code,max(9px,.55em));font-weight:500;color:color-mix(in oklab,var(--ink) 78%,var(--surface));vertical-align:.06em}
   /* The marks around an entity's name stay out of sight, and copied text keeps them. */

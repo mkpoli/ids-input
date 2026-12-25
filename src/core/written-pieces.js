@@ -1,5 +1,5 @@
 // @ts-check
-import { customsOf, parse } from './ids.js'
+import { customsOf, parse, readingOf } from './ids.js'
 import { customAt } from './custom.js'
 
 /** @typedef {{ text: string, custom: boolean }} Piece */
@@ -20,6 +20,8 @@ export function writtenPieces(text) {
     at = custom.end
   }
   if (plain) pieces.push({ text: plain, custom: false })
+  // ⿲{1} describes a character by its braces and digit, so nothing in it is a component's code.
+  if (pieces.some(piece => piece.custom) && readingOf(text) === 'literal') return [{ text, custom: false }]
   return pieces
 }
 
