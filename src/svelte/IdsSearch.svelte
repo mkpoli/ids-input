@@ -249,13 +249,16 @@
   .seq:has(:global(.written-part)){white-space:normal;line-height:1.4}
   .open:has(:global(.written-part)){padding:1px 4px}
   .seq :global(.written-part){display:inline-block;max-width:100%;margin:0;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+  .seq :global(.written-code){vertical-align:-.08em}
   .code{display:none;font:10.5px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--_muted)}
   .hit:hover .seq:not(:has(:global(.written-part))),.hit:focus-within .seq:not(:has(:global(.written-part))){display:none}
   .hit:hover .seq:not(:has(:global(.written-part))) + .code,.hit:focus-within .seq:not(:has(:global(.written-part))) + .code{display:block}
   @media (hover:none){.code{display:block}}
   mark{background:var(--_accent-light);color:var(--_ink);border-radius:3px;box-shadow:0 -2px 0 var(--_accent) inset}
-  /* The match's line runs on under a coded component. */
-  mark :global(.written-part){border-radius:.25em .25em 3px 3px;box-shadow:inset 0 -2px 0 var(--_accent)}
+  /* A match that wraps at a coded component is one joined wash around its tile. */
+  mark:has(:global(.written-part)){background:var(--match);box-shadow:none;--match:color-mix(in oklab,var(--_accent) 24%,var(--_surface))}
+  mark :global(.written-part){margin:0 3px 0 2px;box-shadow:0 0 0 2px var(--match)}
+  .seq:has(mark :global(.written-part)){padding-bottom:2px}
   .take{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:22px;height:22px;padding:0;border-color:transparent;background:var(--_surface);color:var(--_muted);opacity:0;transition:opacity .12s}
   .hit:hover .take,.hit:focus-within .take{opacity:1}
   .take:hover{color:var(--_accent);border-color:var(--_accent)}

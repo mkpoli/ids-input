@@ -356,6 +356,8 @@
   .ids-detail-ex-chars{font-family:var(--_font);font-size:14px;color:var(--_ink);letter-spacing:.04em}
   .ids-split{max-width:100%;overflow-wrap:anywhere;text-align:left;font-size:16px;color:var(--_muted)}
   .ids-merge{font-weight:500}
+  /* A coded component's tile stands clear of the button's edges. */
+  .ids-swap :global(.written-part){display:inline-block;max-width:100%;box-sizing:border-box;padding-block:.1em 0;line-height:1}
   .ids-more{align-self:flex-start;padding:4px 8px;font-size:12px}
   .ids-status{font-size:11px;color:var(--_muted)}
   .ids-status:empty{display:none}
