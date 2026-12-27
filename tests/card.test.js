@@ -197,3 +197,8 @@ describe('a workshop share card', () => {
     expect(charLabel[2]).toBe(unicodeLabel[2])
   })
 })
+
+it('names the style of a card, except the usual Sans', () => {
+  expect(cardSvg({ sequence: '⿺小口', face: 'woodblock' })).toContain('Ideographic description sequence · Woodblock<')
+  expect(cardSvg({ sequence: '⿺小口' })).toContain('Ideographic description sequence<')
+})

@@ -176,7 +176,7 @@ export default {
         else response = render(request, notFound(url, sequence), 404)
       } else {
         try {
-          if (kind === 'card') response = await cardResponse(env, ctx, sequence, linked, token ?? '')
+          if (kind === 'card') response = await cardResponse(env, ctx, sequence, linked, token ?? '', route.face)
           else {
             const template = await env.ASSETS.fetch(new URL('/index.html', url.origin).href)
             if (!template.ok) throw new Error('Page unavailable')

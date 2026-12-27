@@ -5,6 +5,7 @@
 import { sequenceOfPath } from '../src/core/address.js'
 import { parse } from '../src/core/ids.js'
 import { CARD_VERSION } from './card-version.js'
+import { DOCUMENT_FACES } from '../src/document/model.js'
 import { isEditorial } from './editorial.js'
 
 export const OG_WIDTH = 1200
@@ -48,7 +49,11 @@ export function routeFor(url, defaultSequence) {
   }
   if ([...sequence].length > 200) return bad('Sequence too long', 414)
   if (/\p{Cc}/u.test(sequence)) return bad('Bad sequence')
-  return { kind, sequence }
+  if (kind !== 'card') return { kind, sequence }
+  // A style this site does not draw is refused, as a Sans card would pass for that style.
+  const face = url.searchParams.get('face') || 'sans'
+  if (!DOCUMENT_FACES.includes(face)) return bad('Unknown style')
+  return { kind, sequence, face }
 }
 
 /**
