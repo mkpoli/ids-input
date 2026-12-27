@@ -319,12 +319,15 @@ function faceOfOperator(familyOf, cell) {
   return face
 }
 
+/** The styles a card names; Sans, the usual one, stays unnamed. @type {Record<string, string>} */
+const FACE_NAMES = { serif: 'Serif', woodblock: 'Woodblock', fangsong: 'Fangsong', regular: 'Regular', 'pen-writing': 'Pen' }
+
 /**
  * @param {{ sequence: string, drawing?: any, char?: string | null, familyOf?: (character: string) => string,
- *   units?: string[], drawings?: (any | null)[], customDrawings?: Record<string, any>, theme?: 'light' | 'dark', codepoint?: string,
+ *   units?: string[], drawings?: (any | null)[], customDrawings?: Record<string, any>, theme?: 'light' | 'dark', codepoint?: string, face?: string,
  *   document?: { scopes: any, title: string | null, slots?: number[][] } | null }} card
  */
-export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], customDrawings = {}, theme = 'light', codepoint, document = null }) {
+export function cardSvg({ sequence, drawing = null, char = null, familyOf = () => 'Noto Sans CJK JP', units: shown, drawings = [], customDrawings = {}, theme = 'light', codepoint, document = null, face = 'sans' }) {
   const p = PALETTES[theme]
   // A sequence read with a character it does not compose draws only the cells of that character.
   const faceOf = faces({ units: shown ?? (char && codepoint ? [char] : glyphemes(sequence)), familyOf })
@@ -413,7 +416,7 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
     + `<path d="M56 103H1144" stroke="${p.line}"/>`
     + frame(p)
     + (document ? documentGlyph({ scopes: document.scopes, drawing, palette: p, faceOf, slots: document.slots }) : shown ? unitsGlyph({ units: shown, drawings: drawings.length ? drawings : [drawing, ...shown.slice(1).map(() => null)], palette: p, faceOf }) : glyph(drawing, p, faceOf))
-    + `<text x="568" y="${shown ? 160 : 193}" font-size="19" fill="${p.muted}">${document ? 'Shared document' : shown ? 'Characters of the description, each drawn on its own' : 'Ideographic description sequence'}</text>`
+    + `<text x="568" y="${shown ? 160 : 193}" font-size="19" fill="${p.muted}">${document ? 'Shared document' : shown ? 'Characters of the description, each drawn on its own' : 'Ideographic description sequence'}${FACE_NAMES[face] ? ` · ${FACE_NAMES[face]}` : ''}</text>`
     + text + identity
     + `<path d="M568 479H1108" stroke="${p.line}"/>`
     + `<text x="568" y="520" font-size="20" fill="${p.muted}">Open in IDS Workshop</text>`

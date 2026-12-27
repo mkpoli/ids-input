@@ -90,7 +90,7 @@
     "desktop:atlas": "bun desktop/scripts/fetch-atlas.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "build:site": "bun run build:demo && bun scripts/og-assets.mjs && bun scripts/build-og-worker.mjs && bun scripts/build-sitemap.mjs",
+    "build:site": "bun run build:demo && bun scripts/og-assets.mjs && bun scripts/build-version.mjs && bun scripts/build-og-worker.mjs && bun scripts/build-sitemap.mjs",
     "build:example-drawings": "bun demo/scripts/build-example-drawings.mjs",
     "build:font-inventory": "bun scripts/build-font-inventory.mjs",
     "build:ids-databases": "bun scripts/build-ids-databases.mjs",
@@ -136,6 +136,6 @@
   },
   "dependencies": {
     "@cf-wasm/resvg": "^0.4.0",
-    "@han-compose/composer": "github:mkpoli/han-compose#f39db7c84240a1739ea08fe488fdf2677ddf791a"
+    "@han-compose/composer": "github:mkpoli/han-compose#5f4539f38ff7fc3cf11468a3067a0aaf20147be8"
   }
 }

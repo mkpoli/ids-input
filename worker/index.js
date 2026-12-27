@@ -7,6 +7,7 @@ import { EXAMPLES } from '../demo/lib/examples.js'
 import { shareHtml, routeFor } from './page.js'
 import { LOCALIZED_PATHS, localizedHtml } from './locale.js'
 import { cardResponse, characterFor } from './render.js'
+import { versionResponse } from './version.js'
 
 const ORIGIN = 'https://ids.mkpo.li'
 const failure = (message, status) => new Response(message, { status, headers: { 'cache-control': 'no-store' } })
@@ -139,6 +140,10 @@ export default {
       })
       return env.REPORT.fetch(new Request(new URL('/', url), request))
     }
+    if (url.pathname === '/api/version' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const answer = await versionResponse(env)
+      return request.method === 'HEAD' ? new Response(null, answer) : answer
+    }
     // The root, files and deeper paths belong to the asset layer, whose page keeps the root
     // canonical. A path that names a sequence reads its own address.
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request)
@@ -171,7 +176,7 @@ export default {
         else response = render(request, notFound(url, sequence), 404)
       } else {
         try {
-          if (kind === 'card') response = await cardResponse(env, ctx, sequence, linked, token ?? '')
+          if (kind === 'card') response = await cardResponse(env, ctx, sequence, linked, token ?? '', route.face)
           else {
             const template = await env.ASSETS.fetch(new URL('/index.html', url.origin).href)
             if (!template.ok) throw new Error('Page unavailable')

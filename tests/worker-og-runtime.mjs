@@ -91,6 +91,19 @@ try {
   assert.equal(flatImage.headers.get('x-og-card'), 'document')
   assert.notEqual(Buffer.compare(docPng, Buffer.from(await flatImage.arrayBuffer())), 0, 'the layer transform changes the document card')
 
+  // The site names the engine it draws with, and each card the engine that drew it.
+  const version = await (await runtime.dispatchFetch('https://ids.mkpo.li/api/version')).json()
+  assert.match(version.han_compose, /^[0-9a-f]{40}$/)
+  assert.match(version.site, /^[0-9a-f]{40}$/)
+  assert.equal((await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿰木口')}.png`)).headers.get('x-han-compose'), version.han_compose)
+
+  // A card in another style is another picture, says which style it is, and an unknown style is refused.
+  const plainCard = await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿺小口')}.png`)
+  const woodblock = await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿺小口')}.png?face=woodblock`)
+  assert.deepEqual([plainCard.headers.get('x-og-face'), woodblock.headers.get('x-og-face'), woodblock.headers.get('x-og-drawing')], ['sans', 'woodblock', 'drawn'])
+  assert.notEqual(Buffer.compare(Buffer.from(await plainCard.arrayBuffer()), Buffer.from(await woodblock.arrayBuffer())), 0)
+  assert.equal((await runtime.dispatchFetch('https://ids.mkpo.li/og/%E6%9C%A8.png?face=cursive')).status, 400)
+
   // A numbered component draws with its Sans cut, so a deployment without the cuts draws another card.
   const numbered = `https://ids.mkpo.li/og/${encodeURIComponent('⿰\u{F2A9}口')}.png`
   const cutImage = await runtime.dispatchFetch(numbered)
