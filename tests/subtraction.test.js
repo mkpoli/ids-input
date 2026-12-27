@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { normalizeSubtractions, normalizeSubtractionText, parse, subtractionRemainders, write } from '../src/core/index.js'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { normalizeSubtractions, normalizeSubtractionText, subtractionRemainders } from '../src/core/subtraction.js'
+import { parse, write } from '../src/core/ids.js'
+import { createSearch } from '../src/core/search.js'
+import { recursiveAlternatives } from '../src/core/recursive-alternatives.js'
 
 // A small decomposition table; the characters stand for their BabelStone descriptions.
 const DESCRIPTIONS = {
@@ -66,18 +71,13 @@ describe('subtraction normalization', () => {
     expect(normalizeSubtractionText('⿰光㇯甲木', char => ({ 甲: ['⿱？木'] })[char] ?? [])).toBe('⿰光㇯甲木')
   })
 
-  it('takes the occurrence its index names, counted in reading order (zi.tools IDS Extension §6.7)', () => {
-    // The examples of §6.7, on the descriptions zi.tools gives these characters.
-    const described = { 王: ['⿱一土'], 土: ['⿱十一'], 十: ['⿻一丨'], 品: ['⿱口吅'], 吅: ['⿰口口'] }
+  it('takes whole parts in description order (zi.tools IDS Extension §6.7)', () => {
+    const described = { 品: ['⿱口吅'], 吅: ['⿰口口'] }
     const read = text => normalizeSubtractionText(text, char => described[char] ?? [])
-    expect(read('㇯王一')).toBe('土')
-    expect(read('㇯[0]王一')).toBe('土')
-    expect(read('㇯[1]王一')).toBe('⿱一⿱丨一')
-    expect(read('㇯[2]王一')).toBe('⿱一十')
     expect(read('㇯品口')).toBe('吅')
     expect(read('㇯[1]品口')).toBe('⿱口口')
     expect(read('㇯[2]品口')).toBe('⿱口口')
-    expect(read('⿰木㇯[2]王一')).toBe('⿰木⿱一十')
+    expect(read('⿰木㇯[2]品口')).toBe('⿰木⿱口口')
   })
 
   it('leaves an index past the last occurrence, or one that is no number', () => {
@@ -87,11 +87,10 @@ describe('subtraction normalization', () => {
   })
 
   it('neither counts nor takes the strokes of a stroke chain', () => {
-    // 日 is 口 drawn as a chain with 一 inside: ㇯[1]日一 names no 一, and ㇯日一 is the chain, which
-    // reads as the 口 it names.
+    // A description cannot identify which horizontal of 日 the engine removes.
     const described = { 日: ['⿴#(-丨𠃍-一z)一'] }
     expect(normalizeSubtractionText('㇯[1]日一', char => described[char] ?? [])).toBe('㇯[1]日一')
-    expect(normalizeSubtractionText('㇯日一', char => described[char] ?? [])).toBe('口')
+    expect(normalizeSubtractionText('㇯日一', char => described[char] ?? [])).toBe('㇯日一')
   })
 
   it('counts through the spelling of a character that shows the most occurrences', () => {
@@ -107,19 +106,90 @@ describe('subtraction normalization', () => {
     const described = { 甲: ['⿴#(-丨𠃍x0)一'] }
     expect(subtractionRemainders(tree('甲'), '#(-丨𠃍x0)', char => described[char] ?? [], { index: 0 })).toEqual([])
     expect(subtractionRemainders(tree('甲'), '#(-丨𠃍x0)', char => described[char] ?? [])).toEqual([])
-    expect(subtractionRemainders(tree('甲'), '一', char => described[char] ?? [], { index: 0 }).map(write)).toEqual(['#(-丨𠃍x0)'])
+    expect(subtractionRemainders(tree('甲'), '一', char => described[char] ?? [], { index: 0 })).toEqual([])
   })
 
   it('offers each occurrence without an index, and the named one with it', () => {
-    const described = { 王: ['⿱一土'], 土: ['⿱十一'], 十: ['⿻一丨'] }
+    const described = { 品: ['⿱口吅'], 吅: ['⿰口口'] }
     const describe = char => described[char] ?? []
-    expect(subtractionRemainders(tree('王'), '一', describe).map(write)).toEqual(['土', '⿱一⿱丨一', '⿱一十'])
-    expect(subtractionRemainders(tree('王'), '一', describe, { index: 2 }).map(write)).toEqual(['⿱一十'])
+    expect(subtractionRemainders(tree('品'), '口', describe).map(write)).toEqual(['吅', '⿱口口'])
+    expect(subtractionRemainders(tree('品'), '口', describe, { index: 2 }).map(write)).toEqual(['⿱口口'])
   })
 
   it('stops on a cycle of descriptions', () => {
     const cyclic = { 甲: ['⿰甲乙'], 乙: ['⿱甲口'] }
     const result = normalizeSubtractions(tree('㇯甲口'), char => cyclic[char] ?? [])
     expect(write(result)).toBe('⿰甲甲')
+  })
+})
+
+// Reported mismatches and unresolved cases: https://github.com/mkpoli/ids-input/issues/1363.
+// The remaining cases cover explicit zero, the former 王 rewrites, and engine examples from
+// https://github.com/mkpoli/han-compose/pull/1015 (read 2026-12-28; still unmerged).
+const STROKE_SUBTRACTIONS = [
+  '㇯[1]丘一', '㇯[3]亘一', '㇯[1]甬丨', '㇯[2]義丿', '㇯[1]舌一',
+  '㇯[4]華丨', '㇯[1]妾一', '㇯[1]要一', '㇯[1]豕㇒', '㇯[1]耳一',
+  '㇯[3]冓丨', '㇯[1]心丶', '㇯[2]心丶', '㇯[1]戍㇒', '㇯[1]兵㇒',
+  '㇯[2]納丶', '㇯[1]身㇒', '㇯[0]玄丶', '㇯[0]充丶', '㇯[0]廣丶',
+  '㇯[0]王一', '㇯[1]王一', '㇯[2]王一', '㇯[0]日一', '㇯[1]日一',
+  '㇯[1]老㇒', '㇯[3]垂一', '㇯[0]丘一', '㇯[0]耳一',
+]
+
+describe('single-stroke subtraction without engine stroke mappings', () => {
+  // Use the corpus's actual descriptions, including alternate readings and stroke chains.
+  const corpus = JSON.parse(gunzipSync(readFileSync(new URL('../data/ids-corpus.json.gz', import.meta.url))))
+  const { columns, rows } = corpus.descriptions
+  const subject = columns.indexOf('subject'), text = columns.indexOf('text'), status = columns.indexOf('status')
+  const descriptions = new Map()
+  for (const row of rows) {
+    const match = /^ucs:([0-9A-F]+)$/i.exec(row[subject])
+    if (!match || row[status] !== 'ready') continue
+    const char = String.fromCodePoint(parseInt(match[1], 16))
+    if (!descriptions.has(char)) descriptions.set(char, [])
+    descriptions.get(char).push(row[text])
+  }
+  const describe = char => descriptions.get(char) ?? []
+
+  it.each(STROKE_SUBTRACTIONS)('preserves %s with corpus descriptions', sequence => {
+    const { parts: [from, take], note } = tree(sequence)
+    expect(describe(from).length).toBeGreaterThan(0)
+    expect(normalizeSubtractionText(sequence, describe)).toBe(sequence)
+    expect(normalizeSubtractionText(`⿰木${sequence}`, describe)).toBe(`⿰木${sequence}`)
+    const bare = sequence.replace(/\[\d+\]/, '')
+    expect(normalizeSubtractionText(bare, describe)).toBe(bare)
+    expect(subtractionRemainders(from, take, describe, { index: Number(note) })).toEqual([])
+    expect(subtractionRemainders(from, take, describe)).toEqual([])
+  })
+
+  it('preserves stroke symbols, equivalent ideographs, radicals and named chains', () => {
+    for (const take of ['㇐', '一', '⼀', '丨', '丶', '丿', '乙', '亅', '乚', '𠃌', '𠃍', '𠃊', '𠄌', '乛', '#(H)']) {
+      const read = char => char === '甲' ? [`⿰${take}口`] : []
+      const sequence = `㇯[0]甲${take}`
+      expect(normalizeSubtractionText(sequence, read)).toBe(sequence)
+      expect(subtractionRemainders('甲', tree(take), read)).toEqual([])
+    }
+  })
+})
+
+describe('stroke subtraction callers', () => {
+  const described = { 王: ['⿱一土'], 土: ['⿱十一'], 十: ['⿻一丨'] }
+
+  it('does not match a description with the wrong stroke removed', () => {
+    const search = createSearch(new Map(Object.entries({ ...described, 甲: ['⿱一⿱丨一'] })))
+    expect(search.search('⿱一⿱丨一').hits.map(hit => hit.char)).toContain('甲')
+    expect(search.search('㇯[1]王一').hits).toEqual([])
+    expect(search.unknownStructure('㇯[1]王一').hits).toEqual([])
+  })
+
+  it('offers no stroke remainders in the workshop', async () => {
+    const adapter = { structure: async char => (described[char] ?? []).map(text => ({ text })) }
+    for (const sequence of ['㇯王一', '㇯[1]王一']) {
+      const texts = []
+      for await (const event of recursiveAlternatives(tree(sequence), adapter)) {
+        if (event.type === 'alternative') texts.push(write(event.tree))
+      }
+      expect(texts.length).toBeGreaterThan(0)
+      expect(texts.every(text => text.startsWith(sequence.slice(0, sequence.indexOf('王'))))).toBe(true)
+    }
   })
 })

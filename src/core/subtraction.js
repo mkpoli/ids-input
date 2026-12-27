@@ -2,9 +2,10 @@
 // Subtraction as a description: ㇯SX takes X out of what S decomposes into, so ㇯軍車 is 冖 because
 // 軍 is ⿱冖車. A description is read only as far as a character's own decomposition, and a node
 // left with one part collapses to that part. An index after the operator names which of several
-// like parts goes, from 0 in reading order: ㇯[1]王一 is 王 less its middle 一. A part a stroke chain
-// draws is not read into, so its strokes are neither counted nor taken (zi.tools IDS Extension §6.7).
+// like whole parts goes, from 0 in reading order. Single strokes use the drawing engine's writing
+// order, which descriptions do not establish, so their subtractions keep their notation.
 import { UNKNOWN, arity, isNode, parse, write } from './ids.js'
+import { componentIdentity, isStroke } from './component-identity.js'
 
 /** @typedef {import('./ids.js').Part} SubtractionPart */
 
@@ -170,8 +171,9 @@ function subtractOrdered(tree, target, describe, maxDepth) {
 /**
  * The remainders of a subtraction `㇯S X`: for each way S decomposes into a sequence holding X, what
  * is left once X is taken. With `index`, only the occurrence it names is taken, counted from 0 in
- * reading order, as `㇯[1]王一` takes the middle 一 of 王; without it, each occurrence is. `GONE`
- * is left out, since an empty description is not a spelling to offer.
+ * reading order; without it, each occurrence is. Single strokes and their equivalent ideographs
+ * or radicals have no remainder here: descriptions cannot establish the engine's stroke order.
+ * `GONE` is left out, since an empty description is not a spelling to offer.
  * @param {SubtractionPart} tree the first operand, S
  * @param {SubtractionPart} target the second operand, X
  * @param {(char: string) => readonly (SubtractionPart | string | { text: string })[]} describe
@@ -180,6 +182,7 @@ function subtractOrdered(tree, target, describe, maxDepth) {
  */
 export function subtractionRemainders(tree, target, describe, { index, maxDepth = 8 } = {}) {
   if (!plain(tree) || !plain(target)) return []
+  if (typeof target === 'string' && (isStroke(target) || componentIdentity(target)?.equivalents.some(isStroke))) return []
   const results = index === undefined ? subtractAny(tree, target, describe, maxDepth)
     : subtractOrdered(tree, target, describe, maxDepth).flatMap(reading => reading.slice(index, index + 1))
   /** @type {Map<string, SubtractionPart>} */
@@ -190,7 +193,7 @@ export function subtractionRemainders(tree, target, describe, { index, maxDepth 
 
 /**
  * `tree` with every `㇯S X` whose S holds X rewritten to the first remainder, taking the occurrence
- * its index names (`㇯[2]王一` is 干). Other subtractions stay as they are, so a description that
+ * its index names (`㇯[1]品口` is ⿱口口). Stroke subtractions stay as they are, so a description that
  * cannot be read from the data keeps its notation.
  * @param {SubtractionPart} tree
  * @param {(char: string) => readonly (SubtractionPart | string | { text: string })[]} describe

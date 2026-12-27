@@ -776,6 +776,12 @@ itself a subtraction, or that holds a placeholder, is left alone, since its oper
 the character. A remainder no operator can write, such as a three-part node left with two parts,
 stays as typed.
 
+Single-stroke indices count matching strokes from 0 in the character's writing order, following
+[han-compose's numbering](https://github.com/mkpoli/han-compose/pull/1015), which can differ from
+zi.tools' description order. The reader leaves single-stroke subtractions unchanged, with or without
+an index, because descriptions alone do not establish which stroke the drawing removes.
+Whole parts still count in description order: `㇯[1]品口` becomes `⿱口口`.
+
 For a structural search of a subtraction with a wildcard, use the structural-search mode, or pass
 `{ componentLookup: false }` to `createSearch().search()` or `adapter.findByIds()`; the latter
 also finds matching subtrees inside a character.
