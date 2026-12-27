@@ -91,6 +91,12 @@ try {
   assert.equal(flatImage.headers.get('x-og-card'), 'document')
   assert.notEqual(Buffer.compare(docPng, Buffer.from(await flatImage.arrayBuffer())), 0, 'the layer transform changes the document card')
 
+  // The site names the engine it draws with, and each card the engine that drew it.
+  const version = await (await runtime.dispatchFetch('https://ids.mkpo.li/api/version')).json()
+  assert.match(version.han_compose, /^[0-9a-f]{40}$/)
+  assert.match(version.site, /^[0-9a-f]{40}$/)
+  assert.equal((await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿰木口')}.png`)).headers.get('x-han-compose'), version.han_compose)
+
   // A numbered component draws with its Sans cut, so a deployment without the cuts draws another card.
   const numbered = `https://ids.mkpo.li/og/${encodeURIComponent('⿰\u{F2A9}口')}.png`
   const cutImage = await runtime.dispatchFetch(numbered)

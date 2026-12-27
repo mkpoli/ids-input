@@ -20,6 +20,7 @@ import { facesFor } from './fonts.js'
 import { COMPOSER_BASE } from '../demo/lib/composer.js'
 import { EXAMPLES } from '../demo/lib/examples.js'
 import { CARD_VERSION } from './card-version.js'
+import { engineCommit } from './version.js'
 
 const KEPT = 'public, max-age=86400, stale-while-revalidate=604800'
 
@@ -366,11 +367,14 @@ export async function cardResponse(env, ctx, sequence, document = null, token = 
   const drawn = document ? { scopes: made?.view.complete ? made.view.scopes : null, title: document.title ?? null, slots } : null
   const customDrawings = await drawCustomTokens(env, sequence)
   const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings)
+  const engine = await engineCommit(env)
   const answer = new Response(body, { headers: {
     'content-type': 'image/png', 'content-length': String(body.length), 'cache-control': KEPT,
     'x-og-card': document ? drawn.scopes ? 'document' : 'document-fallback' : 'sequence',
     // Whether the engine drew the sequence, or the frame is empty.
     'x-og-drawing': sequenceDrawing ? 'drawn' : 'empty',
+    // The han-compose commit that drew it: a kept copy names the engine of its own time.
+    ...engine && { 'x-han-compose': engine },
   } })
   if (cache) ctx.waitUntil(cache.put(key, answer.clone()))
   return answer
