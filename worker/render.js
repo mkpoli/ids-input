@@ -215,9 +215,9 @@ async function drawUnits(env, units, first, face = 'sans') {
 /** The sequence composed in the style `face`, or null where it could not be.
  *  @param {any} env @param {string} sequence @param {string} [face] */
 async function draw(env, sequence, face = 'sans') {
-  // A form whose outline cannot be read is drawn as its plain component. Those outlines are Sans
-  // cuts, so another style draws the plain component at once.
-  const ways = (await waysToDraw(env, sequence)).filter(way => face === 'sans' || !way.forms)
+  // A form whose outline cannot be read is drawn as its plain component. The outlines of forms with
+  // no character of their own (`&GW-…;`) are Sans cuts, so another style draws the plain component.
+  const ways = (await waysToDraw(env, sequence)).filter(way => face === 'sans' || !way.sequence.includes('&GW-'))
   return await firstDrawn(ways, async ({ sequence, forms }) => {
     const { loaders, read } = loadFor(env, { forms })
     const source = sourceFor(sequence, { base: COMPOSER_BASES[face], fontStyle: face, loaders, read })
