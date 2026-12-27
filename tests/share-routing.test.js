@@ -11,7 +11,7 @@ describe('Pages sequence routing', () => {
     for (const sequence of ['⿰釒哥', '⿰木.', '..', 'a/b', '木?口', '木#口', '木&口']) {
       expect(new URL(pathOf(sequence), 'https://ids.mkpo.li').href).toBe(linkTo(sequence, new URL('https://ids.mkpo.li')))
       expect(route(pathOf(sequence))).toEqual({ kind: 'page', sequence })
-      expect(route(`/og/${encodeURIComponent(sequence)}.png`)).toEqual({ kind: 'card', sequence })
+      expect(route(`/og/${encodeURIComponent(sequence)}.png`)).toEqual({ kind: 'card', sequence, face: 'sans' })
     }
   })
   it('leaves root, files, nested assets, and Pages HTML routes to the assets binding', () => {
@@ -26,7 +26,7 @@ describe('Pages sequence routing', () => {
   })
   it('handles trailing slashes and default cards', () => {
     expect(route('/⿰木口/')).toEqual({ kind: 'page', sequence: '⿰木口' })
-    expect(route('/og/default.png')).toEqual({ kind: 'card', sequence: '⿰木口' })
+    expect(route('/og/default.png')).toEqual({ kind: 'card', sequence: '⿰木口', face: 'sans' })
   })
   it('bounds work before rendering and never silently truncates a sequence', () => {
     expect(route('/' + '木'.repeat(200)).sequence).toBe('木'.repeat(200))
@@ -42,4 +42,11 @@ describe('Pages sequence routing', () => {
     expect(tags).toContain('href="https://ids.mkpo.li/?ids=a%2Fb"')
     expect(tags).toContain(`content="https://ids.mkpo.li/og/a%2Fb.png?v=${CARD_VERSION}"`)
   })
+})
+
+it('draws a card in the style its address names, and refuses a style the site does not draw', () => {
+  const card = encodeURIComponent('⿺小口')
+  expect(route(`/og/${card}.png`).face).toBe('sans')
+  for (const face of ['sans', 'serif', 'woodblock', 'fangsong', 'regular', 'pen-writing']) expect(route(`/og/${card}.png?face=${face}`).face).toBe(face)
+  expect(route(`/og/${card}.png?face=cursive`).status).toBe(400)
 })

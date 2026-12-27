@@ -17,7 +17,7 @@ import { formedText } from '../src/core/forms.js'
 import { createCustomComponents } from '../src/core/custom-components.js'
 import { createUcvIndex } from '../src/core/ucv.js'
 import { facesFor } from './fonts.js'
-import { COMPOSER_BASE } from '../demo/lib/composer.js'
+import { COMPOSER_BASE, COMPOSER_BASES } from '../demo/lib/composer.js'
 import { EXAMPLES } from '../demo/lib/examples.js'
 import { CARD_VERSION } from './card-version.js'
 import { engineCommit } from './version.js'
@@ -207,19 +207,22 @@ export async function characterOf(env, sequence) {
  * The drawing of each unit, composed on its own, or null where one could not be. A single unit is
  * the sequence itself, whose drawing is given. @param {any} env @param {string[]} units @param {any} first
  */
-async function drawUnits(env, units, first) {
+async function drawUnits(env, units, first, face = 'sans') {
   if (units.length === 1) return [first]
-  return await Promise.all(units.map((unit) => draw(env, unit).catch(() => null)))
+  return await Promise.all(units.map((unit) => draw(env, unit, face).catch(() => null)))
 }
 
-/** The sequence composed, or null where it could not be. @param {any} env @param {string} sequence */
-async function draw(env, sequence) {
-  // A form whose outline cannot be read is drawn as its plain component.
-  return await firstDrawn(await waysToDraw(env, sequence), async ({ sequence, forms }) => {
+/** The sequence composed in the style `face`, or null where it could not be.
+ *  @param {any} env @param {string} sequence @param {string} [face] */
+async function draw(env, sequence, face = 'sans') {
+  // A form whose outline cannot be read is drawn as its plain component. The outlines of forms with
+  // no character of their own (`&GW-…;`) are Sans cuts, so another style draws the plain component.
+  const ways = (await waysToDraw(env, sequence)).filter(way => face === 'sans' || !way.sequence.includes('&GW-'))
+  return await firstDrawn(ways, async ({ sequence, forms }) => {
     const { loaders, read } = loadFor(env, { forms })
-    const source = sourceFor(sequence, { base: COMPOSER_BASE, loaders, read })
+    const source = sourceFor(sequence, { base: COMPOSER_BASES[face], fontStyle: face, loaders, read })
     await source.ready()
-    return await compose(source, sequence, { separate: false, fontStyle: 'sans' })
+    return await compose(source, sequence, { separate: false, fontStyle: face })
   })
 }
 
@@ -243,7 +246,7 @@ async function drawDocument(env, sequence, document) {
  * Draw every distinct custom component token in `sequence` so the card can show its shape inline.
  * @param {any} env @param {string} sequence @returns {Promise<Record<string, any>>}
  */
-async function drawCustomTokens(env, sequence) {
+async function drawCustomTokens(env, sequence, face = 'sans') {
   /** @type {Set<string>} */
   const tokens = new Set()
   for (let at = 0; at < sequence.length;) {
@@ -255,7 +258,7 @@ async function drawCustomTokens(env, sequence) {
   /** @type {Record<string, any>} */
   const drawings = {}
   await Promise.all([...tokens].map(async token => {
-    const made = await draw(env, token).catch(() => null)
+    const made = await draw(env, token, face).catch(() => null)
     if (made) drawings[token] = made
   }))
   return drawings
@@ -268,15 +271,15 @@ async function drawCustomTokens(env, sequence) {
  * @param {{ units: string[], drawings: (any | null)[], codepoint?: string } | null} [shown] @param {any} [document]
  * @param {Record<string, any>} [customDrawings]
  */
-export const cardParts = (sequence, drawing, char, shown = null, document = null, customDrawings = {}) =>
-  ({ sequence, drawing, char, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document, customDrawings })
+export const cardParts = (sequence, drawing, char, shown = null, document = null, customDrawings = {}, face = 'sans') =>
+  ({ sequence, drawing, char, face, units: shown?.units, drawings: shown?.drawings, codepoint: shown?.codepoint, document, customDrawings })
 
 /** Rasterized card PNG. @param {any} env @param {string} sequence @param {any} drawing @param {string | null} char */
-async function png(env, sequence, drawing, char, shown = null, document = null, customDrawings = {}) {
+async function png(env, sequence, drawing, char, shown = null, document = null, customDrawings = {}, face = 'sans') {
   const Resvg = await ready()
   const units = shown?.units ?? [sequence]
   const { buffers, familyOf } = await facesFor(env, units.join('') + (char ?? '') + (shown?.codepoint ?? '') + (document?.title ?? ''))
-  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document, customDrawings), familyOf }), {
+  const render = await Resvg.async(cardSvg({ ...cardParts(sequence, drawing, char, shown, document, customDrawings, face), familyOf }), {
     font: { fontBuffers: buffers, defaultFontFamily: 'Noto Sans CJK JP', sansSerifFamily: 'Noto Sans CJK JP', loadSystemFonts: false },
     fitTo: { mode: 'original' },
   })
@@ -337,11 +340,16 @@ export async function unitsFor(env, sequence, named) {
  * The card for `sequence` as a cacheable response. `ctx` carries the cache write past the answer.
  * `document` draws the sequence as the document carries it, and `token` keeps that card apart.
  * @param {any} env @param {any} ctx @param {string} sequence @param {any} [document]
- * @param {string} [token]
+ * @param {string} [token] @param {string} [face] The style the sequence is drawn in; a document's card is Sans.
  */
-export async function cardResponse(env, ctx, sequence, document = null, token = '') {
-  const key = new URL(`https://card/${CARD_VERSION}/${encodeURIComponent(sequence)}`)
+export async function cardResponse(env, ctx, sequence, document = null, token = '', face = 'sans') {
+  if (document) face = 'sans'
+  // The engine and the data that draw a card are part of its key, so neither is outlived by a kept copy.
+  const engine = await engineCommit(env)
+  const key = new URL(`https://card/${CARD_VERSION}/${engine ?? 'unnamed'}/${encodeURIComponent(sequence)}`)
+  key.searchParams.set('data', COMPOSER_BASES[face])
   if (document) key.searchParams.set('doc', token)
+  if (face !== 'sans') key.searchParams.set('face', face)
   const cache = globalThis.caches?.default
   const hit = await cache?.match(key)
   if (hit) return hit
@@ -358,19 +366,19 @@ export async function cardResponse(env, ctx, sequence, document = null, token = 
   // When a custom-component sequence exactly composes an encoded character (e.g. ⿹&X-00047;灬 -> 鳥),
   // draw that character's native glyph rather than a synthetic PUA fallback composition.
   const drawTarget = !document && composed && /[{&#]/.test(sequence) ? composed : sequence
-  const sequenceDrawing = made?.drawing ?? await draw(env, drawTarget).catch(() => drawTarget === sequence ? null : draw(env, sequence).catch(() => null))
-  const drawings = document ? [] : await drawUnits(env, units, sequenceDrawing)
+  const sequenceDrawing = made?.drawing ?? await draw(env, drawTarget, face).catch(() => drawTarget === sequence ? null : draw(env, sequence, face).catch(() => null))
+  const drawings = document ? [] : await drawUnits(env, units, sequenceDrawing, face)
   const shown = document ? null : units.length > 1 ? { units, drawings, codepoint: char ? codePoint(char) : undefined } : null
   const slots = made?.view ? [...made.view.frames.values()]
     .filter(frame => frame.node.kind === 'slot')
     .map(frame => boxCorners(frame.canvas, frame.box)) : []
   const drawn = document ? { scopes: made?.view.complete ? made.view.scopes : null, title: document.title ?? null, slots } : null
-  const customDrawings = await drawCustomTokens(env, sequence)
-  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings)
-  const engine = await engineCommit(env)
+  const customDrawings = await drawCustomTokens(env, sequence, face)
+  const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings, face)
   const answer = new Response(body, { headers: {
     'content-type': 'image/png', 'content-length': String(body.length), 'cache-control': KEPT,
     'x-og-card': document ? drawn.scopes ? 'document' : 'document-fallback' : 'sequence',
+    'x-og-face': face,
     // Whether the engine drew the sequence, or the frame is empty.
     'x-og-drawing': sequenceDrawing ? 'drawn' : 'empty',
     // The han-compose commit that drew it: a kept copy names the engine of its own time.
