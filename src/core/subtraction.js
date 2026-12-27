@@ -171,11 +171,41 @@ function subtractOrdered(tree, target, describe, maxDepth) {
 
 /** The spellings of a part that is one stroke (丿, ㇒ and ⼃), or null for any other part.
  * @param {SubtractionPart} part @returns {string[] | null} */
-function strokeSpellings(part) {
+export function strokeSpellings(part) {
   if (typeof part !== 'string') return null
   const spellings = [part, ...componentIdentity(part)?.equivalents ?? []]
   return spellings.some(isStroke) ? spellings : null
 }
+
+/** Whether some spelling of `tree` holds two or more parts of these names. A part so named is not
+ * looked into.
+ * @param {SubtractionPart} tree
+ * @param {string[]} strokes
+ * @param {(char: string) => readonly (SubtractionPart | string | { text: string })[]} describe
+ * @param {number} maxDepth
+ * @returns {boolean} */
+function severalStand(tree, strokes, describe, maxDepth) {
+  /** @param {SubtractionPart} part @param {Set<string>} seen @param {number} depth @returns {number} */
+  function held(part, seen, depth) {
+    if (part === null || !plain(part)) return 0
+    if (typeof part !== 'string') {
+      let count = 0
+      if (part.op !== '㇯') for (const child of part.parts) if ((count += held(child, seen, depth)) > 1) break
+      return count
+    }
+    if (strokes.includes(part)) return 1
+    if (depth >= maxDepth || seen.has(part)) return 0
+    const inner = new Set(seen).add(part)
+    let most = 0
+    for (const description of readDescriptions(part, describe)) if ((most = Math.max(most, held(description, inner, depth + 1))) > 1) break
+    return most
+  }
+  return held(tree, new Set(), 0) > 1
+}
+
+/** Whether two nodes take the same occurrence: always, but for subtractions with another number.
+ * @param {{ op: string, note?: string }} a @param {{ op: string, note?: string }} b @returns {boolean} */
+export const sameOccurrence = (a, b) => a.op !== '㇯' || (a.note || '0') === (b.note || '0')
 
 /**
  * The remainders of a subtraction `㇯S X`: for each way S decomposes into a sequence holding X, what
@@ -192,10 +222,7 @@ function strokeSpellings(part) {
 export function subtractionRemainders(tree, target, describe, { index, numbered = index !== undefined, maxDepth = 8 } = {}) {
   if (!plain(tree) || !plain(target)) return []
   const strokes = strokeSpellings(target)
-  if (strokes) {
-    const held = strokes.map(stroke => Math.max(...subtractOrdered(tree, stroke, describe, maxDepth).map(reading => reading.length)))
-    if (numbered || held.reduce((sum, count) => sum + count, 0) > 1) return []
-  }
+  if (strokes && (numbered || severalStand(tree, strokes, describe, maxDepth))) return []
   const results = index === undefined ? subtractAny(tree, target, describe, maxDepth)
     : subtractOrdered(tree, target, describe, maxDepth).flatMap(reading => reading.slice(index, index + 1))
   /** @type {Map<string, SubtractionPart>} */

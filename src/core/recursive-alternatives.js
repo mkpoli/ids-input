@@ -3,12 +3,20 @@ import { decomposable, lookupChar } from './decompose.js'
 import { isNode, partAt, parse, paths, replaceAt, splitMarks, withMarks, write } from './ids.js'
 import { DEFAULT_LAYOUT_RULES, layoutAlternations } from './layout-alternations.js'
 import { splitEnclosureRewrites } from './reassociate.js'
-import { subtractionIndex, subtractionRemainders } from './subtraction.js'
+import { strokeSpellings, subtractionIndex, subtractionRemainders } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Part */
 /** @typedef {'results' | 'states' | 'depth' | 'work' | 'lookups' | 'lookup'} AlternativeCut */
 /** @typedef {'expand' | 'merge' | 'layout' | 'both'} AlternativeOperation */
 /** @typedef {{ type: 'alternative', tree: Part, operation: AlternativeOperation } | { type: 'truncated', reasons: AlternativeCut[] }} AlternativeEvent */
+
+/** Whether `path` lies in the first operand of a subtraction of one stroke. The stroke is counted in
+ * that character, so a description in its place would not say which stroke goes.
+ * @param {Part} tree @param {number[]} path @returns {boolean} */
+const countedIn = (tree, path) => path.some((step, at) => {
+  const node = partAt(tree, path.slice(0, at))
+  return step === 0 && node !== undefined && isNode(node) && node.op === '㇯' && strokeSpellings(node.parts[1]) !== null
+})
 
 /** @param {Part} part @returns {unknown} */
 function identity(part) {
@@ -235,7 +243,7 @@ export async function* recursiveAlternatives(part, adapter, { maxResults = 128, 
             }
           }
         }
-        if (!normalized && typeof current === 'string' && decomposable(current)) {
+        if (!normalized && typeof current === 'string' && decomposable(current) && !countedIn(tree, path)) {
           step = 'expand'
           const { base, marks } = splitMarks(current)
           if (typeof base !== 'string') continue

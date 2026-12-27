@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { normalizeSubtractions, normalizeSubtractionText, subtractionRemainders } from '../src/core/subtraction.js'
 import { parse, write } from '../src/core/ids.js'
 import { createSearch } from '../src/core/search.js'
+import { createStructuralSearch } from '../src/core/structural-search.js'
 import { recursiveAlternatives } from '../src/core/recursive-alternatives.js'
 
 // A small decomposition table; the characters stand for their BabelStone descriptions.
@@ -190,15 +191,29 @@ describe('stroke subtraction callers', () => {
     expect(search.unknownStructure('㇯[1]王一').hits).toEqual([])
   })
 
-  it('offers no stroke remainders in the workshop', async () => {
-    const adapter = { structure: async char => (described[char] ?? []).map(text => ({ text })) }
-    for (const sequence of ['㇯王一', '㇯[1]王一']) {
+  it('takes a stroke written twice in two descriptions as one', () => {
+    const read = char => ({ 甲: ['⿰丿口', '⿰㇒口'], 丿: ['㇒'] })[char] ?? []
+    expect(normalizeSubtractionText('㇯甲丿', read)).toBe('口')
+  })
+
+  it('finds the subtraction with the same number only', () => {
+    const table = new Map(Object.entries({ ...described, 甲: ['㇯[0]王一'], 乙: ['㇯[2]王一'], 丙: ['㇯王一'] }))
+    const structural = createStructuralSearch(table)
+    expect(structural.search('㇯[1]王一').hits).toEqual([])
+    expect(structural.search('㇯[2]王一').hits.map(hit => [hit.char, hit.sequence])).toEqual([['乙', '㇯[2]王一']])
+    // Without a number the first is meant.
+    expect(structural.search('㇯王一').hits.map(hit => hit.char).sort()).toEqual(['丙', '甲'].sort())
+  })
+
+  it('opens no description in the workshop that would hide which stroke goes', async () => {
+    const adapter = { structure: async char => ({ ...described, 甲: ['⿰一口', '⿱一一'], 乙: ['⿰丶口'] }[char] ?? []).map(text => ({ text })) }
+    const offered = async sequence => {
       const texts = []
-      for await (const event of recursiveAlternatives(tree(sequence), adapter)) {
-        if (event.type === 'alternative') texts.push(write(event.tree))
-      }
-      expect(texts.length).toBeGreaterThan(0)
-      expect(texts.every(text => text.startsWith(sequence.slice(0, sequence.indexOf('王'))))).toBe(true)
+      for await (const event of recursiveAlternatives(tree(sequence), adapter)) if (event.type === 'alternative') texts.push(write(event.tree))
+      return texts
     }
+    for (const sequence of ['㇯王一', '㇯[1]王一', '㇯甲一']) expect(await offered(sequence)).toEqual([])
+    expect(await offered('㇯乙丶')).toContain('口')
+    expect(await offered('⿰王㇯甲一')).toContain('⿰⿱一土㇯甲一')
   })
 })
