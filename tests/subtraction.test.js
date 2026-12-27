@@ -87,10 +87,10 @@ describe('subtraction normalization', () => {
   })
 
   it('neither counts nor takes the strokes of a stroke chain', () => {
-    // A description cannot identify which horizontal of 日 the engine removes.
+    // 日 is 口 drawn as a chain with 一 inside: ㇯日一 is the chain, which reads as the 口 it names.
     const described = { 日: ['⿴#(-丨𠃍-一z)一'] }
     expect(normalizeSubtractionText('㇯[1]日一', char => described[char] ?? [])).toBe('㇯[1]日一')
-    expect(normalizeSubtractionText('㇯日一', char => described[char] ?? [])).toBe('㇯日一')
+    expect(normalizeSubtractionText('㇯日一', char => described[char] ?? [])).toBe('口')
   })
 
   it('counts through the spelling of a character that shows the most occurrences', () => {
@@ -123,9 +123,7 @@ describe('subtraction normalization', () => {
   })
 })
 
-// Reported mismatches and unresolved cases: https://github.com/mkpoli/ids-input/issues/1363.
-// The remaining cases cover explicit zero, the former 王 rewrites, and engine examples from
-// https://github.com/mkpoli/han-compose/pull/1015 (read 2026-12-28; still unmerged).
+// Numbered strokes whose place in the description differs from the writing order, or is not known.
 const STROKE_SUBTRACTIONS = [
   '㇯[1]丘一', '㇯[3]亘一', '㇯[1]甬丨', '㇯[2]義丿', '㇯[1]舌一',
   '㇯[4]華丨', '㇯[1]妾一', '㇯[1]要一', '㇯[1]豕㇒', '㇯[1]耳一',
@@ -135,7 +133,7 @@ const STROKE_SUBTRACTIONS = [
   '㇯[1]老㇒', '㇯[3]垂一', '㇯[0]丘一', '㇯[0]耳一',
 ]
 
-describe('single-stroke subtraction without engine stroke mappings', () => {
+describe('single-stroke subtraction', () => {
   // Use the corpus's actual descriptions, including alternate readings and stroke chains.
   const corpus = JSON.parse(gunzipSync(readFileSync(new URL('../data/ids-corpus.json.gz', import.meta.url))))
   const { columns, rows } = corpus.descriptions
@@ -155,18 +153,29 @@ describe('single-stroke subtraction without engine stroke mappings', () => {
     expect(describe(from).length).toBeGreaterThan(0)
     expect(normalizeSubtractionText(sequence, describe)).toBe(sequence)
     expect(normalizeSubtractionText(`⿰木${sequence}`, describe)).toBe(`⿰木${sequence}`)
-    const bare = sequence.replace(/\[\d+\]/, '')
-    expect(normalizeSubtractionText(bare, describe)).toBe(bare)
     expect(subtractionRemainders(from, take, describe, { index: Number(note) })).toEqual([])
-    expect(subtractionRemainders(from, take, describe)).toEqual([])
   })
 
-  it('preserves stroke symbols, equivalent ideographs, radicals and named chains', () => {
+  it.each(['㇯丘一', '㇯華丨', '㇯玄丶', '㇯充丶', '㇯兵㇒', '㇯戍㇒', '㇯王一'])('preserves %s, where several strokes fit', sequence => {
+    expect(normalizeSubtractionText(sequence, describe)).toBe(sequence)
+  })
+
+  it.each([['㇯鸟丶', '乌'], ['㇯弋丶', '𫠠'], ['㇯戈丶', '𭠍'], ['㇯豕一', '𧰨'], ['㇯日一', '囗']])('reads %s as %s, where one stroke fits', (sequence, left) => {
+    expect(normalizeSubtractionText(sequence, describe)).toBe(left)
+  })
+
+  it('counts a stroke written in two ways as two', () => {
+    const read = char => ({ 甲: ['⿰㇒⿱口丿'] })[char] ?? []
+    expect(subtractionRemainders('甲', '㇒', read)).toEqual([])
+    expect(subtractionRemainders('甲', '口', read).map(write)).toEqual(['⿰㇒丿'])
+  })
+
+  it('takes a numbered stroke in none of its spellings', () => {
     for (const take of ['㇐', '一', '⼀', '丨', '丶', '丿', '乙', '亅', '乚', '𠃌', '𠃍', '𠃊', '𠄌', '乛', '#(H)']) {
       const read = char => char === '甲' ? [`⿰${take}口`] : []
       const sequence = `㇯[0]甲${take}`
       expect(normalizeSubtractionText(sequence, read)).toBe(sequence)
-      expect(subtractionRemainders('甲', tree(take), read)).toEqual([])
+      expect(subtractionRemainders('甲', tree(take), read).map(write)).toEqual(['口'])
     }
   })
 })

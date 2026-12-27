@@ -2,8 +2,9 @@
 // Subtraction as a description: ㇯SX takes X out of what S decomposes into, so ㇯軍車 is 冖 because
 // 軍 is ⿱冖車. A description is read only as far as a character's own decomposition, and a node
 // left with one part collapses to that part. An index after the operator names which of several
-// like whole parts goes, from 0 in reading order. Single strokes use the drawing engine's writing
-// order, which descriptions do not establish, so their subtractions keep their notation.
+// like whole parts goes, from 0 in reading order. Single strokes are counted in the character's
+// writing order, which descriptions do not give: a numbered stroke, or one of several that fit,
+// keeps its notation, and only the one stroke a description holds is taken (㇯鸟丶 is 乌).
 import { UNKNOWN, arity, isNode, parse, write } from './ids.js'
 import { componentIdentity, isStroke } from './component-identity.js'
 
@@ -168,21 +169,33 @@ function subtractOrdered(tree, target, describe, maxDepth) {
   return walk(tree, new Set(), 0)
 }
 
+/** The spellings of a part that is one stroke (丿, ㇒ and ⼃), or null for any other part.
+ * @param {SubtractionPart} part @returns {string[] | null} */
+function strokeSpellings(part) {
+  if (typeof part !== 'string') return null
+  const spellings = [part, ...componentIdentity(part)?.equivalents ?? []]
+  return spellings.some(isStroke) ? spellings : null
+}
+
 /**
  * The remainders of a subtraction `㇯S X`: for each way S decomposes into a sequence holding X, what
  * is left once X is taken. With `index`, only the occurrence it names is taken, counted from 0 in
- * reading order; without it, each occurrence is. Single strokes and their equivalent ideographs
- * or radicals have no remainder here: descriptions cannot establish the engine's stroke order.
+ * reading order; without it, each occurrence is. A single stroke has a remainder only where no
+ * number is written (`numbered`) and the descriptions hold one that fits, however it is spelled.
  * `GONE` is left out, since an empty description is not a spelling to offer.
  * @param {SubtractionPart} tree the first operand, S
  * @param {SubtractionPart} target the second operand, X
  * @param {(char: string) => readonly (SubtractionPart | string | { text: string })[]} describe
- * @param {{ index?: number, maxDepth?: number }} [options]
+ * @param {{ index?: number, numbered?: boolean, maxDepth?: number }} [options]
  * @returns {SubtractionPart[]}
  */
-export function subtractionRemainders(tree, target, describe, { index, maxDepth = 8 } = {}) {
+export function subtractionRemainders(tree, target, describe, { index, numbered = index !== undefined, maxDepth = 8 } = {}) {
   if (!plain(tree) || !plain(target)) return []
-  if (typeof target === 'string' && (isStroke(target) || componentIdentity(target)?.equivalents.some(isStroke))) return []
+  const strokes = strokeSpellings(target)
+  if (strokes) {
+    const held = strokes.map(stroke => Math.max(...subtractOrdered(tree, stroke, describe, maxDepth).map(reading => reading.length)))
+    if (numbered || held.reduce((sum, count) => sum + count, 0) > 1) return []
+  }
   const results = index === undefined ? subtractAny(tree, target, describe, maxDepth)
     : subtractOrdered(tree, target, describe, maxDepth).flatMap(reading => reading.slice(index, index + 1))
   /** @type {Map<string, SubtractionPart>} */
@@ -193,8 +206,7 @@ export function subtractionRemainders(tree, target, describe, { index, maxDepth 
 
 /**
  * `tree` with every `㇯S X` whose S holds X rewritten to the first remainder, taking the occurrence
- * its index names (`㇯[1]品口` is ⿱口口). Stroke subtractions stay as they are, so a description that
- * cannot be read from the data keeps its notation.
+ * its index names (`㇯[1]品口` is ⿱口口). A subtraction the descriptions cannot settle keeps its notation.
  * @param {SubtractionPart} tree
  * @param {(char: string) => readonly (SubtractionPart | string | { text: string })[]} describe
  * @param {number} [maxDepth]
@@ -208,7 +220,7 @@ export function normalizeSubtractions(tree, describe, maxDepth = 8) {
   if (node.op !== '㇯' || node.parts.length !== 2 || index === null || node.marks) return node
   const [from, take] = node.parts
   if (from === null || take === null || !plain(from) || !plain(take)) return node
-  const [first] = subtractionRemainders(from, take, describe, { index, maxDepth })
+  const [first] = subtractionRemainders(from, take, describe, { index, numbered: Boolean(node.note), maxDepth })
   return first ?? node
 }
 
