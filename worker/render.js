@@ -344,7 +344,10 @@ export async function unitsFor(env, sequence, named) {
  */
 export async function cardResponse(env, ctx, sequence, document = null, token = '', face = 'sans') {
   if (document) face = 'sans'
-  const key = new URL(`https://card/${CARD_VERSION}/${encodeURIComponent(sequence)}`)
+  // The engine and the data that draw a card are part of its key, so neither is outlived by a kept copy.
+  const engine = await engineCommit(env)
+  const key = new URL(`https://card/${CARD_VERSION}/${engine ?? 'unnamed'}/${encodeURIComponent(sequence)}`)
+  key.searchParams.set('data', COMPOSER_BASES[face])
   if (document) key.searchParams.set('doc', token)
   if (face !== 'sans') key.searchParams.set('face', face)
   const cache = globalThis.caches?.default
@@ -372,7 +375,6 @@ export async function cardResponse(env, ctx, sequence, document = null, token = 
   const drawn = document ? { scopes: made?.view.complete ? made.view.scopes : null, title: document.title ?? null, slots } : null
   const customDrawings = await drawCustomTokens(env, sequence, face)
   const body = await png(env, sequence, sequenceDrawing, char, shown, drawn, customDrawings, face)
-  const engine = await engineCommit(env)
   const answer = new Response(body, { headers: {
     'content-type': 'image/png', 'content-length': String(body.length), 'cache-control': KEPT,
     'x-og-card': document ? drawn.scopes ? 'document' : 'document-fallback' : 'sequence',
