@@ -1,5 +1,6 @@
-# Descriptions read by eye from the drawing of a GlyphWiki glyph that names no components of its own. Two readers read each one apart from the other and agree.
+# Descriptions read by eye from the drawing of a GlyphWiki glyph that names no components of its own, or whose components differ from what it shows. Two readers read each one apart from the other and agree.
 # character<TAB>glyph<TAB>description<TAB>spelling<TAB>row. spelling: table (an IDS table has it, modifiers aside), own (written for this file). row: the first 12 hex digits of the SHA-256 of the glyph's row in the dump; a reading lapses when the row changes.
+# A sixth column names the registered glyphs of the Ideographic Variation Database the reading was checked against in the code charts of 2026-08-03. Such a reading also holds where the glyph is made of named components.
 並	u4e26-j	⿱䒑业	table	f35f41bcdad4
 並	u4e26-ue0101	⿳䒑丱一	table	c99601380973
 並	u4e26-ue0104	⿱八亚	table	145d765c2fa6
@@ -89,3 +90,5 @@
 外	u5916-var-001	⿰夕卜	table	57d970bbd436
 夢	u5922-j	⿳⿱艹罒冖夕	table	a8692b4dcb09
 夢	u5922-var-002	⿳⿱卝罒冖夕	table	b1384d2c845c
+均	u5747-j	⿰土勻	table	e94c33a0938b	Adobe-Japan1 CID+1737, Hanyo-Denshi JA2249
+垕	u5795-j	⿸后土	table	090b36721562	Adobe-Japan1 CID+21338, KRName KRName_5795_01

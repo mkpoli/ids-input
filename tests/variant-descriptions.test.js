@@ -111,6 +111,13 @@ it('takes a reading by eye for a glyph drawn from strokes, while its row is the 
   expect(withReading(written, composed, readings, () => '1:0:0:14:103:186:69')).toBe(composed)
 })
 
+it('takes a reading checked against the registered glyph over the named components', () => {
+  const readings = readReadings(`均\tu5747-j\t⿰土勻\ttable\t${rowMark('99:0:0:0:0:200:200:u571f-01')}\tAdobe-Japan1 CID+1737\n`)
+  const written = sequence(0x5747, 0xe0100), composed = { description: '⿰土匀', how: 'composed', glyph: 'u5747-j' }
+  expect(withReading(written, composed, readings, () => '99:0:0:0:0:200:200:u571f-01')).toEqual({ description: '⿰土勻', how: 'read', glyph: 'u5747-j' })
+  expect(withReading(written, composed, readings, () => '99:0:0:0:0:200:200:u571f')).toBe(composed)
+})
+
 it('holds every reading by eye in the table', async () => {
   const readings = readReadings(await readFile(new URL('../data/read-descriptions.tsv', import.meta.url), 'utf8'))
   const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
@@ -133,5 +140,5 @@ it('holds a description for every sequence of the registry and every standardize
     expect([...description].length === 1 || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
-  expect(counts).toEqual({ named: 20, composed: 23890, placed: 1777, read: 124, drawn: 4833 })
+  expect(counts).toEqual({ named: 20, composed: 23886, placed: 1777, read: 128, drawn: 4833 })
 })
