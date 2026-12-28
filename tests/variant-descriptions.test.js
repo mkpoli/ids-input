@@ -126,6 +126,15 @@ it('holds every reading by eye in the table', async () => {
   expect(held).toEqual(new Map([...readings].map(([key, { description }]) => [key, description])))
 })
 
+it('writes a part of a reading only as a registered sequence', async () => {
+  const readings = readReadings(await readFile(new URL('../data/read-descriptions.tsv', import.meta.url), 'utf8'))
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const parts = [...readings.values()].flatMap(({ description }) => description.match(/.[\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu) ?? [])
+  expect(parts).toContain(sequence(0x516b, 0xe0100))
+  expect(parts.filter(part => !table.has(part))).toEqual([])
+  expect(table.get(sequence(0x20525, 0xe0104))?.description).toBe(`⿳${sequence(0x516b, 0xe0100)}一⿱⿻〢⺕灬`)
+})
+
 it('reads the hooks, bends and roofs of the drawings', async () => {
   const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
   const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101]]

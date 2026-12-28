@@ -3,7 +3,7 @@
 # A sixth column names the registered glyphs of the Ideographic Variation Database the reading was checked against in the code charts of 2026-08-03. Such a reading also holds where the glyph is made of named components.
 並	u4e26-j	⿱䒑业	table	f35f41bcdad4
 並	u4e26-ue0101	⿳䒑丱一	table	c99601380973
-並	u4e26-ue0104	⿱八亚	table	145d765c2fa6
+並	u4e26-ue0104	⿱八󠄀亚	table	145d765c2fa6
 並	ufa70	⿳䒑丱一	table	1173e205c825
 号	u53f7-j	⿱口丂	table	f4cfc80010d5
 号	u53f7-ue0102	⿱口𠀁	table	90b20ffe957d
@@ -15,7 +15,7 @@
 真	u2ff3-u5341-u4e14-u516b-var-001	⿳十且八	own	980ec330a732
 真	u771f-var-003	⿳𥃭一八	table	cce606e65369
 菁	u83c1-var-004	⿳艹王円	own	b03fc91f87ae
-㒸	u34b8-ue0100	⿱八豕	table	aaa6d6b6ee36
+㒸	u34b8-ue0100	⿱八󠄀豕	table	aaa6d6b6ee36
 㒸	u34b8-j	⿱丷豕	table	a1e12d36f14d
 㚉	u3689-ue0101	⿱乃多	table	2ca7dad3ee9d
 㚉	u3689-ue0102	⿵乃多	table	35aa86043f9a
@@ -214,9 +214,9 @@
 逸	u9038-ue0109	⿺辶免	table	90d2e3c45731
 邀	u9080-j	⿺辶敫	table	0a7b15fd544a
 邀	juki-bd41	⿺⻌敫	own	4e212292a536
-邃	u9083-ue0104	⿺辶⿱⿱宀儿㒸	table	031219adb210
+邃	u9083-ue0104	⿺辶⿱⿱宀儿㒸󠄀	table	031219adb210
 邉	u9089-ue010d	⿺辶⿳白冖⿱八口	own	015f2d92ddaf
-邉	u9089-ue0112	⿺⻌⿳白冖⿱八口	own	e227c94502ab
+邉	u9089-ue0112	⿺⻌⿳白冖⿱八󠄀口	own	e227c94502ab
 邉	u9089-ue0115	⿺⻌⿳白冖⿱儿口	own	afd252d83e3e
 邉	u9089-ue011d	⿺⻌⿳自穴口	own	30bf4a7e701a
 邎	u908e	⿺辶䌛	table	50584234a971
@@ -242,13 +242,13 @@
 鬲	u9b32-jn	⿱𠮛⿵冂⿱儿丅	own	934844d0c7d5
 鬲	u9b32-ue0102	⿱𠮛⿵冈丅	table	df23cadf6fdb
 鵩	u9d69-j	⿲⺼𠬝鳥	table	bea314b9020b
-鵼	u9d7c-ue0102	⿰空鳥	table	9807b18030eb
+鵼	u9d7c-ue0102	⿰⿱穴󠄁工鳥	own	9807b18030eb
 黄	u9ec4-var-002	⿳廿田八	own	70c59948d467
 黙	u9ed9-var-001	⿺黑犬	table	f2c64d6e8ae8
 鼢	koseki-547220	⿺鼠分	table	c38d65229520
 𠉥	u20265-ue0101	⿲亻⿱幺日乚	own	68aaf1715537
 𠉽	toki-01004160	⿱亼⿰月巛	table	eaeac4c8d0f7
-𠔥	u20525-ue0104	⿳八一⿱⿻〢⺕灬	table	741890b06994
+𠔥	u20525-ue0104	⿳八󠄀一⿱⿻〢⺕灬	table	741890b06994
 𠕋	u2054b-ue0102	⿻册一	table	7bb801f73567
 𠦅	u20985-j	⿰{109}千	table	ffe8c6ccb6ab
 𠦅	u20985-ue0101	⿰千千	table	88c173f4457e
