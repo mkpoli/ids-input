@@ -150,5 +150,5 @@ it('holds a description for every sequence of the registry and every standardize
     expect([...description].length === 1 || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
-  expect(counts).toEqual({ named: 20, composed: 23886, placed: 1777, read: 290, drawn: 4671 })
+  expect(counts).toEqual({ named: 20, composed: 23886, placed: 1777, read: 331, drawn: 4630 })
 })
