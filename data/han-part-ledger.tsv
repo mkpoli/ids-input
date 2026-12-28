@@ -26,7 +26,13 @@ spelling	艹	⻀	exact	-	unicode-compat	U+FA5D
 spelling	艹󠄁	⻀	exact	-	ivd	AJ1:14199
 spelling	艹󠄃	⻀	exact	-	ivd	MJ030292
 spelling	卝	⻀	near	-	editorial	ucv:152,uts39
-# Walk radical family: 1-dot walk (辶/⻌/⻍/辶) vs 2-dot traditional walk (⻎)
+# Walk radical family. Shapes as printed in the Unicode 18.0 charts (U+2E80, U+F900); the numbers in the names do not count dots:
+#   ⻌ U+2ECC SIMPLIFIED WALK  one dot, straight body
+#   ⻍ U+2ECD WALK ONE         two dots, straight body
+#   ⻎ U+2ECE WALK TWO         one dot, body bent twice
+#   辶 U+FA66                 one dot, straight body
+#   辶 U+8FB6                 any of the three, by font and region
+# One Part holds the straight body with one dot or two; the twice-bent body (⻎) is its sibling.
 family	辶	辶	-	walk	editorial	unicode-eui
 split	⻎	辶	-	sibling:walk	editorial	unicode-eui
 spelling	辶	辶	exact	-	unicode-compat	U+FA66

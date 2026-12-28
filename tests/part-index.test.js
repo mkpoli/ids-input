@@ -75,7 +75,7 @@ describe('Han Part Index v1', () => {
     expect(index.spellingTier('⻝')).toBe('near')
     expect(index.samePart('⻝', '食')).toBe(false)
 
-    // Walk family: 1-dot 辶/⻌/⻍/辶/辶+FE00/辶+E0102 vs 2-dot ⻎
+    // Walk family: the straight body with one dot (⻌, 辶, 辶+FE00, 辶+E0102) or two (⻍) vs the twice-bent body (⻎)
     expect(index.samePart('辶', '⻌')).toBe(true)
     expect(index.samePart('辶', '辶')).toBe(true)
     expect(index.samePart('辶', '辶\uFE00')).toBe(true)
