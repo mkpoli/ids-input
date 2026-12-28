@@ -135,6 +135,13 @@ it('writes a part of a reading only as a registered sequence', async () => {
   expect(table.get(sequence(0x20525, 0xe0104))?.description).toBe(`⿳${sequence(0x516b, 0xe0100)}一⿱⿻〢⺕灬`)
 })
 
+it('says where an extra dot stands', async () => {
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const read = [[0x5347, 0xe0102], [0x5347, 0xe0103], [0x572d, 0xe0102], [0x572d, 0xe0103], [0x4e2d, 0xe0102]]
+    .map(([point, selector]) => table.get(sequence(point, selector))?.description)
+  expect(read).toEqual(['⿺升丶', '⿸升丶', '⿱⿸土丶土', '⿱土⿸土丶', '⿸中丶'])
+})
+
 it('reads the hooks, bends and roofs of the drawings', async () => {
   const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
   const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101]]

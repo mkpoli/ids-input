@@ -591,8 +591,8 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  8,165 have a description no other sequence of the character has; 9,264 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,493 share one though
+  8,167 have a description no other sequence of the character has; 9,264 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,491 share one though
   their glyphs differ, 2,722 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
 - An older revision is followed only where the description then holds no source letter, UCV form or
@@ -608,6 +608,8 @@ says whether an IDS table has the description, modifiers and selectors aside, or
 written for this file (真 U+E0109, `⿳十且八`). A part is written as a variation sequence where the
 drawing shows that registered form: the 八 of 𠔥 U+E0104 is 八 U+E0100, whose right stroke begins with
 a short horizontal. A search over the table should match such a part by its plain character too.
+An extra dot is written at the part it belongs to: `⿺升丶` for 升 U+E0102, at its upper right, and
+`⿸升丶` for 升 U+E0103, at its lower right.
 `row` marks the glyph's row in the dump, and a reading lapses when that row changes. A sixth column
 names the registered glyphs a reading was checked against in the database's code charts
 (<https://www.unicode.org/ivd/data/2026-08-03/>); such a reading also holds for a glyph made of
