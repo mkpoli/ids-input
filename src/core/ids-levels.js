@@ -9,7 +9,7 @@
 //                  their base component in that place (𥫗 -> 竹, 扌 -> 手, 氵/氺 -> 水, 艹 -> 艸,
 //                  𧾷 -> 足, 讠 -> 言, 钅 -> 金, 纟 -> 糸, 饣 -> 食; skipping ambiguous 䒑) and
 //                  folds non-disunified IRG UCV Level-1 single-character variants (戸/户 -> 戶, 内 -> 內).
-import { isNode, parse, variantOf, write } from './ids.js'
+import { isNode, keptTurn, parse, variantOf, write } from './ids.js'
 import { compatibilitySequences } from './compatibility.js'
 import { variationBase } from './variation.js'
 import { withoutMarks } from './marks.js'
@@ -88,6 +88,7 @@ export function idsAtLevel(sequence, level) {
     const slots = SLOTS[part.op]
     return {
       op: part.op,
+      ...keptTurn(part),
       parts: part.parts.map((child, index) => walk(child, slots?.[index] ?? null)),
     }
   }

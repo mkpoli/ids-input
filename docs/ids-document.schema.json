@@ -373,9 +373,8 @@
             "note": {
               "type": "string",
               "maxLength": 65,
-              "pattern": "^[0-9:,._xabcdlr|-]+$",
-              "description": "The zi.tools modifier written after the operator, without its brackets."
-
+              "pattern": "^(?:[0-9:,._xabcdlr|-]+|[-±]?[0-9]{1,3}d?)$",
+              "description": "The modifier written after the operator, without its brackets: a zi.tools modifier, or after ⿿ an angle in degrees."
             }
           },
           "allOf": [

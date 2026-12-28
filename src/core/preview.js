@@ -68,14 +68,18 @@ export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut
     const [a, b, c, d] = INSIDE[op], w = box[2] - box[0], h = box[3] - box[1]
     roughLayout(parts[1], [box[0] + a * w, box[1] + b * h, box[0] + c * w, box[1] + d * h], flip, cut, out)
   } else if (op === '⿿' && turnAngle(tree.note) !== 180) {
-    // Turned about the box's centre, a quarter turn from a box on its side.
+    // Turned about the box's middle: a quarter turn from a box on its side, any other angle made
+    // small enough to stay inside.
     const angle = turnAngle(tree.note), quarter = angle % 180 === 90
     const x = (box[0] + box[2]) / 2, y = (box[1] + box[3]) / 2
     const w = (box[2] - box[0]) / 2, h = (box[3] - box[1]) / 2
+    const cos = quarter ? 0 : Math.cos(angle * Math.PI / 180), sin = quarter ? (angle === 90 ? 1 : -1) : Math.sin(angle * Math.PI / 180)
+    const wide = Math.abs(cos), high = Math.abs(sin), size = quarter ? 1 : Math.min(w / (w * wide + h * high), h / (w * high + h * wide))
     for (const leaf of roughLayout(parts[0], quarter ? [x - h, y - w, x + h, y + w] : box, flip, cut)) {
-      const [x0, y0, x1, y1] = leaf.box
-      out.push({ ...leaf, turn: ((leaf.turn ?? 0) + angle) % 360, box: angle === 90 ? [x + y - y1, y - x + x0, x + y - y0, y - x + x1]
-        : angle === 270 ? [x - y + y0, y + x - x1, x - y + y1, y + x - x0] : leaf.box })
+      const [x0, y0, x1, y1] = leaf.box, dx = (x0 + x1) / 2 - x, dy = (y0 + y1) / 2 - y
+      const across = (quarter ? y1 - y0 : x1 - x0) / 2 * size, down = (quarter ? x1 - x0 : y1 - y0) / 2 * size
+      const cx = x + (dx * cos - dy * sin) * size, cy = y + (dx * sin + dy * cos) * size
+      out.push({ ...leaf, turn: ((leaf.turn ?? 0) + angle) % 360, box: [cx - across, cy - down, cx + across, cy + down] })
     }
   } else if (op === '⿾' || op === '⿿') {
     // Mirrored about the box's centre: each leaf's box moves across it and its glyph turns over.

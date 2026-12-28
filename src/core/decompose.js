@@ -1,7 +1,7 @@
 // @ts-check
 // Decomposition: the characters or the description typed into "Take parts from", each character's
 // descriptions as an adapter gives them, and the way the tree of them is stepped through by keys.
-import { arity, customAt, customLength, customOrFirst, isCustom, isNode, readingOf, isComponent, isDescription, isSequence, isShuishu, leaves, modifierAt, parse, takesModifier } from './ids.js'
+import { arity, customAt, customLength, customOrFirst, isCustom, isNode, readingOf, isComponent, isDescription, isSequence, isShuishu, leaves, modifierAt, operatorToken, parse, takesModifier } from './ids.js'
 import { emojiPrefix } from '@han-compose/composer/emoji'
 
 import { unicodeProperty } from './unicode.js'
@@ -79,9 +79,9 @@ export function tokens(text) {
 
 /** A tree's operators and components in reading order, a slot still to fill left out.
  * @param {import('./ids.js').Part} tree @returns {string[]} */
-const treeTokens = tree => tree === null ? [] : isNode(tree) ? [tree.op, ...tree.parts.flatMap(treeTokens)] : [tree]
+const treeTokens = tree => tree === null ? [] : isNode(tree) ? [operatorToken(tree), ...tree.parts.flatMap(treeTokens)] : [tree]
 
-/** A description's tokens in reading order, each operator's zi.tools modifier left out.
+/** A description's tokens in reading order, each operator's zi.tools modifier left out and an angle kept.
  * @param {string} text @returns {string[]} */
 function descriptionTokens(text, customs = true) {
   const chars = [...text]
@@ -110,8 +110,8 @@ function descriptionTokens(text, customs = true) {
       out.push(SELECTOR.test(chars[at]) ? char + chars[at++] : char)
       return
     }
-    out.push(char)
     const note = takesModifier(char) ? modifierAt(chars, at) : ''
+    out.push(operatorToken({ op: char, note }))
     if (note) at += [...note].length + 2
     for (let i = 0; i < n; i++) read()
   }

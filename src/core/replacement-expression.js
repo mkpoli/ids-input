@@ -1,11 +1,11 @@
 // @ts-check
 // Replacement expressions embedded in an IDS or another replacement. They resolve to ordinary IDS
 // before reaching the editor, so the rest of the editor continues to work with its usual tree.
-import { EMPTY_MARKS, LONGEST, UNKNOWN, arity, isComponent, isSelector, isSequence, nextEmpty, parse, write } from './ids.js'
+import { EMPTY_MARKS, LONGEST, UNKNOWN, arity, isComponent, isSelector, isSequence, modifierAt, nextEmpty, parse, takesModifier, write } from './ids.js'
 import { unalias } from './aliases.js'
 import { SOURCE_VARIANTS, replacementPrefix, resolveReplacement } from './replacement.js'
 
-/** @typedef {string | { empty: true } | { op: string, parts: Expression[] } | { replace: [Expression, Expression, Expression], index?: number, variant?: string }} Expression */
+/** @typedef {string | { empty: true } | { op: string, parts: Expression[], note?: string } | { replace: [Expression, Expression, Expression], index?: number, variant?: string }} Expression */
 
 /** Replacement text stays literal while its operands are being typed. RP inside an IDS can also
  * be literal Latin components; keeping the text literal does not change how a completed plain IDS
@@ -119,7 +119,9 @@ export function replacementExpression(input) {
     }
     const n = arity(char)
     if (n) {
-      for (const child of children(at + 1, n, restricted)) result.push({ tree: { op: char, parts: child.parts }, end: child.end, replaced: child.replaced })
+      const note = takesModifier(char) ? modifierAt(chars, at + 1) : ''
+      const start = note ? at + 3 + [...note].length : at + 1
+      for (const child of children(start, n, restricted)) result.push({ tree: { op: char, parts: child.parts, ...(note ? { note } : {}) }, end: child.end, replaced: child.replaced })
     } else if (EMPTY_MARKS.includes(char) && !restricted) {
       result.push({ tree: { empty: true }, end: at + 1, replaced: false })
     } else if (isComponent(char) && !EMPTY_MARKS.includes(char) && !(restricted && char === UNKNOWN)) {
@@ -165,7 +167,7 @@ export async function resolveReplacementExpression(expression, structure, { sign
       if (value === undefined) return undefined
       parts.push(value)
     }
-    return { op: node.op, parts }
+    return { op: node.op, parts, ...(node.note ? { note: node.note } : {}) }
   }
   const tree = await resolve(expression)
   if (tree == null) return null

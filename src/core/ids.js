@@ -223,6 +223,18 @@ export function turnAngle(note) {
   if (!note) return 180
   return ((Number(note.replace(/[±d]/gu, '')) % 360) + 360) % 360
 }
+/** The modifier a node keeps where others are left out: an angle says which shape is drawn, so ⿿[90]足
+ * is never read as ⿿足. @param {{ op: string, note?: string }} node @returns {{ note?: string }} */
+export const keptTurn = ({ op, note }) => op === '⿿' && note && turnAngle(note) !== 180 ? { note } : {}
+/** A node's operator with the angle it keeps, one token: ⿿[90]. @param {{ op: string, note?: string }} node */
+export const operatorToken = node => { const { note } = keptTurn(node); return note ? `${node.op}[${note}]` : node.op }
+/** The operator a token names, any spelling of an angle as one: ⿿[-90] is ⿿[270].
+ * @param {string} token @returns {string} */
+export function sameOperator(token) {
+  if (!token.startsWith('⿿[')) return token
+  const angle = turnAngle(token.slice(2, -1))
+  return angle === 180 ? '⿿' : `⿿[${angle}]`
+}
 
 /**
  * The modifier after an operator at `chars[at]`, `[...]`, or '' where none starts there. The
@@ -680,7 +692,8 @@ export function swapOp(tree, path, op, { drop = false } = {}) {
   if (surplus && !drop) return { problem: 'drop' }
   const kept = surplus ? node.parts.filter(part => part !== null) : node.parts
   const parts = Array.from({ length: n }, (_, i) => kept[i] ?? null)
-  return { tree: normalizeMarks(replaceAt(tree, path, { op, parts, ...(node.marks ? { marks: node.marks } : {}) })) }
+  // A modifier belongs to its operator: the same operator chosen again keeps it.
+  return { tree: normalizeMarks(replaceAt(tree, path, { op, parts, ...(node.marks ? { marks: node.marks } : {}), ...(op === node.op && node.note ? { note: node.note } : {}) })) }
 }
 
 /**

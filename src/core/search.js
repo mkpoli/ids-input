@@ -14,7 +14,7 @@
 // the match lies, how many components had to be opened to reach it, and how much else the character
 // holds, and among equals the common ideographs first. Each hit carries the description it matched in, opened where the match needed it, and the
 // spans of it the terms matched, for highlighting.
-import { EMPTY_MARKS, UNKNOWN, arity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, parse, partAt, replaceAt, splitDescription, write } from './ids.js'
+import { EMPTY_MARKS, UNKNOWN, arity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, operatorToken, parse, partAt, replaceAt, sameOperator, splitDescription, write } from './ids.js'
 
 import { assimilationEquivalents } from '@han-compose/composer/assimilation-forms'
 import { unalias } from './aliases.js'
@@ -129,8 +129,8 @@ export function unknownStructureTerms(text) {
 
 /** A description's tokens as a tree; a token short of its operands reads as ？. @param {string[]} list @param {{ at: number }} cursor @returns {Tree} */
 function readTree(list, cursor) {
-  const token = list[cursor.at++] ?? UNKNOWN
-  const n = arity(token)
+  const token = sameOperator(list[cursor.at++] ?? UNKNOWN)
+  const n = arity([...token][0])
   return n ? { op: token, parts: Array.from({ length: n }, () => readTree(list, cursor)) } : token
 }
 
@@ -161,8 +161,8 @@ export function parseQuery(text, { literal = false } = {}) {
       const read = () => {
         const token = list[cursor.at++] ?? UNKNOWN
         if (typeof token !== 'string') return token
-        const n = arity(token)
-        return n ? { op: token, parts: Array.from({ length: n }, read) }
+        const n = arity([...token][0])
+        return n ? { op: sameOperator(token), parts: Array.from({ length: n }, read) }
           : EMPTY_MARKS.includes(token) || token === UNKNOWN ? null : token
       }
       const tree = read()
@@ -683,7 +683,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
   function toPattern(part) {
     if (typeof part === 'string') return part === UNKNOWN ? null : part
     if (part === null) return null
-    return { op: part.op, parts: part.parts.map(toPattern) }
+    return { op: sameOperator(operatorToken(part)), parts: part.parts.map(toPattern) }
   }
 
   /**
@@ -813,7 +813,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
     const write = (t, path) => {
       const marks = paths.filter(p => p.length === path.length && p.every((x, i) => x === path[i]))
       const start = at
-      if (typeof t === 'string') { out.push(t); at += [...t].length } else { out.push(t.op); at += 1; t.parts.forEach((p, i) => write(p, [...path, i])) }
+      if (typeof t === 'string') { out.push(t); at += [...t].length } else { out.push(t.op); at += [...t.op].length; t.parts.forEach((p, i) => write(p, [...path, i])) }
       for (const _ of marks) spans.push([start, at])
     }
     write(tree, [])
