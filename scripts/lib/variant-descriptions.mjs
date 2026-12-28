@@ -51,21 +51,48 @@ export function comparedWith(name) {
   return [...new Set([`u${point}`, base, ...(place ? [`u${point}-${place}`, `${base}-${place}`, `u${point}${source ? `-${source}` : ''}${kind ? `-${kind}-${number}` : ''}`] : [])])].filter(other => other !== name)
 }
 
+/** The glyph a placed reference names, without the revision it was placed in. @param {string} reference */
+export const glyphOf = reference => reference.split('@')[0]
+
 /**
  * A glyph's rows: the glyphs it places, and the points of its strokes.
- * @param {string} data @returns {{ placed: Placed[], points: number[][] }}
+ * @param {string} data @param {(reference: string) => string} [follow] The glyph a placed reference stands for.
+ * @returns {{ placed: Placed[], points: number[][] }}
  */
-export function rowsOf(data) {
+export function rowsOf(data, follow = glyphOf) {
   /** @type {Placed[]} */ const placed = []
   /** @type {number[][]} */ const points = []
   for (const row of data.split('$')) {
     const fields = row.split(':')
-    if (fields[0] === '99') placed.push({ name: fields[7].split('@')[0], frame: /** @type {Box} */ (fields.slice(3, 7).map(Number)) })
+    if (fields[0] === '99') placed.push({ name: follow(fields[7]), frame: /** @type {Box} */ (fields.slice(3, 7).map(Number)) })
     else if (fields[0] !== '0' && fields.length > 4) {
       for (let at = 3; at + 1 < fields.length; at += 2) points.push([Number(fields[at]), Number(fields[at + 1])])
     }
   }
   return { placed, points }
+}
+
+/** How far apart two strokes of one form may lie, in the form's own width and height. */
+const NEAR = 0.3
+/**
+ * Whether the strokes of two glyphs, each fitted to one square, are one form.
+ * @param {{ code: string, ends: number[] }[]} first @param {{ code: string, ends: number[] }[]} second
+ */
+export function sameStrokes(first, second) {
+  if (!first.length || first.length !== second.length) return false
+  const free = new Set(second.keys())
+  for (const stroke of first) {
+    let nearest = -1, least = Infinity
+    for (const at of free) {
+      const other = second[at]
+      if (other.code !== stroke.code) continue
+      const far = Math.max(...stroke.ends.map((value, end) => Math.abs(value - other.ends[end])))
+      if (far < least) { least = far; nearest = at }
+    }
+    if (nearest < 0 || least > NEAR) return false
+    free.delete(nearest)
+  }
+  return true
 }
 
 /**
@@ -75,8 +102,9 @@ export function rowsOf(data) {
  * @param {{ entries: { id: string, kind: string, forms: { glyph: string, text?: string, of?: string }[] }[] } | null} [ucv]
  * @param {Map<string, string>} [standardized] The standardized variation sequence of each CJK
  *   compatibility ideograph, which writes its form.
+ * @param {(reference: string) => string} [follow] The glyph a placed reference stands for.
  */
-export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized = new Map()) {
+export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized = new Map(), follow = glyphOf) {
   /** @type {Map<string, { text?: string, of?: string, id: string | null }>} */
   const forms = new Map()
   for (const entry of ucv?.entries ?? []) {
@@ -92,7 +120,7 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
   const resolve = (name, whole = false) => {
     const seen = new Set([name])
     for (;;) {
-      const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '')
+      const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '', follow)
       if (placed.length !== 1 || points.length || !glyphs.has(placed[0].name) || seen.has(placed[0].name)) return name
       if (whole && placed[0].frame.some((value, at) => value !== SQUARE[at])) return name
       seen.add(name = placed[0].name)
@@ -129,7 +157,7 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
   const ink = (name, depth = 0) => {
     if (inked.has(name)) return inked.get(name) ?? null
     if (depth > 12) return null
-    const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '')
+    const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '', follow)
     /** @type {number[][]} */ const all = [...points]
     for (const { name: inner, frame } of placed) {
       const box = ink(inner, depth + 1)
@@ -155,7 +183,7 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
       const fields = row.split(':')
       if (fields[0] === '99') {
         const [x1, y1, x2, y2] = fields.slice(3, 7).map(Number)
-        for (const { code, ends } of strokes(fields[7].split('@')[0], depth + 1)) {
+        for (const { code, ends } of strokes(follow(fields[7]), depth + 1)) {
           all.push({ code, ends: ends.map((value, at) => at % 2 ? y1 + value * (y2 - y1) / 200 : x1 + value * (x2 - x1) / 200) })
         }
       } else if (fields[0] !== '0' && fields.length > 6) {
@@ -165,8 +193,6 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
     flattened.set(name, all)
     return all
   }
-  /** How far apart two strokes of one form may lie, in the form's own width and height. */
-  const NEAR = 0.3
   /**
    * Whether two glyphs are one form placed differently: the same strokes, each with its ends
    * near the other's once both glyphs are fitted to one square.
@@ -180,20 +206,7 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
       const w = Math.max(box[2] - box[0], 1), h = Math.max(box[3] - box[1], 1)
       return all.map(({ code, ends }) => ({ code, ends: ends.map((value, at) => at % 2 ? (value - box[1]) / h : (value - box[0]) / w) }))
     })
-    if (!first.length || first.length !== second.length) return false
-    const free = new Set(second.keys())
-    for (const stroke of first) {
-      let nearest = -1, least = Infinity
-      for (const at of free) {
-        const other = second[at]
-        if (other.code !== stroke.code) continue
-        const far = Math.max(...stroke.ends.map((value, end) => Math.abs(value - other.ends[end])))
-        if (far < least) { least = far; nearest = at }
-      }
-      if (nearest < 0 || least > NEAR) return false
-      free.delete(nearest)
-    }
-    return true
+    return sameStrokes(first, second)
   }
 
   /** A character as a description writes it: a compatibility ideograph as the character that has
@@ -364,7 +377,7 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
   function built(base, name, depth = 0) {
     const tree = named(name)
     if (tree) return { description: write(tree), tree, how: 'named' }
-    const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '')
+    const { placed, points } = rowsOf(glyphs.get(name)?.data ?? '', follow)
     if (points.length || placed.length < 2 || placed.length > 7) return null
     const parts = placed.map(({ name: inner, frame }) => {
       const box = ink(inner) ?? SQUARE

@@ -536,12 +536,12 @@ Ideographic Variation Database (version 2026-08-03, <https://www.unicode.org/ivd
 collections, SHA-256 `2b466659c2bfde1c52e60bd9fc883ab14dfa5c583df024b80352420265d2cd87`) and the
 1,002 standardized sequences of the CJK compatibility ideographs (`StandardizedVariants.txt` of
 Unicode 18.0, SHA-256 `c7ae634a7e2bb0932258548a1e81df984fbb38e30cecf4269391d6a4f94581ac`). 30,644
-lines, 293 KB gzipped, 1.2 MB as text: `sequence<TAB>description<TAB>how<TAB>glyph`.
+lines, 295 KB gzipped, 1.2 MB as text: `sequence<TAB>description<TAB>how<TAB>glyph`.
 
 No source describes a variation sequence. The descriptions are read from GlyphWiki, which registers
 a glyph for every one of them (`u7a81-ue0102`) in its dump, <https://glyphwiki.org/dump.tar.gz>
-(the files dated 2026-11-14 17:00 UTC; archive SHA-256
-`2c8014e56551dcdd321a307b21226f57bcf2f8b4d9cff32d0f5aeb2623033a85`). GlyphWiki draws a glyph from
+(the files dated 2026-11-15 17:00 UTC; archive SHA-256
+`ecf2cd5b746f7d8663a3888b01eef08ee5d3329a13282c4966a34ad7933c5127`). GlyphWiki draws a glyph from
 strokes and from other glyphs placed in frames, and a glyph made of other glyphs alone names its
 components. `scripts/build_variant_descriptions.mjs` takes the operators from a description
 `babelstone-ids.tsv.gz` or `yi-bai-ids.tsv.gz` gives the character, and matches the glyph's
@@ -553,8 +553,8 @@ their ink lies. `how` says which reading a line is:
 | `named` | 20 | GlyphWiki names the glyph by it (`u2ff1-u65e5-u72ac`) |
 | `composed` | 23,886 | The glyph's components are the parts of a description the tables give the character |
 | `placed` | 1,777 | The components differ from such parts and lie where they stand: at least 0.6 of each one's ink inside its part's place, and no other description fitting within 0.1 as well. No table has this description |
-| `read` | 203 | Read by eye from the drawing: `read-descriptions.tsv` |
-| `drawn` | 4,758 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
+| `read` | 656 | Read by eye from the drawing: `read-descriptions.tsv` |
+| `drawn` | 4,305 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
 
 A component's form is written, in this order, as:
 
@@ -573,8 +573,13 @@ A component's form is written, in this order, as:
   source's form;
 - a reference to the glyph, `&GW-u66f7-var-002;`, for a form no notation writes: a numbered
   variant, or a glyph of another glyph set (`aj1-`, `koseki-`) that is no other name of a
-  character's glyph. 2,575 lines hold one. A glyph named by a description with a variant number
+  character's glyph. 2,572 lines hold one. A glyph named by a description with a variant number
   is written as that description.
+
+A glyph can place an older revision of another glyph (`u5ddf-j@3`), whose rows are in the archive's
+`dump_all_versions.txt`. Where that revision was only another name of a third glyph, the component
+is written as the third glyph's form: 荒 U+E0103 is `⿱⺿巟` with 巟 U+E0100, 荒 U+E0104 `⿱⺿巟`. 34
+lines are written so.
 
 Limits:
 
@@ -586,22 +591,30 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  7,972 have a description no other sequence of the character has; 9,071 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,879 share one though
-  their glyphs differ, 3,096 of them `drawn`. What sets those apart is finer than a
+  8,275 have a description no other sequence of the character has; 9,343 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,304 share one though
+  their glyphs differ, 2,548 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
+- An older revision is followed only where the description then holds no source letter, UCV form or
+  glyph name and no more operators than before; elsewhere the component is read as the present
+  glyph of its name.
 - The same-form test passes two forms that differ by a stroke's length alone (土 and 士).
 - `{n}` in a `drawn` line is BabelStone's numbered component, and `？` one it cannot represent.
 
 `read-descriptions.tsv` holds the descriptions behind the `read` lines, one for a character and a
 glyph, most of them drawn from strokes: 並 U+E0101 is `⿳䒑丱一`, where its character is `⿱䒑业`. Two
-readers read each drawing apart from the other, and a line is held only where they agree.
-`spelling` says whether an IDS table has the description, modifiers aside, or it was `own`, written
-for this file (真 U+E0109, `⿳十且八`). `row` marks the glyph's row in the dump, and a reading lapses
-when that row changes. A sixth column names the registered glyphs a reading was checked against in
-the database's code charts (<https://www.unicode.org/ivd/data/2026-08-03/>); such a reading also
-holds for a glyph made of components that differ from the registered shape: 均 U+E0100 is `⿰土勻`,
-though GlyphWiki places 匀 in it.
+readers read each drawing apart from the other, and a line is held only where they agree. `spelling`
+says whether an IDS table has the description, modifiers and selectors aside, or it was `own`,
+written for this file (真 U+E0109, `⿳十且八`). A part is written as a variation sequence where the
+drawing shows that registered form: the 八 of 𠔥 U+E0104 is 八 U+E0100, whose right stroke begins with
+a short horizontal. A search over the table should match such a part by its plain character too.
+An extra dot is written at the part it belongs to: `⿺升丶` for 升 U+E0102, at its upper right, and
+`⿸升丶` for 升 U+E0103, at its lower right.
+`row` marks the glyph's row in the dump, and a reading lapses when that row changes. A sixth column
+names the registered glyphs a reading was checked against in the database's code charts
+(<https://www.unicode.org/ivd/data/2026-08-03/>); such a reading also holds for a glyph made of
+components that differ from the registered shape: 均 U+E0100 is `⿰土勻`, though GlyphWiki places 匀 in
+it.
 
 Licence: GlyphWiki's data licence (see `custom-outlines.json.gz` above), BabelStone's descriptions
 (public domain) and Yi Bai's (MIT); the sequences are the Unicode Consortium's data files, under
