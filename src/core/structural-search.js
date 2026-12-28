@@ -1,7 +1,7 @@
 // @ts-check
 import { parse, write } from './ids.js'
 import { reassociateTrees } from './reassociate.js'
-import { normalizeSubtractionText } from './subtraction.js'
+import { normalizeSubtractionText, sameOccurrence } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Tree */
 /** @typedef {import('./search.js').Hit} Hit */
@@ -27,6 +27,9 @@ export const STRUCTURAL_PRESETS = [
   { id: 'overlap', examples: '本 巫', query: '⿻AB' },
 ]
 
+/** A node over other parts; a subtraction keeps its number. @param {import('./ids.js').Node} node @param {Tree[]} parts @returns {Tree} */
+const numbered = (node, parts) => node.op === '㇯' && node.note ? { op: node.op, parts, note: node.note } : { op: node.op, parts }
+
 /** Whole-character structural matching, with bounded opening of encoded components.
  * @param {Map<string, string[]>} table
  * @param {{ forms?: Map<string, string> }} [options]
@@ -50,11 +53,11 @@ export function createStructuralSearch(table, { forms = new Map() } = {}) {
     if (a === null || b === null || a === '？' || b === '？') return
     if (typeof a === 'string' && typeof b === 'string' && fold(a) === fold(b)) { yield fold(a); return }
     if (typeof a !== 'string' && typeof b !== 'string') {
-      if (a.op !== b.op) return
+      if (a.op !== b.op || !sameOccurrence(a, b)) return
       const left = a, right = b
       /** @param {number} i @param {Tree[]} parts @returns {Generator<Tree>} */
       function* children(i, parts) {
-        if (i === left.parts.length) { yield { op: left.op, parts }; return }
+        if (i === left.parts.length) { yield numbered(left, parts); return }
         for (const common of unify(left.parts[i], right.parts[i], depth)) yield* children(i + 1, [...parts, common])
       }
       yield* children(0, [])
@@ -100,11 +103,11 @@ export function createStructuralSearch(table, { forms = new Map() } = {}) {
       if (depth > 0) for (const opened of trees(tree)) yield* match(pattern, opened, bindings, depth - 1)
       return
     }
-    if (!tree || pattern.op !== tree.op) return
+    if (!tree || pattern.op !== tree.op || !sameOccurrence(pattern, tree)) return
     const node = pattern
     /** @param {number} i @param {Tree[]} parts @param {Map<string, Tree>} vars @returns {Generator<Match>} */
     function* children(i, parts, vars) {
-      if (i === node.parts.length) { yield { tree: { op: node.op, parts }, bindings: vars }; return }
+      if (i === node.parts.length) { yield { tree: numbered(node, parts), bindings: vars }; return }
       for (const next of match(node.parts[i], /** @type {import('./ids.js').Node} */ (tree).parts[i], vars, depth))
         yield* children(i + 1, [...parts, next.tree], next.bindings)
     }

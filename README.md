@@ -776,6 +776,12 @@ itself a subtraction, or that holds a placeholder, is left alone, since its oper
 the character. A remainder no operator can write, such as a three-part node left with two parts,
 stays as typed.
 
+A number on a single stroke counts the matching strokes from 0 in the character's writing order, as
+the drawing engine does; zi.tools counts them in description order, which can name another stroke.
+A description does not give the writing order, so the reader leaves such a subtraction as typed. It
+does the same without a number where several strokes fit; where one fits, it is taken: `㇯鸟丶` is `乌`.
+Whole parts still count in description order: `㇯[1]品口` becomes `⿱口口`.
+
 For a structural search of a subtraction with a wildcard, use the structural-search mode, or pass
 `{ componentLookup: false }` to `createSearch().search()` or `adapter.findByIds()`; the latter
 also finds matching subtrees inside a character.
