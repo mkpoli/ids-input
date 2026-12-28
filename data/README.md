@@ -586,8 +586,8 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  7,953 have a description no other sequence of the character has; 9,014 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,955 share one though
+  7,955 have a description no other sequence of the character has; 9,024 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,943 share one though
   their glyphs differ, 3,175 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
 - The same-form test passes two forms that differ by a stroke's length alone (土 and 士).

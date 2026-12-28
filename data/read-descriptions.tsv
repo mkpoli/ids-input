@@ -7,14 +7,14 @@
 並	ufa70	⿳䒑丱一	table	1173e205c825
 号	u53f7-j	⿱口丂	table	f4cfc80010d5
 号	u53f7-ue0102	⿱口𠀁	table	90b20ffe957d
-珊	u73ca-ue0102	⿰𤣩冊	table	30510dc9de95
+珊	u73ca-ue0102	⿰𤣩𠕁	own	30510dc9de95
 真	u2f947	⿱直八	table	d16ca8e5eafd
 真	u771f-ue0104	⿱直八	table	91ecb846f2a4
 真	u771f-v	⿱十具	table	49a02a1202b8
 真	u771f-g	⿱十具	table	dff702956cba
 真	u2ff3-u5341-u4e14-u516b-var-001	⿳十且八	own	980ec330a732
 真	u771f-var-003	⿳𥃭一八	table	cce606e65369
-菁	u83c1-var-004	⿱艹靑	table	b03fc91f87ae
+菁	u83c1-var-004	⿳艹王円	own	b03fc91f87ae
 㒸	u34b8-ue0100	⿱八豕	table	aaa6d6b6ee36
 㒸	u34b8-j	⿱丷豕	table	a1e12d36f14d
 㚉	u3689-ue0101	⿱乃多	table	2ca7dad3ee9d
@@ -31,7 +31,7 @@
 丸	u4e38-ue0102	⿵九丶	table	e72993777056
 为	u4e3a-j	⿵⿽力丶一	table	b81905f91109
 主	u4e3b-j	⿱丶王	table	4652c27d2c67
-主	u4e3b-ue0101	⿱亠土	table	b34d9d5cc391
+主	u4e3b-ue0101	龶	own	b34d9d5cc391
 丽	u4e3d-ue0100	⿰⿱一𠔼⿱一𠔼	table	0ff60066602d
 倏	u500f-j	⿲亻丨⿱夂犬	table	cff6be8b37e4
 倏	u500f-ue0102	⿲亻丨⿱攵犬	table	dc97cbcbeede
@@ -54,7 +54,7 @@
 凾	u51fe-j	⿶凵⿻了叹	table	2f88ab9aee6e
 凾	juki-ae86	⿻丂⿶凵叹	table	b4e9c9a40a91
 切	u5207-j	⿰七刀	table	abc8a1c71ad8
-切	u5207-ue0103	⿰土刀	table	993ae9eb27b9
+切	u5207-ue0103	⿰土力	own	993ae9eb27b9
 勌	u52cc-ue0103	⿰⿱龹巳力	own	0bd27258c075
 勌	u52cc-ue0105	⿰卷力	table	1715e8464f5e
 匀	u5300-j	⿹勹二	table	aea69dd92030
@@ -76,7 +76,7 @@
 叐	u53d0-j	⿱㇒友	table	acd01565c2e8
 叐	u53d0-ue0101	⿸千乂	table	cc41d9321aed
 叟	u2f837	⿱申又	table	5f5594789177
-叫	u2f839	⿰口⿽十丨	table	fff4129790ce
+叫	u2f839	⿰口⿻𠃊丨	own	fff4129790ce
 唳	u5533-ue0101	⿰口⿸戸犬	own	f6874ea2ba57
 善	u5584-var-003	⿳𦍌䒑口	table	8fdda70b3dae
 囶	u56f6-ue0102	⿴四土	table	911152561c30
