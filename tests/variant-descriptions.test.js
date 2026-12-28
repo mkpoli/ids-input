@@ -128,9 +128,9 @@ it('holds every reading by eye in the table', async () => {
 
 it('reads the hooks, bends and roofs of the drawings', async () => {
   const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
-  const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103]]
+  const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101]]
     .map(([point, selector]) => [`${sequence(point)} ${selector.toString(16)}`, table.get(sequence(point, selector))?.description]))
-  expect(read).toEqual({ '羽 e0104': '⿰⿹𠃌二⿹𠃌二', '臱 e0100': '⿳自宂方', '臱 e0101': '⿳自宂方', '臱 e0102': '⿳白宂方', '舟 e0103': '⿱丿⿻⿵⺆丿一' })
+  expect(read).toEqual({ '羽 e0104': '⿰⿹𠃌二⿹𠃌二', '臱 e0100': '⿳自宂方', '臱 e0101': '⿳自宂方', '臱 e0102': '⿳白宂方', '舟 e0103': '⿱丿⿻⿵⺆丿一', '𭠅 e0101': '⿸戸⿱丿犮' })
 })
 
 it('holds a description for every sequence of the registry and every standardized one', async () => {
