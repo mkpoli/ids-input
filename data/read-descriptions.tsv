@@ -171,7 +171,7 @@
 籾	u7c7e-j	⿰米刄	table	086f3b4912cb
 粤	u7ca4-j	⿳㇒𡇒丂	table	1cb74b9d381e
 粤	u7ca4-ue0103	⿳丿⿵冂米丂	table	77fae38258df
-羽	u7fbd-var-007	⿰⿹𠃍二⿹𠃍二	table	49d772acd6f1
+羽	u7fbd-var-007	⿰⿹𠃌二⿹𠃌二	table	49d772acd6f1
 者	u8005-j	⿱耂日	table	aefbe8039fc8
 者	ufa5b-j	⿳耂丶日	table	c640d73fe01f
 者	u8005-ue0104	⿻⿱耂日丶	table	405534519f5e
@@ -179,11 +179,11 @@
 聚	u805a-ue0104	⿱取𧰨	table	514d6719b311
 肴	u80b4-j	⿱㐅有	table	79c6fef5143b
 肴	u80b4-ue0102	⿱又有	own	e926d194a5fa
-臱	u81f1-jn	⿳自穴方	table	bfdc2cbfaa7a
-臱	u81f1-ue0102	⿳白穴方	table	acabc2d56d39
+臱	u81f1-jn	⿳自宂方	table	bfdc2cbfaa7a
+臱	u81f1-ue0102	⿳白宂方	own	acabc2d56d39
 舌	u820c-j	⿱千口	table	3e691e946637
 舌	u820c-ue0101	⿱干口	table	33e0845ac0ce
-舟	u821f-ue0103	⿱丿⿻⿵⺆丨一	table	01f50b60f9d2
+舟	u821f-ue0103	⿱丿⿻⿵⺆丿一	own	01f50b60f9d2
 艹	u8279-03	⿻一⿰丨丨	table	417523184e82
 艹	ufa5e-03	⿰十十	table	c42a0db444ea
 葛	u845b-ue0105	⿱艹⿱日⿹勹⿺𠃊乂	own	fbd7547aaa42
