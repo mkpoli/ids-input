@@ -1,0 +1,16 @@
+# Descriptions read by eye from the drawing of a GlyphWiki glyph that names no components of its own. Two readers read each one apart from the other and agree.
+# character<TAB>glyph<TAB>description<TAB>spelling<TAB>row. spelling: table (an IDS table has it, modifiers aside), own (written for this file). row: the first 12 hex digits of the SHA-256 of the glyph's row in the dump; a reading lapses when the row changes.
+並	u4e26-j	⿱䒑业	table	f35f41bcdad4
+並	u4e26-ue0101	⿳䒑丱一	table	c99601380973
+並	u4e26-ue0104	⿱八亚	table	145d765c2fa6
+並	ufa70	⿳䒑丱一	table	1173e205c825
+号	u53f7-j	⿱口丂	table	f4cfc80010d5
+号	u53f7-ue0102	⿱口𠀁	table	90b20ffe957d
+珊	u73ca-ue0102	⿰𤣩冊	table	30510dc9de95
+真	u2f947	⿱直八	table	d16ca8e5eafd
+真	u771f-ue0104	⿱直八	table	91ecb846f2a4
+真	u771f-v	⿱十具	table	49a02a1202b8
+真	u771f-g	⿱十具	table	dff702956cba
+真	u2ff3-u5341-u4e14-u516b-var-001	⿳十且八	own	980ec330a732
+真	u771f-var-003	⿳𥃭一八	table	cce606e65369
+菁	u83c1-var-004	⿱艹靑	table	b03fc91f87ae

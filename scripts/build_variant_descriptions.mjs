@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { readReadings, withReading } from './lib/read-descriptions.mjs'
 import { comparedWith, createDescriber, glyphName, rowsOf } from './lib/variant-descriptions.mjs'
 
 const { values } = parseArgs({ options: { ivd: { type: 'string' }, standardized: { type: 'string' }, dump: { type: 'string' }, out: { type: 'string' } } })
@@ -86,13 +87,15 @@ const descriptionsOf = (char, source) => {
 }
 const ucv = JSON.parse(await readFile(data('ucv.json'), 'utf8'))
 const describe = createDescriber(glyphs, descriptionsOf, ucv, compatibility)
+const readings = readReadings(await readFile(data('read-descriptions.tsv'), 'utf8'))
 
 /** @type {Record<string, number>} */
 const counts = {}
 const rows = []
 for (const [written] of sequences) {
-  const found = describe(written)
-  if (!found) { counts.unregistered = (counts.unregistered ?? 0) + 1; continue }
+  const described = describe(written)
+  if (!described) { counts.unregistered = (counts.unregistered ?? 0) + 1; continue }
+  const found = withReading(written, described, readings, name => glyphs.get(name)?.data)
   counts[found.how] = (counts[found.how] ?? 0) + 1
   rows.push([written, found.description, found.how, found.glyph].join('\t'))
 }
@@ -100,7 +103,7 @@ const modified = (await stat(dump)).mtime.toISOString().slice(0, 10)
 const header = [
   `# Descriptions of variation sequences: ${registered} of the Ideographic Variation Database and ${sequences.size - registered} standardized ones of CJK compatibility ideographs.`,
   `# IVD_Sequences.txt sha256:${sha256(ivd)}; StandardizedVariants.txt sha256:${sha256(standardized)}; GlyphWiki dump_newest_only.txt of ${modified}.`,
-  '# sequence<TAB>description<TAB>how<TAB>glyph. how: named, composed, placed (the description is the sequence\'s own); drawn (the character\'s: the glyph is drawn from strokes or its components fit no description).',
+  '# sequence<TAB>description<TAB>how<TAB>glyph. how: named, composed, placed (the description is the sequence\'s own); read (its own, read by eye); drawn (the character\'s: the glyph is drawn from strokes or its components fit no description).',
 ]
 const out = values.out ?? data('variant-descriptions.tsv.gz')
 await writeFile(out, gzipSync([...header, ...rows].join('\n') + '\n', { level: 9 }))
