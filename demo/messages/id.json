@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} titik kode",
   "app.codePoints.other": "{count} titik kode",
   "app.copied": "{text} disalin",
+  "app.copiedAngle": "Disalin. {form} tidak mendukung {turn}, jadi komponen mungkin tidak diputar saat dibaca.",
   "app.copy": "Salin",
   "app.copyChar": "Salin {char}",
   "app.copyFailed": "Tidak dapat menyalin",

@@ -1,5 +1,5 @@
 // @ts-nocheck: geometry over plain arrays, as in a drawing.
-import { entryDescription, isDescription as isWhole, parse, variantOf, withoutVariants, write } from './ids.js'
+import { entryDescription, isDescription as isWhole, parse, turnAngle, variantOf, withoutVariants, write } from './ids.js'
 import { variationBase } from './variation.js'
 
 // What the editor's preview shows around a drawing: its badge, and the boxes where nothing is drawn
@@ -49,7 +49,8 @@ const ROWS = { '⿰': [0, 2], '⿲': [0, 3], '⿱': [1, 2], '⿳': [1, 3] }
 
 /**
  * The leaves of `tree` with their boxes: `{ char, box, flip, cut }`, `char` null for an empty slot,
- * `box` [x0, y0, x1, y1] in the unit square, `flip` [x, y] whether its glyph is mirrored in its box.
+ * `box` [x0, y0, x1, y1] in the unit square, `flip` [x, y] whether its glyph is mirrored in its box, `turn`
+ * how far it is turned there after that, in degrees clockwise, where ⿿ names an angle.
  */
 export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut = false, out = []) {
   if (tree === null || typeof tree === 'string') { out.push({ char: tree, box, flip, cut }); return out }
@@ -66,12 +67,24 @@ export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut
     roughLayout(parts[0], box, flip, cut, out)
     const [a, b, c, d] = INSIDE[op], w = box[2] - box[0], h = box[3] - box[1]
     roughLayout(parts[1], [box[0] + a * w, box[1] + b * h, box[0] + c * w, box[1] + d * h], flip, cut, out)
+  } else if (op === '⿿' && turnAngle(tree.note) !== 180) {
+    // Turned about the box's centre, a quarter turn from a box on its side.
+    const angle = turnAngle(tree.note), quarter = angle % 180 === 90
+    const x = (box[0] + box[2]) / 2, y = (box[1] + box[3]) / 2
+    const w = (box[2] - box[0]) / 2, h = (box[3] - box[1]) / 2
+    for (const leaf of roughLayout(parts[0], quarter ? [x - h, y - w, x + h, y + w] : box, flip, cut)) {
+      const [x0, y0, x1, y1] = leaf.box
+      out.push({ ...leaf, turn: ((leaf.turn ?? 0) + angle) % 360, box: angle === 90 ? [x + y - y1, y - x + x0, x + y - y0, y - x + x1]
+        : angle === 270 ? [x - y + y0, y + x - x1, x - y + y1, y + x - x0] : leaf.box })
+    }
   } else if (op === '⿾' || op === '⿿') {
     // Mirrored about the box's centre: each leaf's box moves across it and its glyph turns over.
     for (const leaf of roughLayout(parts[0], box, flip, cut)) {
       const [x0, y0, x1, y1] = leaf.box, turned = op === '⿿'
       out.push({ ...leaf, box: [box[0] + box[2] - x1, turned ? box[1] + box[3] - y1 : y0, box[0] + box[2] - x0, turned ? box[1] + box[3] - y0 : y1],
-        flip: [!leaf.flip[0], turned ? !leaf.flip[1] : leaf.flip[1]] })
+        flip: [!leaf.flip[0], turned ? !leaf.flip[1] : leaf.flip[1]],
+        // In a mirror a turn runs the other way.
+        ...(leaf.turn && !turned ? { turn: 360 - leaf.turn } : {}) })
     }
   } else if (op === '㇯') {
     roughLayout(parts[0], box, flip, cut, out)

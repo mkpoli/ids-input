@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count}個碼位",
   "app.codePoints.other": "{count}個碼位",
   "app.copied": "已複製{text}",
+  "app.copiedAngle": "複製咗。{form}冇{turn}呢種標記，讀取時可能唔會旋轉部件。",
   "app.copy": "複製",
   "app.copyChar": "複製{char}",
   "app.copyFailed": "複製唔到",

@@ -19,6 +19,7 @@
   "app.codePoints.many": "{count} кодовых точек",
   "app.codePoints.other": "{count} кодовых точек",
   "app.copied": "Скопировано: {text}",
+  "app.copiedAngle": "Скопировано. {form} не поддерживает {turn}, поэтому при чтении компонент может остаться без поворота.",
   "app.copy": "Копировать",
   "app.copyChar": "Копировать {char}",
   "app.copyFailed": "Не удалось скопировать",

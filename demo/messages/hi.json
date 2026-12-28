@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} कोड पॉइंट",
   "app.codePoints.other": "{count} कोड पॉइंट",
   "app.copied": "{text} कॉपी किया गया",
+  "app.copiedAngle": "कॉपी हो गया। {form} में {turn} का समर्थन नहीं है, इसलिए पढ़ते समय घटक शायद न घुमाया जाए।",
   "app.copy": "कॉपी करें",
   "app.copyChar": "{char} कॉपी करें",
   "app.copyFailed": "कॉपी नहीं किया जा सका",

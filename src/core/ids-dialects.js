@@ -13,8 +13,10 @@
 //                else `unicode`; unencoded parts export as `&X-nnnnn;`.
 //   - `babelstone`: `unicode` for encoded parts, `{n}` for unencoded parts when numbered (else `&X-nnnnn;`
 //                   reported in `lossy`).
+// None of the three has a word for an angle after ⿿: `⿿[90]` stays as written and is reported in
+// `lossy`, since a reader of plain ⿿ would take it for a half turn.
 import { compatibilitySequences } from './compatibility.js'
-import { isNode, parse, write, withoutMarks, marksOf, withMarks } from './ids.js'
+import { isNode, parse, turnAngle, write, withoutMarks, marksOf, withMarks } from './ids.js'
 
 /**
  * @typedef {'written' | 'unicode' | 'ivs' | 'babelstone'} IdsDialect
@@ -150,6 +152,10 @@ export function exportIds(sequence, dialect, index) {
         lossy.push({ path, partId: part.id, written: bare, emitted: picked.text, reason: picked.reason })
       }
       return marks ? withMarks(picked.text, marks) : picked.text
+    }
+    if (node.op === '⿿' && turnAngle(node.note) !== 180) {
+      const turn = `⿿[${node.note}]`
+      lossy.push({ path, partId: '', written: turn, emitted: turn, reason: 'turn-angle' })
     }
     return {
       ...node,

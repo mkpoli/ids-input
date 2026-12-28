@@ -126,7 +126,9 @@ does not read it; it is recorded here for text copied from older posts.
   grammar keeps `H S P N D T J Z Wg Q`, with `Z` only as the leftward stroke of `#(SZ)`; `B` and
   `X` are gone from it. 黒丿乀's table suggests `BNg` for ㇃, which is the older `B`.
 - **Rotation by an angle.** 对于⿿这一IDS的补充 1.0.1 and 1.0.2 (鹏鹏喵) propose `⿿[90]`,
-  `⿿[-90]` and `⿿[±45]`, with `[±180]` the default that may be left out.
+  `⿿[-90]` and `⿿[±45]`, with `[±180]` the default that may be left out. The slides draw 90 clockwise
+  without naming a direction. The editor reads any whole number of degrees up to 360; Unicode's ⿿ is
+  the half turn alone, so the copies as Unicode, IVS and BabelStone text keep the angle and say so.
 - **Selector names.** 更为细致的IDS介绍 α-Ⅳ (ml-UFOp-W.S.-ahcvsh-qnb, 2024-07-03) names the
   variant identifiers (提交源选择器, 可统一组件变体规则选择器, 部分可统一组件变体规则选择器,
   镜像选择器), counts UCV entries against IRGN2476, and says over two hundred further identifiers

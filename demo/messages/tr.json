@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} kod noktası",
   "app.codePoints.other": "{count} kod noktası",
   "app.copied": "{text} kopyalandı",
+  "app.copiedAngle": "Kopyalandı. {form}, {turn} gösterimini desteklemediği için bileşen okunurken döndürülmeyebilir.",
   "app.copy": "Kopyala",
   "app.copyChar": "{char} karakterini kopyala",
   "app.copyFailed": "Kopyalanamadı",

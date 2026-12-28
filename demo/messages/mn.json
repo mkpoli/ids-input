@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} кодын цэг",
   "app.codePoints.other": "{count} кодын цэг",
   "app.copied": "{text} хуулагдлаа",
+  "app.copiedAngle": "Хууллаа. {form} нь {turn} тэмдэглэгээг дэмждэггүй тул унших үед бүрэлдэхүүн хэсгийг эргүүлэхгүй байж магадгүй.",
   "app.copy": "Хуулах",
   "app.copyChar": "{char} хуулах",
   "app.copyFailed": "Хуулж чадсангүй",

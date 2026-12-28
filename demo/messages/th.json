@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} จุดรหัส",
   "app.codePoints.other": "{count} จุดรหัส",
   "app.copied": "คัดลอก {text} แล้ว",
+  "app.copiedAngle": "คัดลอกแล้ว {form} ไม่รองรับ {turn} ดังนั้นส่วนประกอบอาจไม่ถูกหมุนเมื่ออ่าน",
   "app.copy": "คัดลอก",
   "app.copyChar": "คัดลอก {char}",
   "app.copyFailed": "คัดลอกไม่สำเร็จ",

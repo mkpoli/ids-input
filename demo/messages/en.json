@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} code point",
   "app.codePoints.other": "{count} code points",
   "app.copied": "Copied {text}",
+  "app.copiedAngle": "Copied. {form} has no {turn}, so a reader may not turn the part.",
   "app.copy": "Copy",
   "app.copyChar": "Copy {char}",
   "app.copyFailed": "Could not copy",
