@@ -536,12 +536,12 @@ Ideographic Variation Database (version 2026-08-03, <https://www.unicode.org/ivd
 collections, SHA-256 `2b466659c2bfde1c52e60bd9fc883ab14dfa5c583df024b80352420265d2cd87`) and the
 1,002 standardized sequences of the CJK compatibility ideographs (`StandardizedVariants.txt` of
 Unicode 18.0, SHA-256 `c7ae634a7e2bb0932258548a1e81df984fbb38e30cecf4269391d6a4f94581ac`). 30,644
-lines, 293 KB gzipped, 1.2 MB as text: `sequence<TAB>description<TAB>how<TAB>glyph`.
+lines, 295 KB gzipped, 1.2 MB as text: `sequence<TAB>description<TAB>how<TAB>glyph`.
 
 No source describes a variation sequence. The descriptions are read from GlyphWiki, which registers
 a glyph for every one of them (`u7a81-ue0102`) in its dump, <https://glyphwiki.org/dump.tar.gz>
-(the files dated 2026-11-14 17:00 UTC; archive SHA-256
-`2c8014e56551dcdd321a307b21226f57bcf2f8b4d9cff32d0f5aeb2623033a85`). GlyphWiki draws a glyph from
+(the files dated 2026-11-15 17:00 UTC; archive SHA-256
+`ecf2cd5b746f7d8663a3888b01eef08ee5d3329a13282c4966a34ad7933c5127`). GlyphWiki draws a glyph from
 strokes and from other glyphs placed in frames, and a glyph made of other glyphs alone names its
 components. `scripts/build_variant_descriptions.mjs` takes the operators from a description
 `babelstone-ids.tsv.gz` or `yi-bai-ids.tsv.gz` gives the character, and matches the glyph's
@@ -576,6 +576,11 @@ A component's form is written, in this order, as:
   character's glyph. 2,575 lines hold one. A glyph named by a description with a variant number
   is written as that description.
 
+A glyph can place an older revision of another glyph (`u5ddf-j@3`), whose rows are in the archive's
+`dump_all_versions.txt`. Where that revision was only another name of a third glyph, the component
+is written as the third glyph's form: 荒 U+E0103 is `⿱⺿巟` with 巟 U+E0100, 荒 U+E0104 `⿱⺿巟`. 34
+lines are written so.
+
 Limits:
 
 - The descriptions are GlyphWiki's reading of the registered glyphs, which its contributors drew
@@ -586,10 +591,13 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  8,001 have a description no other sequence of the character has; 9,119 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,802 share one though
+  8,007 have a description no other sequence of the character has; 9,119 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,796 share one though
   their glyphs differ, 3,000 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
+- An older revision is followed only where the description then holds no source letter, UCV form or
+  glyph name and no more operators than before; elsewhere the component is read as the present
+  glyph of its name.
 - The same-form test passes two forms that differ by a stroke's length alone (土 and 士).
 - `{n}` in a `drawn` line is BabelStone's numbered component, and `？` one it cannot represent.
 

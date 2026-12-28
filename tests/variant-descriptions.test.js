@@ -132,6 +132,9 @@ it('holds a description for every sequence of the registry and every standardize
   expect(table.size).toBe(30644)
   expect(table.get(sequence(0x7a81, 0xe0103))).toEqual({ description: '⿱穴犬', how: 'composed', glyph: 'ufa55-jn' })
   expect(table.get(sequence(0x8fbb, 0xe0100))?.description).toBe('⿺\u{2ECC}十')
+  // The two place different revisions of 巟's Japanese form.
+  expect(table.get(sequence(0x8352, 0xe0103))?.description).toBe(`⿱\u{2EBF}巟${sequence(0xe0100)}`)
+  expect(table.get(sequence(0x8352, 0xe0104))?.description).toBe('⿱\u{2EBF}巟')
   const counts = { named: 0, composed: 0, placed: 0, read: 0, drawn: 0 }
   for (const { description, how } of table.values()) {
     counts[how]++
