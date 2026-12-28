@@ -5,7 +5,7 @@
 // ⿰氵骨 and 骨 is ⿳𭁟冖⺝, so 滑 holds 氵, 骨, 𭁟, 冖 and ⺝. A character with several descriptions (one
 // per source region) holds the most any one of them names of each component, so two regional forms
 // never add up to two. Components are counted: 木木 finds 林 and 森 but not 本.
-import { arity } from '../core/ids.js'
+import { sameOperator, tokenArity } from '../core/ids.js'
 import { tokens, unencoded } from '../core/decompose.js'
 
 /** The most parts a query takes. */
@@ -21,13 +21,13 @@ export const SCAN = 3000
 /** @param {string[]} list @param {number} at @returns {[Tree, number]} */
 function parseTokens(list, at) {
   const token = list[at] ?? '？'
-  const n = arity(token)
+  const n = tokenArity(token)
   if (!n) return [['leaf', token], at + 1]
   /** @type {Tree[]} */
   const operands = []
   let next = at + 1
   for (let k = 0; k < n; k++) { const [operand, after] = parseTokens(list, next); operands.push(operand); next = after }
-  return [[token, operands], next]
+  return [[sameOperator(token), operands], next]
 }
 
 /** @param {Map<string, number>} into @param {Map<string, number>} from */
@@ -118,7 +118,7 @@ export function componentIndex(table, { fold = char => char } = {}) {
     if (users) return users
     users = new Map()
     for (const [char, sequences] of table) for (const text of sequences) for (const token of tokens(text)) {
-      if (arity(token) || token === char) continue
+      if (tokenArity(token) || token === char) continue
       let set = users.get(fold(token))
       if (!set) users.set(fold(token), set = new Set())
       set.add(char)

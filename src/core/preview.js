@@ -50,7 +50,8 @@ const ROWS = { '⿰': [0, 2], '⿲': [0, 3], '⿱': [1, 2], '⿳': [1, 3] }
 /**
  * The leaves of `tree` with their boxes: `{ char, box, flip, cut }`, `char` null for an empty slot,
  * `box` [x0, y0, x1, y1] in the unit square, `flip` [x, y] whether its glyph is mirrored in its box, `turn`
- * how far it is turned there after that, in degrees clockwise, where ⿿ names an angle.
+ * how far it is turned there after that, in degrees clockwise, where ⿿ names a quarter turn, `lean` how far
+ * box and glyph together are turned about the box's middle after that, where it names another angle.
  */
 export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut = false, out = []) {
   if (tree === null || typeof tree === 'string') { out.push({ char: tree, box, flip, cut }); return out }
@@ -77,9 +78,11 @@ export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut
     const wide = Math.abs(cos), high = Math.abs(sin), size = quarter ? 1 : Math.min(w / (w * wide + h * high), h / (w * high + h * wide))
     for (const leaf of roughLayout(parts[0], quarter ? [x - h, y - w, x + h, y + w] : box, flip, cut)) {
       const [x0, y0, x1, y1] = leaf.box, dx = (x0 + x1) / 2 - x, dy = (y0 + y1) / 2 - y
-      const across = (quarter ? y1 - y0 : x1 - x0) / 2 * size, down = (quarter ? x1 - x0 : y1 - y0) / 2 * size
+      // A leaf on its side changes its box; one that leans keeps it and leans on.
+      const lying = quarter && !leaf.lean
+      const across = (lying ? y1 - y0 : x1 - x0) / 2 * size, down = (lying ? x1 - x0 : y1 - y0) / 2 * size
       const cx = x + (dx * cos - dy * sin) * size, cy = y + (dx * sin + dy * cos) * size
-      out.push({ ...leaf, turn: ((leaf.turn ?? 0) + angle) % 360, box: [cx - across, cy - down, cx + across, cy + down] })
+      out.push({ ...leaf, ...(lying ? { turn: ((leaf.turn ?? 0) + angle) % 360 } : { lean: ((leaf.lean ?? 0) + angle) % 360 }), box: [cx - across, cy - down, cx + across, cy + down] })
     }
   } else if (op === '⿾' || op === '⿿') {
     // Mirrored about the box's centre: each leaf's box moves across it and its glyph turns over.
@@ -88,7 +91,7 @@ export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut
       out.push({ ...leaf, box: [box[0] + box[2] - x1, turned ? box[1] + box[3] - y1 : y0, box[0] + box[2] - x0, turned ? box[1] + box[3] - y0 : y1],
         flip: [!leaf.flip[0], turned ? !leaf.flip[1] : leaf.flip[1]],
         // In a mirror a turn runs the other way.
-        ...(leaf.turn && !turned ? { turn: 360 - leaf.turn } : {}) })
+        ...(leaf.turn && !turned ? { turn: 360 - leaf.turn } : {}), ...(leaf.lean && !turned ? { lean: 360 - leaf.lean } : {}) })
     }
   } else if (op === '㇯') {
     roughLayout(parts[0], box, flip, cut, out)

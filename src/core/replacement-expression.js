@@ -35,6 +35,10 @@ export function unaliasReplacementInput(input) {
     const n = replacement ? 3 : arity(char)
     let at = start + (named ? 2 : 1)
     if (replacement && !named && (chars[at] === '\uFE0E' || chars[at] === '\uFE0F')) at++
+    // An index after the replacement, or a modifier after an operator, is no operand.
+    const index = replacement ? /^\[\d{1,2}\]/u.exec(chars.slice(at, at + 4).join(''))?.[0].length ?? 0 : 0
+    const note = !replacement && takesModifier(char) ? modifierAt(chars, at) : ''
+    at += index || (note ? [...note].length + 2 : 0)
     if (!n) return isSelector(chars[at]) ? at + 1 : at
     for (let i = 0; i < n; i++) { at = end(at); if (at < 0) return -1 }
     return at

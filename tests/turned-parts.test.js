@@ -4,7 +4,8 @@ import { tokens } from '../src/core/decompose.js'
 import { idsLevels } from '../src/core/ids-levels.js'
 import { substituteSequences } from '../src/core/search-shapes.js'
 import { createSearch } from '../src/core/search.js'
-import { replacementExpression, resolveReplacementExpression } from '../src/core/replacement-expression.js'
+import { componentIndex } from '../src/adapter/containing.js'
+import { replacementExpression, resolveReplacementExpression, unaliasReplacementInput } from '../src/core/replacement-expression.js'
 import { exportIds } from '../src/core/ids-dialects.js'
 import { unalias } from '../src/core/aliases.js'
 import { roughLayout } from '../src/core/preview.js'
@@ -75,5 +76,30 @@ describe('an angle after ⿿', () => {
     expect(middle(left)[1]).toBeLessThan(0.5)
     expect(middle(left)[0]).toBeCloseTo(middle(left)[1], 9)
     expect(middle(right)[0]).toBeGreaterThan(0.5)
+    expect([left.turn, left.lean]).toEqual([undefined, 45])
+    // Each leaf keeps its shape and leans as a whole: every corner stays in the square.
+    for (const { box, lean } of [left, right]) {
+      const [x, y] = middle({ box }), w = (box[2] - box[0]) / 2, h = (box[3] - box[1]) / 2, a = lean * Math.PI / 180
+      expect(h / w).toBeCloseTo(2, 9)
+      for (const [dx, dy] of [[w, h], [w, -h], [-w, h], [-w, -h]]) for (const v of [x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a)]) {
+        expect(v).toBeGreaterThan(-1e-9)
+        expect(v).toBeLessThan(1 + 1e-9)
+      }
+    }
+    const [mixed] = roughLayout(parse('⿿[45]⿿[90]⿰木口').tree)
+    expect([mixed.turn, mixed.lean]).toEqual([90, 45])
+  })
+  it('counts the parts under it and the same angle written another way', () => {
+    const index = componentIndex(new Map([['甲', ['⿿[90]⿰木口']]]))
+    expect(index.search('木口').items).toContain('甲')
+    const search = createSearch(new Map([['甲', ['⿰⿿[90]足⿿[90]足']], ['乙', ['⿰⿿[90]足⿿足']]]))
+    const twice = text => search.unknownStructure(text).hits.map(hit => hit.char)
+    expect(twice('⿰⿿[90]足⿿[-270]足')).toEqual(['甲'])
+    expect(twice('⿰⿿[90]足⿿足')).toEqual(['乙'])
+  })
+
+  it('keeps Latin parts of a replacement as typed', () => {
+    expect(unaliasReplacementInput('🔄⿿[90]⿰LRLX')).toBe('🔄⿿[90]⿰LRLX')
+    expect(unaliasReplacementInput('🔄[1]⿰LRLX')).toBe('🔄[1]⿰LRLX')
   })
 })

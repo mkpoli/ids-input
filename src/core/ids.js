@@ -228,6 +228,8 @@ export function turnAngle(note) {
 export const keptTurn = ({ op, note }) => op === '⿿' && note && turnAngle(note) !== 180 ? { note } : {}
 /** A node's operator with the angle it keeps, one token: ⿿[90]. @param {{ op: string, note?: string }} node */
 export const operatorToken = node => { const { note } = keptTurn(node); return note ? `${node.op}[${note}]` : node.op }
+/** How many parts a token's operator takes, its angle passed over: ⿿[90] takes one. @param {string} token */
+export const tokenArity = token => arity(token) || (token.startsWith('⿿[') ? 1 : 0)
 /** The operator a token names, any spelling of an angle as one: ⿿[-90] is ⿿[270].
  * @param {string} token @returns {string} */
 export function sameOperator(token) {

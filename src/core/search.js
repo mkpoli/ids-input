@@ -14,7 +14,7 @@
 // the match lies, how many components had to be opened to reach it, and how much else the character
 // holds, and among equals the common ideographs first. Each hit carries the description it matched in, opened where the match needed it, and the
 // spans of it the terms matched, for highlighting.
-import { EMPTY_MARKS, UNKNOWN, arity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, operatorToken, parse, partAt, replaceAt, sameOperator, splitDescription, write } from './ids.js'
+import { EMPTY_MARKS, UNKNOWN, tokenArity, entryDescription, isComponent, isDescription, isEncodedDescription, isNode, isSequence, leaves, nextEmpty, operatorToken, parse, partAt, replaceAt, sameOperator, splitDescription, write } from './ids.js'
 
 import { assimilationEquivalents } from '@han-compose/composer/assimilation-forms'
 import { unalias } from './aliases.js'
@@ -96,7 +96,7 @@ export function unknownStructureTerms(text) {
     // A run of components, as the parts search takes it; a draft with a missing operand or an
     // operator among the parts is not one.
     const run = tokens(body)
-    if (!run.length || run.some(token => arity(token) || !isComponent(token))) return { problem: 'pattern' }
+    if (!run.length || run.some(token => tokenArity(token) || !isComponent(token))) return { problem: 'pattern' }
     if (run.some(token => /^[A-Z]$/.test(token))) return { problem: 'pattern' }
     const elements = run.filter(token => token !== UNKNOWN)
     return elements.length ? { terms: [body], elements } : { problem: 'empty' }
@@ -130,7 +130,7 @@ export function unknownStructureTerms(text) {
 /** A description's tokens as a tree; a token short of its operands reads as ？. @param {string[]} list @param {{ at: number }} cursor @returns {Tree} */
 function readTree(list, cursor) {
   const token = sameOperator(list[cursor.at++] ?? UNKNOWN)
-  const n = arity([...token][0])
+  const n = tokenArity(token)
   return n ? { op: token, parts: Array.from({ length: n }, () => readTree(list, cursor)) } : token
 }
 
@@ -161,7 +161,7 @@ export function parseQuery(text, { literal = false } = {}) {
       const read = () => {
         const token = list[cursor.at++] ?? UNKNOWN
         if (typeof token !== 'string') return token
-        const n = arity([...token][0])
+        const n = tokenArity(token)
         return n ? { op: sameOperator(token), parts: Array.from({ length: n }, read) }
           : EMPTY_MARKS.includes(token) || token === UNKNOWN ? null : token
       }
@@ -729,7 +729,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
    * @returns {Hit}
    */
   function showElements(hit, elements) {
-    const keys = elements.map(element => typeof element === 'string' ? fold(element) : write(element))
+    const keys = elements.map(elementKey)
     const repeated = new Set(keys.filter((key, at) => keys.indexOf(key) !== at))
     const ordered = [...elements].sort((a, b) => (typeof a === 'string' ? 1 : 0) - (typeof b === 'string' ? 1 : 0))
     /** @type {{ text: string, spans: [number, number][], opened: number, folded: number } | null} */
@@ -748,7 +748,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
         folded += found.folded
         paths.push(found.path)
         // A repeated element takes a distinct occurrence: hide this one from the next placement.
-        if (repeated.has(typeof element === 'string' ? fold(element) : write(element))) {
+        if (repeated.has(elementKey(element))) {
           const original = /** @type {Tree} */ (partAt(root, found.path))
           marked.push({ path: found.path, original })
           root = /** @type {Tree} */ (replaceAt(root, found.path, `\u0000${marked.length}`))
@@ -767,7 +767,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
   function elementKey(part) {
     if (typeof part === 'string') return fold(part)
     if (part === null) return UNKNOWN
-    return part.op + '(' + part.parts.map(elementKey).join(',') + ')'
+    return sameOperator(operatorToken(part)) + '(' + part.parts.map(elementKey).join(',') + ')'
   }
 
   /** Whether `element` stands exactly at `data`, its leaves folded and ？ matching any part.
@@ -776,7 +776,7 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
     if (element === null || element === UNKNOWN) return true
     if (typeof element === 'string') return typeof data === 'string' && fold(data) === fold(element)
     if (typeof data === 'string') return false
-    return data.op === element.op && data.parts.length === element.parts.length
+    return data.op === sameOperator(operatorToken(element)) && data.parts.length === element.parts.length
       && element.parts.every((part, i) => matchesElement(part, data.parts[i]))
   }
 
