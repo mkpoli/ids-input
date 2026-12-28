@@ -573,7 +573,7 @@ A component's form is written, in this order, as:
   source's form;
 - a reference to the glyph, `&GW-u66f7-var-002;`, for a form no notation writes: a numbered
   variant, or a glyph of another glyph set (`aj1-`, `koseki-`) that is no other name of a
-  character's glyph. 2,575 lines hold one. A glyph named by a description with a variant number
+  character's glyph. 2,572 lines hold one. A glyph named by a description with a variant number
   is written as that description.
 
 A glyph can place an older revision of another glyph (`u5ddf-j@3`), whose rows are in the archive's
