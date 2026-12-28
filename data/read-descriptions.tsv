@@ -242,7 +242,7 @@
 鬲	u9b32-jn	⿱𠮛⿵冂⿱儿丅	own	934844d0c7d5
 鬲	u9b32-ue0102	⿱𠮛⿵冈丅	table	df23cadf6fdb
 鵩	u9d69-j	⿲⺼𠬝鳥	table	bea314b9020b
-鵼	u9d7c-ue0102	⿰⿱穴󠄁工鳥	own	9807b18030eb
+鵼	u9d7c-ue0102	⿰⿱穴󠄁工鳥	table	9807b18030eb
 黄	u9ec4-var-002	⿳廿田八	own	70c59948d467
 黙	u9ed9-var-001	⿺黑犬	table	f2c64d6e8ae8
 鼢	koseki-547220	⿺鼠分	table	c38d65229520
@@ -315,7 +315,7 @@
 兎	u514e-ue0100	⿷⿱⿻⿱㇒口丨儿丶	table	960ddeeb5265
 兎	u514e-jn	⿷⿸⿻⿱㇒口丿乚丶	table	f284be6a49db
 兔	u5154-ue0102	⿱勹⿷⿸⿻口丿乚丶	own	d18dc1357853
-关	u5173-var-009	⿱八󠄀天	own	9feb24ca99f7
+关	u5173-var-009	⿱八󠄀天	table	9feb24ca99f7
 具	u5177-g	⿳⿵冂三一八	own	64b40bdd0e37
 具	u5177-ue0103	⿱且八	own	d15b98c2ae32
 冘	u5198-ue0102	⿺冘丶	own	a8b838b857b8
@@ -331,7 +331,7 @@
 卥	u5365-j	⿱⺊⿴囗⿻⿰丿丿丶	table	eb34e9ac8bc6
 卷	u5377-ue0104	⿱⿱八夫巳	own	b3bb1d73c34d
 卿	u2f831	⿲𠂎⿱日匕卩	own	e077ab812e80
-叐	u53d0-ue0102	⿻⿸千乂丶	own	5c4e63a3dc6d
+叐	u53d0-ue0102	⿱㇒犮	own	5c4e63a3dc6d
 叐	u53d0-ue0103	⿱㇒⿺友丶	own	abac3a44601d
 咎	u548e-ue0103	⿱⿺夂⿰丿丿口	own	617bcabd07a5
 善	u2f846	⿳𦍌⿻丷一口	table	d8eea63c2692
@@ -362,12 +362,12 @@
 寬	u5bec-ue0102	⿱宀⿱卝⿷見丶	table	0607b3530247
 寳	u5bf3-j	⿳宀⿰王⿱𠂉小貝	table	be672b8a848d
 帯	u5e2f-ue0102	⿳⿻廿〢冖巾	own	85898b1e9b92
-底	u5e95-ue0102	⿸广⿱⿻氏丶一	own	d75dc6b83211
+底	u5e95-ue0102	⿸广⿱⿺氏丶一	own	d75dc6b83211
 弟	u5f1f-ue0102	⿱八󠄀𢎨	own	1613ecff6f31
 恝	u605d	⿱⿰丯刀心	table	195ccab99802
 悗	u6097-ue0101	⿰忄⿱刀⿸⿻口丿乚	own	6f34b68123e5
 惠	u60e0-ue0103	⿺惠丶	own	1e7571aa25a4
-慕	u6155-ue0102	⿳⺿日⿱大⿻小丶	own	c5e489f5c226
+慕	u6155-ue0102	⿳⺿旲⺗	own	c5e489f5c226
 慧	u6167-ue0105	⿱⿱⿰王王彐心	own	0ca26446daac
 懶	u2f8b1	⿰忄頼	own	c7505dfd674b
 成	u6210-ue0104	⿺成丶	own	2b41b35e16a8
@@ -376,7 +376,7 @@
 敬	u656c-var-002	⿰茍攵	table	8750a6bdd074
 敬	u656c-ue0103	⿰⿱廿句攵	own	116b2f7e89a3
 斥	u65a5-ue0102	⿸𠂆干	own	acc304e79371
-晋	u664b-ue0102	⿻⿱亚日丶	own	9fb9a1f427fa
+晋	u664b-ue0102	⿱亚⿺日丶	own	9fb9a1f427fa
 更	u66f4-j	⿻丆⿱日乀	table	ffcd6aec35ad
 栟	u681f-ue0104	⿰木⿸并丶	own	450a1012daa7
 桒	u2f8e1	⿳十⺿木	own	5410d940057d
@@ -404,8 +404,8 @@
 犮	u72ae-ue0103	⿸⿺𠂇丶乂	table	52d5ff4b927c
 玉	u7389-ue0102	王	own	c925158290cb
 異	u2f938	⿱田⿱⿰十十⿱一八	own	6369e927d727
-盆	u76c6-jn	⿱八󠄀𥁀	own	9de578ffd243
-益	ufa17-j	⿳八󠄀一⿱八󠄀皿	own	84da15808372
+盆	u76c6-jn	⿱八󠄀𥁀	table	9de578ffd243
+益	ufa17-j	⿳八󠄀一⿱八󠄀皿	table	84da15808372
 直	u76f4-jn	⿱十⿺𠃊目	table	e7041530fbec
 直	u76f4-ue0101	⿱十⿺𠃊目	table	8c9c14b8f50c
 直	u76f4-g	⿱十⿴𠀃三	table	6ad69ebeaf87
@@ -433,7 +433,7 @@
 邉	u9089-ue0107	⿺辶⿳自穴口	table	ade1bf6b1519
 邉	u9089-ue0108	⿺⻌⿳自穴󠄁口	own	b853fd1a8a81
 邉	u9089-ue0109	⿺⻌⿳自⿱冖八󠄀口	own	ff2bfd3b2a5f
-邉	u9089-ue010b	⿺辶⿳自穴󠄁口	own	1a7a2cda78eb
+邉	u9089-ue010b	⿺辶⿳自穴󠄁口	table	1a7a2cda78eb
 邉	u9089-ue010e	⿺⻌⿳自⿱冖儿口	own	8ed5a48e6c72
 邉	u9089-ue011c	⿺⻌⿳自⿱冖儿口	own	5ecb64aea045
 邉	u9089-itaiji-011	⿺⻌⿳自⿱冖八口	own	10707745e716
