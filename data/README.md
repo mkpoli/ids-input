@@ -553,8 +553,8 @@ their ink lies. `how` says which reading a line is:
 | `named` | 20 | GlyphWiki names the glyph by it (`u2ff1-u65e5-u72ac`) |
 | `composed` | 23,890 | The glyph's components are the parts of a description the tables give the character |
 | `placed` | 1,777 | The components differ from such parts and lie where they stand: at least 0.6 of each one's ink inside its part's place, and no other description fitting within 0.1 as well. No table has this description |
-| `read` | 106 | Read by eye from the drawing: `read-descriptions.tsv` |
-| `drawn` | 4,851 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
+| `read` | 124 | Read by eye from the drawing: `read-descriptions.tsv` |
+| `drawn` | 4,833 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
 
 A component's form is written, in this order, as:
 
@@ -586,9 +586,9 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  7,944 have a description no other sequence of the character has; 8,999 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,979 share one though
-  their glyphs differ, 3,194 of them `drawn`. What sets those apart is finer than a
+  7,952 have a description no other sequence of the character has; 9,008 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,962 share one though
+  their glyphs differ, 3,175 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
 - The same-form test passes two forms that differ by a stroke's length alone (土 and 士).
 - `{n}` in a `drawn` line is BabelStone's numbered component, and `？` one it cannot represent.
