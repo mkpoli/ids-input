@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { parse, swapOp, turnAngle, write, unfinishedModifier } from '../src/core/ids.js'
+import { parse, swapOp, turnAngle, write, unfinishedModifier, awaitsModifier } from '../src/core/ids.js'
 import { tokens } from '../src/core/decompose.js'
 import { idsLevels } from '../src/core/ids-levels.js'
 import { substituteSequences } from '../src/core/search-shapes.js'
@@ -16,6 +16,8 @@ describe('an angle after ⿿', () => {
   it('leaves an angle as text until its bracket closes', () => {
     for (const text of ['⿿[', '⿳艹⿿[4', '⿿[-90', '⿻[1:']) expect(unfinishedModifier(text)).toBe(true)
     for (const text of ['[', '木[4', '⿰[4', '⿿[45]', '⿿[45]工', '⿿[木', '']) expect(unfinishedModifier(text)).toBe(false)
+    for (const text of ['⿿[', '⿿[45木', '⿳艹⿿[4工木']) expect(awaitsModifier(text)).toBe(true)
+    for (const text of ['⿿[45]木', '⿿[45]木木', '⿿[木木', '⿰[4']) expect(awaitsModifier(text)).toBe(false)
   })
   it('is read and written back', () => {
     for (const text of ['⿿[90]足', '⿿[-90]足', '⿰木⿿[270]足', '⿱艹⿿[±45]屮', '⿿[45d]足', '⿿足']) {

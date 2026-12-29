@@ -281,10 +281,10 @@
   function endComposition(event) {
     composing = false
     if (field && compositionRange && event.data) {
-      const composed = field.value
+      const composed = field.value, caret = field.selectionStart ?? composed.length
       field.value = editor.draft
       field.setSelectionRange(compositionRange.start, compositionRange.end)
-      if (!replaceText(event.data)) { field.value = composed; edit() }
+      if (!replaceText(event.data)) { field.value = composed; field.setSelectionRange(caret, caret); edit() }
     } else edit()
     compositionRange = null
   }
