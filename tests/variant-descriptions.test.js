@@ -2,6 +2,7 @@
 import { expect, it } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
+import { readReadings, rowMark, withReading } from '../scripts/lib/read-descriptions.mjs'
 import { createDescriber, glyphName, rowsOf } from '../scripts/lib/variant-descriptions.mjs'
 import { isOwnDescription, readVariantDescriptions } from '../src/core/variant-descriptions.js'
 import { parse, write } from '../src/core/ids.js'
@@ -100,13 +101,64 @@ it('describes no sequence GlyphWiki registers no glyph for', () => {
   expect(describe(sequence(0x4e00, 0xe0100))).toBeNull()
 })
 
+it('takes a reading by eye for a glyph drawn from strokes, while its row is the one read', () => {
+  const readings = readReadings(`# header\n並\tu4e26-ue0101\t⿳䒑丱一\ttable\t${rowMark('1:0:0:14:103:186:69')}\n`)
+  const written = sequence(0x4e26, 0xe0101), drawn = { description: '⿱䒑业', how: 'drawn', glyph: 'u4e26-ue0101' }
+  const read = withReading(written, drawn, readings, () => '1:0:0:14:103:186:69')
+  expect(read).toEqual({ description: '⿳䒑丱一', how: 'read', glyph: 'u4e26-ue0101' })
+  expect(withReading(written, drawn, readings, () => '1:0:0:14:103:186:70')).toBe(drawn)
+  const composed = { ...drawn, how: 'composed' }
+  expect(withReading(written, composed, readings, () => '1:0:0:14:103:186:69')).toBe(composed)
+})
+
+it('takes a reading checked against the registered glyph over the named components', () => {
+  const readings = readReadings(`均\tu5747-j\t⿰土勻\ttable\t${rowMark('99:0:0:0:0:200:200:u571f-01')}\tAdobe-Japan1 CID+1737\n`)
+  const written = sequence(0x5747, 0xe0100), composed = { description: '⿰土匀', how: 'composed', glyph: 'u5747-j' }
+  expect(withReading(written, composed, readings, () => '99:0:0:0:0:200:200:u571f-01')).toEqual({ description: '⿰土勻', how: 'read', glyph: 'u5747-j' })
+  expect(withReading(written, composed, readings, () => '99:0:0:0:0:200:200:u571f')).toBe(composed)
+})
+
+it('holds every reading by eye in the table', async () => {
+  const readings = readReadings(await readFile(new URL('../data/read-descriptions.tsv', import.meta.url), 'utf8'))
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const held = new Map([...table].filter(([, found]) => found.how === 'read')
+    .map(([written, found]) => [`${String.fromCodePoint(written.codePointAt(0) ?? 0)}\t${found.glyph}`, found.description]))
+  expect(held).toEqual(new Map([...readings].map(([key, { description }]) => [key, description])))
+})
+
+it('writes a part of a reading only as a registered sequence', async () => {
+  const readings = readReadings(await readFile(new URL('../data/read-descriptions.tsv', import.meta.url), 'utf8'))
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const parts = [...readings.values()].flatMap(({ description }) => description.match(/.[\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]/gu) ?? [])
+  expect(parts).toContain(sequence(0x516b, 0xe0100))
+  expect(parts.filter(part => !table.has(part))).toEqual([])
+  expect(table.get(sequence(0x20525, 0xe0104))?.description).toBe(`⿳${sequence(0x516b, 0xe0100)}一⿱⿻〢⺕灬`)
+})
+
+it('says where an extra dot stands', async () => {
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const read = [[0x5347, 0xe0102], [0x5347, 0xe0103], [0x572d, 0xe0102], [0x572d, 0xe0103], [0x4e2d, 0xe0102]]
+    .map(([point, selector]) => table.get(sequence(point, selector))?.description)
+  expect(read).toEqual(['⿺升丶', '⿸升丶', '⿱⿸土丶土', '⿱土⿸土丶', '⿸中丶'])
+})
+
+it('reads the hooks, bends and roofs of the drawings', async () => {
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101]]
+    .map(([point, selector]) => [`${sequence(point)} ${selector.toString(16)}`, table.get(sequence(point, selector))?.description]))
+  expect(read).toEqual({ '羽 e0104': '⿰⿹𠃌二⿹𠃌二', '臱 e0100': '⿳自宂方', '臱 e0101': '⿳自宂方', '臱 e0102': '⿳白宂方', '舟 e0103': '⿱丿⿻⿵⺆丿一', '𭠅 e0101': '⿸戸⿱丿犮' })
+})
+
 it('holds a description for every sequence of the registry and every standardized one', async () => {
   const text = gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8')
   const table = readVariantDescriptions(text)
   expect(table.size).toBe(30644)
   expect(table.get(sequence(0x7a81, 0xe0103))).toEqual({ description: '⿱穴犬', how: 'composed', glyph: 'ufa55-jn' })
   expect(table.get(sequence(0x8fbb, 0xe0100))?.description).toBe('⿺\u{2ECC}十')
-  const counts = { named: 0, composed: 0, placed: 0, drawn: 0 }
+  // The two place different revisions of 巟's Japanese form.
+  expect(table.get(sequence(0x8352, 0xe0103))?.description).toBe(`⿱\u{2EBF}巟${sequence(0xe0100)}`)
+  expect(table.get(sequence(0x8352, 0xe0104))?.description).toBe('⿱\u{2EBF}巟')
+  const counts = { named: 0, composed: 0, placed: 0, read: 0, drawn: 0 }
   for (const { description, how } of table.values()) {
     counts[how]++
     // Each reads as the parser writes it back, and holds no compatibility ideograph.
@@ -114,5 +166,5 @@ it('holds a description for every sequence of the registry and every standardize
     expect([...description].length === 1 || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
-  expect(counts).toEqual({ named: 20, composed: 23890, placed: 1777, drawn: 4957 })
+  expect(counts).toEqual({ named: 20, composed: 23886, placed: 1777, read: 656, drawn: 4305 })
 })

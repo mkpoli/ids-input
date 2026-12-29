@@ -9,9 +9,10 @@
  * @property {string} description The sequence's description. A component's form is written as
  *   another character (⻌ for the 辶 of one dot), a variation sequence, a UCV form (曽q1874), a
  *   source letter after the component (曷J) or a reference to a GlyphWiki glyph (`&GW-…;`).
- * @property {'named' | 'composed' | 'placed' | 'drawn'} how `named`: GlyphWiki names the glyph by
+ * @property {'named' | 'composed' | 'placed' | 'read' | 'drawn'} how `named`: GlyphWiki names the glyph by
  *   the description. `composed`: the glyph's components are the parts of a description the tables
- *   give the character. `placed`: they stand where such parts stand and differ from them. `drawn`:
+ *   give the character. `placed`: they stand where such parts stand and differ from them. `read`:
+ *   two readers read it from the drawing (`data/read-descriptions.tsv`). `drawn`:
  *   the glyph is drawn from strokes or its components fit no description, and the description is
  *   the character's, not the sequence's own.
  * @property {string} glyph The GlyphWiki glyph the description was read from.
@@ -33,5 +34,5 @@ export function readVariantDescriptions(text) {
 }
 
 /** Whether a description tells the sequence from its character: one read from the glyph's own
- * components. @param {VariantDescription | undefined} found */
+ * components or drawing. @param {VariantDescription | undefined} found */
 export const isOwnDescription = found => Boolean(found) && found?.how !== 'drawn'
