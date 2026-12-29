@@ -1,5 +1,5 @@
 <script>
-  import { parse, arity, customLength, isCustom, unfinishedCustom } from '../core/ids.js'
+  import { parse, arity, customLength, isCustom, unfinishedCustom, unfinishedModifier } from '../core/ids.js'
   import { unalias } from '../core/aliases.js'
   import { replacementPrefix, replacementQuery } from '../core/replacement.js'
   import { replacementExpression, replacementInput } from '../core/replacement-expression.js'
@@ -226,6 +226,9 @@
     if (!field || !text || parse(unalias(text), { open: true }).problem) return false
     if (field.selectionStart === field.selectionEnd) {
       const offset = field.selectionStart ?? 0
+      // A modifier is typed as text too, up to its closing bracket: the digits of ⿿[45] are no parts.
+      const before = editor.draft.slice(0, offset)
+      if (unfinishedModifier(before + text) || (text === ']' && unfinishedModifier(before))) return false
       // A custom component is typed as text until its closing mark: &, C, D, P are no parts of
       // their own. Once closed it goes in as one part, as if pasted whole.
       const opened = unfinishedCustom(editor.draft.slice(0, offset))

@@ -12,7 +12,7 @@
 import { insertAt } from './insertion.js'
 import { tokens, rangeToken } from './tokens.js'
 import { tick } from 'svelte'
-import { applyOperator, arity, clear, entryBody, unfinishedCustom, isCustom, isDescription, isMarks, isNode, nextEmpty, normalizeMarks, parse, partAt, paths, place as placed, reorderSiblings,
+import { applyOperator, arity, clear, entryBody, unfinishedCustom, unfinishedModifier, isCustom, isDescription, isMarks, isNode, nextEmpty, normalizeMarks, parse, partAt, paths, place as placed, reorderSiblings,
   isSpace, replaceAt, samePath, sameTree, swapParts, unwrap, variantOf, withMarks, write, writeDraft } from '../core/ids.js'
 import { namingOperator, unalias } from '../core/aliases.js'
 import { commandFor } from '../core/keys.js'
@@ -126,7 +126,7 @@ export function createEditor(options) {
   const expressed = $derived(expression !== '' && expression === draft)
   const whole = $derived(write(tree))
   // A custom component still being written (&CDP-89, {5, #(一) is not yet a part: no fault is named.
-  const problem = $derived(note || (expressed || !draft || !typed.problem || unfinishedCustom(draft) >= 0 ? '' : namingOperator(draft) ? t('ids.problem.naming')
+  const problem = $derived(note || (expressed || !draft || !typed.problem || unfinishedCustom(draft) >= 0 || unfinishedModifier(draft) ? '' : namingOperator(draft) ? t('ids.problem.naming')
     : t(`ids.problem.${typed.problem}`)))
   // The first slot still empty, named by its place: a sequence is whole only once there is none.
   const gap = $derived(isNode(tree) ? nextEmpty(tree) : null)

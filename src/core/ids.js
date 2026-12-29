@@ -217,6 +217,12 @@ const MODIFIER = /^[0-9:,._xabcdlr|-]+$/u
 const ANGLE = /^[-±]?(?:360|3[0-5][0-9]|[12]?[0-9]{1,2})d?$/u
 /** Whether `text` may stand in brackets after `op`. @param {string} op @param {string} text */
 export const isModifier = (op, text) => (op === '⿿' ? ANGLE : MODIFIER).test(text)
+/** Whether `text` ends in a modifier still being typed, from the bracket after its operator up to its
+ * closing one: ⿿[, ⿿[4, ⿿[45. @param {string} text */
+export function unfinishedModifier(text) {
+  const at = text.lastIndexOf('[')
+  return at > 0 && takesModifier(text[at - 1]) && /^[±0-9:,._xabcdlr|-]*$/u.test(text.slice(at + 1))
+}
 /** How far ⿿ with the modifier `note` turns its part, in degrees clockwise from 0 to 359, as the
  * proposal's slides draw it; a half turn without a modifier. @param {string | undefined} note */
 export function turnAngle(note) {
