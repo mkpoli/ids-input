@@ -29,7 +29,7 @@ const UCS = /^u([0-9a-f]{4,6})(?:-u(fe0[0-9a-f]|e01[0-9a-f]{2}))?(?:-([a-z]{1,2}
 const LONGEST = 48
 /** The sources a variant identifier names, by GlyphWiki's suffix. */
 const SOURCES = new Map([['g', 'G'], ['t', 'T'], ['j', 'J'], ['k', 'K'], ['v', 'V'], ['h', 'H'], ['u', 'U'], ['m', 'M'], ['s', 'S'], ['kp', 'P']])
-/** Characters whose glyph for a place in a character has the form of a radical: 月 at the foot stands on an upright leg. */
+/** Characters whose glyph for a place in a character can have the form of a radical, told by its strokes: 月 on an upright leg, as at the foot. */
 const IN_PLACE = new Map([['月', '⺝']])
 const char = (/** @type {string} */ hex) => String.fromCodePoint(parseInt(hex, 16))
 

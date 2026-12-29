@@ -558,11 +558,11 @@ their ink lies. `how` says which reading a line is:
 
 A component's form is written, in this order, as:
 
+- ⺝ U+2E9D for a placed 月 whose left leg stands upright, as at the foot of 胥 U+E0100 (`⿱疋⺝`), told by its strokes;
 - another character whose plain glyph it is: ⻌ U+2ECC for the 辶 of one dot (辻 U+E0100 is `⿺⻌十`,
   辻 U+E0101 `⿺辶十`), ⺿ U+2EBF for the 艹 of four strokes. A component stays its own character
   where two characters share a glyph. A CJK compatibility ideograph or a Kangxi radical is never
   written: where no other character has its glyph, the standardized sequence stands for it;
-- ⺝ U+2E9D for a 月 at the foot whose left leg stands upright (胥 U+E0100 is `⿱疋⺝`), told by its strokes;
 - a variation sequence of the component, where the glyph is registered for one (坪 U+E0101 is
   `⿰土平` with 平 U+E0101);
 - a form of a UCV entry (`ucv.json`), where the glyph is one (僧 U+E0103 is `⿰亻曽q1874`; 223 lines);
