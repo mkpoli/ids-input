@@ -69,6 +69,15 @@ describe('compositing SVG', () => {
     expect(svg).toContain('width="1080" height="1080" fill="#ffffff"/><path')
     expect(svg).toContain('fill="#000000"')
   })
+  it('draws what the composer leaves of ㇯ without a mask', () => {
+    const taken = { geometry: node => ({ pieces: node.char === '丶' ? [] : [square()] }), placement: () => identity }
+    for (const sequence of ['㇯眞丶', '⿰忄㇯眞丶', '㇯㇯眞丶丶', '㇯眞㇯丶木']) {
+      const drawing = renderScopes(fromSequence(sequence), taken)
+      expect(drawing.complete).toBe(true)
+      expect(scopesSvg(drawing)).toContain('<path')
+      expect(scopesSvg(drawing)).not.toContain('<mask')
+    }
+  })
   it('treats an empty ㇯ operand as empty', () => {
     const second = scopesSvg(renderScopes(fromSequence('㇯木'), source([square()])))
     expect(second).toContain('<path')
