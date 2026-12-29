@@ -204,16 +204,39 @@ export const entryDescription = text => entryBody(text).text
  * @param {string | null | undefined} text */
 export const isSequence = text => arity([...(entryDescription(text))][0]) > 0
 
-/** The operators zi.tools writes a modifier after: an overlay's crossing matrix, an enclosure's
- * index, a subtraction's index. */
-const MODIFIABLE = new Set(['⿻', '⿴', '⿵', '⿶', '⿷', '⿼', '㇯'])
-/** Whether `op` takes a zi.tools modifier. @param {string} op */
+/** The operators that take a modifier after them: an overlay's crossing matrix, an enclosure's index
+ * and a subtraction's index, as zi.tools writes them, and a turn's angle. */
+const MODIFIABLE = new Set(['⿻', '⿴', '⿵', '⿶', '⿷', '⿼', '㇯', '⿿'])
+/** Whether `op` takes a modifier. @param {string} op */
 export const takesModifier = op => MODIFIABLE.has(op)
 
 /** The characters a zi.tools modifier holds between its brackets: a crossing matrix or an index. */
 const MODIFIER = /^[0-9:,._xabcdlr|-]+$/u
-/** Whether `text` is a zi.tools modifier's contents. @param {string} text */
-export const isModifier = text => MODIFIER.test(text)
+/** The angle after ⿿ in whole degrees, at most a full turn: `⿿[90]足`. V1.0.1 of the proposal writes
+ * `[45d]` where V1.0.2 has `[±45]`. Source: 鹏鹏喵, 对于⿿这一IDS的补充, 2024-07-02, slides 2 to 5. */
+const ANGLE = /^[-±]?(?:360|3[0-5][0-9]|[12]?[0-9]{1,2})d?$/u
+/** Whether `text` may stand in brackets after `op`. @param {string} op @param {string} text */
+export const isModifier = (op, text) => (op === '⿿' ? ANGLE : MODIFIER).test(text)
+/** How far ⿿ with the modifier `note` turns its part, in degrees clockwise from 0 to 359, as the
+ * proposal's slides draw it; a half turn without a modifier. @param {string | undefined} note */
+export function turnAngle(note) {
+  if (!note) return 180
+  return ((Number(note.replace(/[±d]/gu, '')) % 360) + 360) % 360
+}
+/** The modifier a node keeps where others are left out: an angle says which shape is drawn, so ⿿[90]足
+ * is never read as ⿿足. @param {{ op: string, note?: string }} node @returns {{ note?: string }} */
+export const keptTurn = ({ op, note }) => op === '⿿' && note && turnAngle(note) !== 180 ? { note } : {}
+/** A node's operator with the angle it keeps, one token: ⿿[90]. @param {{ op: string, note?: string }} node */
+export const operatorToken = node => { const { note } = keptTurn(node); return note ? `${node.op}[${note}]` : node.op }
+/** How many parts a token's operator takes, its angle passed over: ⿿[90] takes one. @param {string} token */
+export const tokenArity = token => arity(token) || (token.startsWith('⿿[') ? 1 : 0)
+/** The operator a token names, any spelling of an angle as one: ⿿[-90] is ⿿[270].
+ * @param {string} token @returns {string} */
+export function sameOperator(token) {
+  if (!token.startsWith('⿿[')) return token
+  const angle = turnAngle(token.slice(2, -1))
+  return angle === 180 ? '⿿' : `⿿[${angle}]`
+}
 
 /**
  * The modifier after an operator at `chars[at]`, `[...]`, or '' where none starts there. The
@@ -224,7 +247,7 @@ export function modifierAt(chars, at) {
   const end = chars.indexOf(']', at + 1)
   if (end < 0 || end - at > 65) return ''
   const text = chars.slice(at + 1, end).join('')
-  return isModifier(text) ? text : ''
+  return isModifier(chars[at - 1], text) ? text : ''
 }
 
 /** How many UTF-16 units the modifier at `text[at]` takes, 0 where none starts there.
@@ -233,7 +256,7 @@ export function modifierLength(text, at) {
   if (text[at] !== '[') return 0
   const end = text.indexOf(']', at + 1)
   if (end < 0 || end - at > 65) return 0
-  return isModifier(text.slice(at + 1, end)) ? end - at + 1 : 0
+  return isModifier(text[at - 1], text.slice(at + 1, end)) ? end - at + 1 : 0
 }
 
 /**
@@ -472,7 +495,7 @@ export const sameTree = (a, b) => a === b || isNode(a) && isNode(b) && a.op === 
 
 /** A tree written back as a description, an empty slot as ⬚, loose marks after their part. @param {Part} tree @returns {string} */
 export const write = tree => tree === null ? EMPTY
-  : isNode(tree) ? tree.op + (tree.note && isModifier(tree.note) ? `[${tree.note}]` : '') + tree.parts.map(write).join('') + (tree.marks ?? '') : tree
+  : isNode(tree) ? tree.op + (tree.note && isModifier(tree.op, tree.note) ? `[${tree.note}]` : '') + tree.parts.map(write).join('') + (tree.marks ?? '') : tree
 
 /**
  * A tree written as the field holds it: the operands a node still misses at the end of the text stay
@@ -491,7 +514,7 @@ export function writeDraft(tree) {
     let end = part.parts.length
     if (tail) while (end && part.parts[end - 1] === null) end--
     const parts = part.parts.slice(0, end).map((kid, i) => step(kid, tail && i === end - 1))
-    return part.op + (part.note && isModifier(part.note) ? `[${part.note}]` : '') + parts.join('') + (part.marks ?? '')
+    return part.op + (part.note && isModifier(part.op, part.note) ? `[${part.note}]` : '') + parts.join('') + (part.marks ?? '')
   }
   const text = step(tree, true), whole = write(tree)
   // A variant identifier that ends a shortened text would read as the part of the slot left out
@@ -671,7 +694,8 @@ export function swapOp(tree, path, op, { drop = false } = {}) {
   if (surplus && !drop) return { problem: 'drop' }
   const kept = surplus ? node.parts.filter(part => part !== null) : node.parts
   const parts = Array.from({ length: n }, (_, i) => kept[i] ?? null)
-  return { tree: normalizeMarks(replaceAt(tree, path, { op, parts, ...(node.marks ? { marks: node.marks } : {}) })) }
+  // A modifier belongs to its operator: the same operator chosen again keeps it.
+  return { tree: normalizeMarks(replaceAt(tree, path, { op, parts, ...(node.marks ? { marks: node.marks } : {}), ...(op === node.op && node.note ? { note: node.note } : {}) })) }
 }
 
 /**

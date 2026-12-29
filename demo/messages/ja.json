@@ -16,6 +16,7 @@
   "app.cancel": "キャンセル",
   "app.codePoints.other": "コードポイント{count}個",
   "app.copied": "{text}をコピーしました",
+  "app.copiedAngle": "コピーしました。{form}には{turn}の表記がないため、読み取り時に部品が回転されない場合があります。",
   "app.copy": "コピー",
   "app.copyChar": "{char}をコピー",
   "app.copyFailed": "コピーできませんでした",

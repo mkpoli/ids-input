@@ -16,6 +16,7 @@
   "app.cancel": "取消",
   "app.codePoints.other": "{count}個碼位",
   "app.copied": "已複製{text}",
+  "app.copiedAngle": "已複製。{form}沒有{turn}這種標記，讀取時可能不會旋轉部件。",
   "app.copy": "複製",
   "app.copyChar": "複製{char}",
   "app.copyFailed": "無法複製",

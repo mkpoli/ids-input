@@ -1,5 +1,5 @@
 // @ts-check
-import { parse, write } from './ids.js'
+import { operatorToken, parse, write } from './ids.js'
 
 // Query-only visual correspondences. Kana families use the encoded components named by Ashide:
 // https://ashide.otodo.net/setumei/ziboziso.html
@@ -87,7 +87,7 @@ export function substituteSequences(text) {
       for (const prefix of out) for (const choice of choices) next.push(prefix + choice)
       out = next.slice(0, SUBSTITUTE_LIMIT)
     }
-    return out.map(inner => part.op + inner)
+    return out.map(inner => operatorToken(part) + inner)
   }
   const typed = write(parsed.tree)
   return [...new Set(forms(parsed.tree))].filter(sequence => sequence !== typed).slice(0, SUBSTITUTE_LIMIT)

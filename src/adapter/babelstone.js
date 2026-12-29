@@ -13,7 +13,7 @@ import { componentIndex } from './containing.js'
 import { createSearch, readForms, readStructuralForms, turn } from '../core/search.js'
 import { createNameSearch, readFolds, readNames } from '../core/names.js'
 import { unicodeProperty } from '../core/unicode.js'
-import { isComponent, isCustom, isSequence, parse, write } from '../core/ids.js'
+import { isComponent, isCustom, isSequence, keptTurn, parse, write } from '../core/ids.js'
 import { isSupersededDescription } from '../core/ids-disambiguations.js'
 import { reassociateTrees } from '../core/reassociate.js'
 import { createCustomComponents } from '../core/custom-components.js'
@@ -1197,7 +1197,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       /** The tree without the modifiers a description narrows, for the descriptions it names
        * anyway. @param {import('../core/ids.js').Part} part @returns {import('../core/ids.js').Part} */
       const plain = part => typeof part !== 'object' || part === null
-        ? part : { op: part.op, parts: part.parts.map(plain) }
+        ? part : { op: part.op, parts: part.parts.map(plain), ...keptTurn(part) }
       const plainTree = plain(tree)
       const combined = [...new Set([...exact, ...resolve(plainTree)])]
       return combined.length ? combined : [...new Set(resolveReassociated(plainTree))]

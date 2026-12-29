@@ -17,6 +17,7 @@
   "app.codePoints.one": "{count} punto de código",
   "app.codePoints.other": "{count} puntos de código",
   "app.copied": "Copiado: {text}",
+  "app.copiedAngle": "Copiado. {form} no admite {turn}, por lo que es posible que el componente no se gire al leerlo.",
   "app.copy": "Copiar",
   "app.copyChar": "Copiar {char}",
   "app.copyFailed": "No se pudo copiar",

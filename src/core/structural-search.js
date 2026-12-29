@@ -1,10 +1,13 @@
 // @ts-check
-import { parse, write } from './ids.js'
+import { keptTurn, operatorToken, parse, sameOperator, write } from './ids.js'
 import { reassociateTrees } from './reassociate.js'
 import { normalizeSubtractionText } from './subtraction.js'
 
 /** @typedef {import('./ids.js').Part} Tree */
 /** @typedef {import('./search.js').Hit} Hit */
+
+/** Whether two nodes have one operator, turned by one angle. @param {import('./ids.js').Node} a @param {import('./ids.js').Node} b */
+const sameOp = (a, b) => a.op === b.op && sameOperator(operatorToken(a)) === sameOperator(operatorToken(b))
 
 /** Presets use letters for repeated components, ⬚ for any component, and | for alternatives. */
 export const STRUCTURAL_PRESETS = [
@@ -50,11 +53,11 @@ export function createStructuralSearch(table, { forms = new Map() } = {}) {
     if (a === null || b === null || a === '？' || b === '？') return
     if (typeof a === 'string' && typeof b === 'string' && fold(a) === fold(b)) { yield fold(a); return }
     if (typeof a !== 'string' && typeof b !== 'string') {
-      if (a.op !== b.op) return
+      if (!sameOp(a, b)) return
       const left = a, right = b
       /** @param {number} i @param {Tree[]} parts @returns {Generator<Tree>} */
       function* children(i, parts) {
-        if (i === left.parts.length) { yield { op: left.op, parts }; return }
+        if (i === left.parts.length) { yield { op: left.op, parts, ...keptTurn(left) }; return }
         for (const common of unify(left.parts[i], right.parts[i], depth)) yield* children(i + 1, [...parts, common])
       }
       yield* children(0, [])
@@ -100,11 +103,11 @@ export function createStructuralSearch(table, { forms = new Map() } = {}) {
       if (depth > 0) for (const opened of trees(tree)) yield* match(pattern, opened, bindings, depth - 1)
       return
     }
-    if (!tree || pattern.op !== tree.op) return
+    if (!tree || !sameOp(pattern, tree)) return
     const node = pattern
     /** @param {number} i @param {Tree[]} parts @param {Map<string, Tree>} vars @returns {Generator<Match>} */
     function* children(i, parts, vars) {
-      if (i === node.parts.length) { yield { tree: { op: node.op, parts }, bindings: vars }; return }
+      if (i === node.parts.length) { yield { tree: { op: node.op, parts, ...keptTurn(node) }, bindings: vars }; return }
       for (const next of match(node.parts[i], /** @type {import('./ids.js').Node} */ (tree).parts[i], vars, depth))
         yield* children(i + 1, [...parts, next.tree], next.bindings)
     }

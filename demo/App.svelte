@@ -2141,7 +2141,7 @@
       <button type="button" class="ui-button" onclick={() => copy(points.map(p => p.cp).join(' '))}><Icon name="copy" /><span>{t('app.copyPoints')}</span></button>
       {#if editor.whole}
         {#each /** @type {const} */ ([['unicode', 'Unicode'], ['ivs', 'IVS'], ['babelstone', 'BabelStone']]) as [dialect, label]}
-          <button type="button" class="ui-button" onclick={async () => { try { const res = await formatDialect(editor.whole, dialect); await copy(res.text) } catch { note(t('app.copyFailed')) } }}><Icon name="copy" /><span>{label}</span></button>
+          <button type="button" class="ui-button" onclick={async () => { try { const res = await formatDialect(editor.whole, dialect), turn = res.lossy.find(loss => loss.reason === 'turn-angle'); if (await copy(res.text) && turn) note(t('app.copiedAngle', { form: label, turn: turn.written })) } catch { note(t('app.copyFailed')) } }}><Icon name="copy" /><span>{label}</span></button>
         {/each}
       {/if}
     </div>

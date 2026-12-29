@@ -46,8 +46,8 @@ a root group—and an edit that would carry them inside the tree hoists them bac
 reading order. A slot cannot carry them.
 
 A `note` holds a zi.tools modifier (`1`, `1:`, `.,x`) written after the operator, before its parts; the
-projection prints it in brackets, and the composer draws the description's parts as it does without
-one. A group has an
+projection prints it in brackets. After ⿿ it is an angle in whole degrees (`90`, `-90`, `±45`), and the
+composer turns the part by it, clockwise. A group has an
 
 identity layout and carries an authored transform independently of an IDS
 operator. Groups can be nested and remain in the document even when their

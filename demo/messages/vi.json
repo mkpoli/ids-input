@@ -16,6 +16,7 @@
   "app.cancel": "Hủy",
   "app.codePoints.other": "{count} điểm mã",
   "app.copied": "Đã sao chép {text}",
+  "app.copiedAngle": "Đã sao chép. {form} không hỗ trợ {turn}, nên thành phần có thể không được xoay khi đọc.",
   "app.copy": "Sao chép",
   "app.copyChar": "Sao chép {char}",
   "app.copyFailed": "Không thể sao chép",

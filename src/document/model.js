@@ -350,8 +350,8 @@ function validateNode(value, path, depth, ids, issues, end = true) {
       if (!end) issues.push({ path: `${path}/marks`, message: 'loose marks end the description' })
       else validateMarks(value.marks, `${path}/marks`, issues)
     }
-    if (value.note !== undefined && (typeof value.note !== 'string' || !isModifier(value.note))) {
-      issues.push({ path: `${path}/note`, message: 'a note is a zi.tools modifier' })
+    if (value.note !== undefined && (typeof value.note !== 'string' || typeof op !== 'string' || !isModifier(op, value.note))) {
+      issues.push({ path: `${path}/note`, message: 'a note is a modifier its operator takes' })
     }
     if (!array(value.children) || value.children.length !== (typeof op === 'string' ? arity(op) : 0)) {
       issues.push({ path: `${path}/children`, message: 'wrong number of operands' })
