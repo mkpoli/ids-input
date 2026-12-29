@@ -29,6 +29,8 @@ const UCS = /^u([0-9a-f]{4,6})(?:-u(fe0[0-9a-f]|e01[0-9a-f]{2}))?(?:-([a-z]{1,2}
 const LONGEST = 48
 /** The sources a variant identifier names, by GlyphWiki's suffix. */
 const SOURCES = new Map([['g', 'G'], ['t', 'T'], ['j', 'J'], ['k', 'K'], ['v', 'V'], ['h', 'H'], ['u', 'U'], ['m', 'M'], ['s', 'S'], ['kp', 'P']])
+/** Characters whose glyph for a place in a character can have the form of a radical, told by its strokes: 月 on an upright leg, as at the foot. */
+const IN_PLACE = new Map([['月', '⺝']])
 const char = (/** @type {string} */ hex) => String.fromCodePoint(parseInt(hex, 16))
 
 /** The GlyphWiki name of a variation sequence: `u7a81-ue0102`. @param {string} sequence */
@@ -268,6 +270,9 @@ export function createDescriber(glyphs, descriptionsOf, ucv = null, standardized
     if (selector) return { char: base, tree: null, text: kind ? referred(name, base) : base + char(selector) }
     // The character's plain glyph, under whatever name.
     const usual = place && glyphs.has(`u${point}-${place}`) ? `u${point}-${place}` : `u${point}`
+    // The form a character takes in one place, where a radical is encoded for that form.
+    const radical = IN_PLACE.get(base)
+    if (radical && place && sameForm(name, `u${/** @type {number} */ (radical.codePointAt(0)).toString(16)}`)) return { char: base, tree: null, text: radical }
     if (own === base && (!source && !kind || alias(name) === alias(usual))) return { char: base, tree: null, text: base }
     // The plain glyph of another character: that character writes the form.
     const sibling = siblings.get(alias(name)) ?? (place && !source && !kind ? siblings.get(alias(`u${point}`)) : undefined)
