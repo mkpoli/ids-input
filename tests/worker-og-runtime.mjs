@@ -99,9 +99,11 @@ try {
 
   // A card in another style is another picture, says which style it is, and an unknown style is refused.
   const plainCard = await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿺小口')}.png`)
+  // Read before the next request: undici cancels an unread body once the answer it came in is collected.
+  const plainCardPng = Buffer.from(await plainCard.arrayBuffer())
   const woodblock = await runtime.dispatchFetch(`https://ids.mkpo.li/og/${encodeURIComponent('⿺小口')}.png?face=woodblock`)
   assert.deepEqual([plainCard.headers.get('x-og-face'), woodblock.headers.get('x-og-face'), woodblock.headers.get('x-og-drawing')], ['sans', 'woodblock', 'drawn'])
-  assert.notEqual(Buffer.compare(Buffer.from(await plainCard.arrayBuffer()), Buffer.from(await woodblock.arrayBuffer())), 0)
+  assert.notEqual(Buffer.compare(plainCardPng, Buffer.from(await woodblock.arrayBuffer())), 0)
   assert.equal((await runtime.dispatchFetch('https://ids.mkpo.li/og/%E6%9C%A8.png?face=cursive')).status, 400)
 
   // A numbered component draws with its Sans cut, so a deployment without the cuts draws another card.
