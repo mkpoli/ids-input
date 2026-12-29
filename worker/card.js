@@ -63,6 +63,12 @@ function customMetrics(token, size) {
   const pillW = Math.max(size * 1.1, inner * font + size * BADGE_PAD)
   return { font, pillW, cellW: pillW + size * BADGE_GAP }
 }
+/** An angle written after its operator, `[-45]`: set in one piece at the width of its own letters. */
+const NOTE = /(?<=[⿰-⿿])\[[^[\]]+\]/gu
+/** @param {string} text */
+const isNote = text => text.length > 2 && text.startsWith('[') && text.endsWith(']')
+/** A note's advance in em: brackets and signs are narrow, digits a little over half. @param {string} text */
+const noteAdvance = text => [...text].reduce((sum, ch) => sum + (/[[\]-]/.test(ch) ? 0.36 : /\d/.test(ch) ? 0.56 : badgeAdvance(ch)), 0)
 /**
  * Split a sequence into indivisible tokens: each custom component (`&X-00047;`, `{47}`, `&CDP-...;`,
  * `#(...)`) stays whole while everything else is segmented by grapheme cluster.
@@ -75,7 +81,15 @@ function tokenize(sequence) {
   let plainStart = 0
   const flushPlain = (/** @type {number} */ end) => {
     if (end <= plainStart) return
-    for (const seg of cells(sequence.slice(plainStart, end))) out.push({ text: seg, custom: false })
+    const plain = sequence.slice(plainStart, end)
+    let from = 0
+    const push = (/** @type {string} */ text) => { for (const seg of cells(text)) out.push({ text: seg, custom: false }) }
+    for (const note of plain.matchAll(NOTE)) {
+      push(plain.slice(from, note.index))
+      out.push({ text: note[0], custom: false })
+      from = note.index + note[0].length
+    }
+    push(plain.slice(from))
   }
   for (let at = 0; at < sequence.length;) {
     const len = customLength(sequence, at)
@@ -105,7 +119,7 @@ function packTokens(tokens, size, customDrawings = {}) {
   for (const token of tokens) {
     const w = token.custom
       ? (customDrawings[token.text] ? size * SHAPE_CELL : customMetrics(token.text, size).cellW)
-      : size
+      : isNote(token.text) ? size * noteAdvance(token.text) : size
     if (w > COLUMN.width + 1e-6) return null
     if (cur.length && width + w > COLUMN.width + 1e-6) {
       lines.push(cur)
@@ -127,7 +141,7 @@ function packTokens(tokens, size, customDrawings = {}) {
 export function sequenceLayout(sequence, customDrawings = {}) {
   const tokens = tokenize(sequence)
   if (!tokens.length) return { size: MAX_SIZE, lines: [], truncated: false }
-  if (tokens.every(token => !token.custom)) {
+  if (tokens.every(token => !token.custom && !isNote(token.text))) {
     const characters = tokens.map(token => token.text)
     let best = { size: 0, columns: 1 }
     for (const rows of [1, 2, 3]) {
@@ -377,9 +391,10 @@ export function cardSvg({ sequence, drawing = null, char = null, familyOf = () =
         return `<rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(1)}" rx="${Math.min(12, pillH * 0.28).toFixed(1)}" fill="${p.soft}" stroke="${p.line}"/>`
           + `<text data-sequence="true" data-custom="true" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" text-anchor="middle" font-family="Noto Sans CJK JP" font-size="${font}" fill="${p.accent}">${escaped(character)}</text>`
       }
-      const cx = cursor + 0.5 * size
-      cursor += size
-      return `<text data-sequence="true" x="${cx.toFixed(1)}" y="${baseline.toFixed(1)}" text-anchor="middle" font-family="${escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`
+      const advance = isNote(character) ? size * noteAdvance(character) : size
+      const cx = cursor + advance / 2
+      cursor += advance
+      return `<text data-sequence="true" x="${cx.toFixed(1)}" y="${baseline.toFixed(1)}" text-anchor="middle" font-family="${isNote(character) ? 'Noto Sans CJK JP' : escaped(faceOf(cellOf(character)))}" font-size="${size}" fill="${p.ink}">${escaped(character)}</text>`
     }).join('')
   }).join('')
   const point = codepoint ?? (char ? codePoint(char) : null)

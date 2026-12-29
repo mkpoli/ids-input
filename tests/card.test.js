@@ -110,6 +110,9 @@ describe('a workshop share card', () => {
   })
   it('fits continuously and wraps before making the text too small', () => {
     expect(sequenceLayout('木'.repeat(7)).size).toBe(77.1)
+    expect(sequenceLayout('⿿[-45]足').lines).toEqual([['⿿', '[-45]', '足']])
+    expect(sequenceLayout('⿿[-45]足').size).toBe(sequenceLayout('⿿足').size)
+    expect(sequenceLayout('⿰AB').lines).toEqual([['⿰', 'A', 'B']])
     expect(sequenceLayout('木'.repeat(8)).size).toBe(67.5)
     expect(sequenceLayout('木'.repeat(18)).lines).toHaveLength(2)
     expect(sequenceLayout('木'.repeat(18)).size).toBe(60)
