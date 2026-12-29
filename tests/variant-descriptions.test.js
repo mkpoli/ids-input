@@ -90,6 +90,24 @@ it('writes no compatibility ideograph in a description GlyphWiki names a glyph b
   expect(describe(sequence(0x84ec, 0xe0105))).toEqual({ description: '⿺\u{2ECC}莑', how: 'named', glyph: 'u2ffa-ufa66-u8391' })
 })
 
+it('writes 月 on an upright leg at the foot as ⺝', async () => {
+  const row = (/** @type {string} */ data) => ({ related: 'u3013', data })
+  const placed = new Map([
+    ['u80e5-ue0100', row('99:0:0:2:0:198:198:u758b-03$99:0:0:-2:16:202:197:u6708-04')],
+    ['u80e5-ue0101', row('99:0:0:2:0:198:198:u758b-03$99:0:0:-2:16:202:197:u6708-t04')],
+    ['u758b-03', row('1:0:0:20:20:180:20$1:0:0:20:90:180:90')],
+    ['u6708', row('7:12:7:58:29:58:114:58:162:27:188$1:2:2:58:29:147:29$1:22:4:147:29:147:181$1:2:2:58:73:147:73$1:2:2:58:116:147:116')],
+    ['u6708-04', row('1:12:0:48:97:48:186$1:2:2:48:97:152:97$1:22:4:152:97:152:182$1:2:2:48:123:152:123$1:2:2:48:149:152:149')],
+    ['u6708-t04', row('7:12:7:48:97:48:132:47:171:28:188$1:2:2:48:97:152:97$1:22:4:152:97:152:182$2:7:8:55:115:99:119:112:130$2:0:7:58:158:100:150:146:131')],
+    ['u2e9d', row('1:12:0:48:29:48:185$1:2:2:48:29:152:29$1:22:4:152:29:152:181$1:2:2:48:73:152:73$1:2:2:48:117:152:117')],
+  ])
+  const feet = createDescriber(placed, char => char === '胥' ? ['⿱疋月'] : [])
+  expect(feet(sequence(0x80e5, 0xe0100))?.description).toBe('⿱疋⺝')
+  expect(feet(sequence(0x80e5, 0xe0101))?.description).not.toContain('⺝')
+  const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
+  expect([0x80e5, 0x814e, 0x8182, 0x81c0, 0x81c2, 0x9752].map(point => table.get(sequence(point, 0xe0100))?.description)).toEqual(['⿱疋⺝', '⿱臤⺝', '⿱旅\u{FE00}⺝', '⿱殿⺝', '⿱辟⺝', '⿱龶⺝'])
+})
+
 it('refers to the glyph of a form no notation writes', () => {
   // 葛 with the second form of UCV #323; without the list, only the glyph's name tells it.
   expect(describe(sequence(0x845b, 0xe0100))?.description).toBe('⿱艹曷q3232')
