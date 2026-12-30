@@ -325,16 +325,14 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
 
   /** @type {{ tokens: BigInt64Array, stack: number[], text: string, score: number, steps: number, done: boolean }[]} */
   let beams = [{ tokens: initTokens, stack: [1], text: '', score: 0, steps: 0, done: false }]
+  /** @type {typeof beams} */
+  const finished = []
 
   for (let step = startStep; step < MAX_LEN - 1; step += 1) {
-    if (beams.every(beam => beam.done)) break
+    if (!beams.length) break
     /** @type {typeof beams} */
     const nextBeams = []
     for (const beam of beams) {
-      if (beam.done) {
-        nextBeams.push(beam)
-        continue
-      }
       const output = await model.decoder.run({
         memory: encoded.memory,
         tokens: new ort.Tensor('int64', beam.tokens, [1, MAX_LEN]),
@@ -349,7 +347,7 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
       )
       for (const { choice, logprob } of options) {
         if (choice === EOS) {
-          nextBeams.push({
+          finished.push({
             tokens: beam.tokens,
             stack: beam.stack,
             text: beam.text,
@@ -378,7 +376,7 @@ async function runBeam(model, input, topK = DEFAULT_BEAM_SIZE, dialect = 'zitool
 
   /** @type {Map<string, { ids: string, confidence: number, variant: string, valid: boolean }>} */
   const unique = new Map()
-  for (const beam of beams) {
+  for (const beam of [...finished, ...beams]) {
     const ids = normalizeDialect(beam.text, dialect)
     if (!ids) continue
     const confidence = Math.exp(beam.score / Math.max(1, beam.steps))

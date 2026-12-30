@@ -570,9 +570,11 @@
         {t(reading.valid ? 'app.fromImage.valid' : 'app.fromImage.invalid')}
       </span>
     </div>
-    {#if readings.length > 1}
+    {@const visibleReadings = readings.some(r => r.valid) ? readings.filter(r => r.valid) : readings}
+    {#if visibleReadings.length > 1}
       <div class="reader-candidates" role="group" aria-label={t('app.fromImage.title')}>
-        {#each readings as candidate, index (candidate.ids)}
+        {#each visibleReadings as candidate (candidate.ids)}
+          {@const index = readings.indexOf(candidate)}
           <button type="button" class="ui-chip candidate-chip" data-interactive
             aria-current={index === selectedIndex ? 'true' : undefined}
             onclick={() => { selectedIndex = index; onread?.(candidate.ids) }}>
