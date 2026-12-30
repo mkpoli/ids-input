@@ -1,0 +1,13 @@
+{
+  "format": "ids-input/custom-exclusions",
+  "version": 1,
+  "note": "Upstream table descriptions excluded from custom-component derivation where the character's attested glyph depicts a different component.",
+  "rows": [
+    {
+      "source": "babelstone",
+      "char": "𬽒",
+      "text": "⿱{26}二",
+      "reason": "U+2CF52 𬽒 (S-source, GlyphWiki u2cf52-jv) depicts ⿳亠⿲刀了𱍸二 (with 了 in the middle), whereas {26} / X-00026 is ⿱亠⿲刀丫𱍸 (with 丫); BabelStone's (Z) alternate ⿱{26}二 conflates the two and would falsely list 𬽒 and ㇯𬽒二 under X-00026."
+    }
+  ]
+}
