@@ -162,9 +162,20 @@ it('says where an extra dot stands', async () => {
 
 it('reads the hooks, bends and roofs of the drawings', async () => {
   const table = readVariantDescriptions(gunzipSync(await readFile(new URL('../data/variant-descriptions.tsv.gz', import.meta.url))).toString('utf8'))
-  const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101]]
+  const read = Object.fromEntries([[0x7fbd, 0xe0104], [0x81f1, 0xe0100], [0x81f1, 0xe0101], [0x81f1, 0xe0102], [0x821f, 0xe0103], [0x2d805, 0xe0101], [0x614e, 0xe0101], [0x614e, 0xe0103], [0x771f, 0xe0101], [0x7471, 0xfe01]]
     .map(([point, selector]) => [`${sequence(point)} ${selector.toString(16)}`, table.get(sequence(point, selector))?.description]))
-  expect(read).toEqual({ '羽 e0104': '⿰⿹𠃌二⿹𠃌二', '臱 e0100': '⿳自宂方', '臱 e0101': '⿳自宂方', '臱 e0102': '⿳白宂方', '舟 e0103': '⿱丿⿻⿵⺆丿一', '𭠅 e0101': '⿸戸⿱丿犮' })
+  expect(read).toEqual({
+    '羽 e0104': '⿰⿹𠃌二⿹𠃌二',
+    '臱 e0100': '⿳自⿱冖儿方',
+    '臱 e0101': '⿳自⿱冖儿方',
+    '臱 e0102': '⿳白⿱冖儿方',
+    '舟 e0103': '⿱丿⿻⿵⺆丿一',
+    '𭠅 e0101': '⿸戸⿱丿友',
+    '慎 e0101': '⿰忄⿳⿺𠃊丿⿺𠃊目八',
+    '慎 e0103': `⿰忄真${sequence(0xe0101)}`,
+    '真 e0101': `⿱直${sequence(0xe0100)}八`,
+    '瑱 fe01': `⿰𤣩眞${sequence(0xe0105)}`,
+  })
 })
 
 it('holds a description for every sequence of the registry and every standardized one', async () => {
@@ -177,12 +188,13 @@ it('holds a description for every sequence of the registry and every standardize
   expect(table.get(sequence(0x8352, 0xe0103))?.description).toBe(`⿱\u{2EBF}巟${sequence(0xe0100)}`)
   expect(table.get(sequence(0x8352, 0xe0104))?.description).toBe('⿱\u{2EBF}巟')
   const counts = { named: 0, composed: 0, placed: 0, read: 0, drawn: 0 }
+  const standalone = /^\P{C}[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]?$/u
   for (const { description, how } of table.values()) {
     counts[how]++
     // Each reads as the parser writes it back, and holds no compatibility ideograph.
     const read = parse(description)
-    expect([...description].length === 1 || !read.problem && write(read.tree) === description).toBe(true)
+    expect(standalone.test(description) || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
-  expect(counts).toEqual({ named: 20, composed: 23882, placed: 1777, read: 669, drawn: 4296 })
+  expect(counts).toEqual({ named: 20, composed: 23881, placed: 1777, read: 670, drawn: 4296 })
 })
