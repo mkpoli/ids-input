@@ -171,7 +171,7 @@ it('reads the hooks, bends and roofs of the drawings', async () => {
     '臱 e0102': '⿳白⿱冖儿方',
     '舟 e0103': '⿱丿⿻⿵⺆丿一',
     '𭠅 e0101': '⿸戸⿱丿友',
-    '慎 e0101': '⿰忄⿳⿺𠃊丿⿱⿵冂三一八',
+    '慎 e0101': '⿰忄⿳⿺𠃊丿⿺𠃊目八',
     '慎 e0103': `⿰忄真${sequence(0xe0101)}`,
     '真 e0101': `⿱直${sequence(0xe0100)}八`,
     '瑱 fe01': `⿰𤣩眞${sequence(0xe0105)}`,
