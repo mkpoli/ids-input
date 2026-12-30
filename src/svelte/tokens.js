@@ -67,7 +67,7 @@ export function tokens(text) {
     const start = mapPos(tok.start, false)
     const end = isEmptySlot
       ? start
-      : mapPos(tok.end, true) + (attached && tok.end === opEnd ? attached.len : 0)
+      : mapPos(tok.end, true) + (removed.find(r => r.strippedAt === tok.end && isOp)?.len ?? 0)
     const tokenEnd = tok.tokenEnd !== undefined ? mapPos(tok.tokenEnd, true) + (attached ? attached.len : 0) : undefined
     const nextText = attached ? tok.text + attached.raw : tok.text
     const noteStart = tok.noteStart !== undefined ? mapPos(tok.noteStart, false) : (attached ? attached.start : undefined)

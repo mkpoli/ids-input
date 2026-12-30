@@ -610,7 +610,7 @@
   .ids-head button{pointer-events:auto;flex-shrink:0}
   .ids-subsequence{pointer-events:auto;flex:1;min-width:0;margin:0 .545em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:11em/1.4 var(--_font);color:var(--_muted)}
   .ids-op{display:inline-flex;align-items:center;gap:3em;padding:1em 3em;border-width:1em;border-radius:6em;border-color:transparent;background:none}
-  .ids-ga-badge{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10em;line-height:1.15;padding:0 3em;border-radius:3em;border:1em solid color-mix(in srgb,var(--_accent) 40%,transparent);background:color-mix(in srgb,var(--_accent) 12%,transparent);color:var(--_accent)}
+  .ids-ga-badge{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10em;line-height:1.15;padding:0 .3em;border-radius:.3em;border:.1em solid color-mix(in srgb,var(--_accent) 40%,transparent);background:color-mix(in srgb,var(--_accent) 12%,transparent);color:var(--_accent)}
   .ids-op:hover,.ids-op[aria-pressed="true"]{border-color:var(--_accent)}
   .ids-unwrap{padding:0 .385em;font-size:13em;line-height:1.2;border-width:.077em;border-radius:.46em;color:var(--_muted);border-color:transparent;background:none}
   .ids-unwrap:not(:disabled):hover{color:var(--_fault);border-color:var(--_fault)}
