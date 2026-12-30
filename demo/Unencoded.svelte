@@ -928,8 +928,8 @@
   .tag[data-source="zi-tools"],.part[data-source="zi-tools"]{color:light-dark(#1d7044,#6fcf97)}
   .tag[data-source="zi-tools"]{border-color:currentColor}
   .part[data-source="form"]{color:var(--ui-color-accent)}
-  a.part{text-decoration:underline dotted;text-underline-offset:4px}
-  a.part:hover{text-decoration-style:solid}
+  a.part{text-decoration:underline 1px color-mix(in oklab,currentColor 45%,transparent);text-underline-offset:4px}
+  a.part:hover{text-decoration-color:currentColor}
   .by .name{font-size:inherit}
   .status{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--ui-color-ink-muted);white-space:nowrap}
   .status svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

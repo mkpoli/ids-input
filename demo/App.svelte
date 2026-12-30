@@ -10,7 +10,7 @@
   import SiteSelect from './ui/SiteSelect.svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { watchFallback } from '../src/svelte/fallback-font.js'
-  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, OperatorIcon, createEditor, formatDialect, shortcut, translator } from '../src/svelte/index.js'
+  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, IdsWritten, OperatorIcon, createEditor, formatDialect, shortcut, translator } from '../src/svelte/index.js'
   import { APPROXIMATE, composableDescription } from '@han-compose/composer/compose'
   import { hasTangut } from '@han-compose/composer/tangut'
   import { composerPreview as composerAt } from '@han-compose/composer'
@@ -1962,12 +1962,12 @@
           {:else if searchMode === 'structure'}
             <IdsStructuralSearch {adapter} {messages} {locale} onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
           {:else}
-          <h2 class="label" class:label-glyph={componentLookup?.kind === 'parts' || Boolean(searchQuery)}>{componentLookup?.kind === 'parts' ? t('ids.search.partsOf', { char: componentLookup.char }) : searchQuery ? t('ids.search.containing', { sequence: componentLookup?.char ?? searchQuery }) : t('ids.search.title')}</h2>
+          <h2 class="label" class:label-glyph={componentLookup?.kind === 'parts' || Boolean(searchQuery)}><IdsWritten text={componentLookup?.kind === 'parts' ? t('ids.search.partsOf', { char: componentLookup.char }) : searchQuery ? t('ids.search.containing', { sequence: componentLookup?.char ?? searchQuery }) : t('ids.search.title')} sequence={componentLookup?.char ?? searchQuery} {adapter} /></h2>
           <IdsSearch {adapter} query={searchQuery} {messages} {locale}
             onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
           {#if searchQuery}
             <section class="similar" aria-labelledby="similar-heading">
-              <h3 class="label" id="similar-heading">{t('ids.search.similarTo', { sequence: componentLookup?.char ?? searchQuery })}</h3>
+              <h3 class="label" id="similar-heading"><IdsWritten text={t('ids.search.similarTo', { sequence: componentLookup?.char ?? searchQuery })} sequence={componentLookup?.char ?? searchQuery} {adapter} /></h3>
               <IdsSearch {adapter} query={searchQuery} mode="similar" limit={12} {messages} {locale}
                 onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
             </section>
