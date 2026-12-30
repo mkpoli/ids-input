@@ -1,5 +1,5 @@
 // @ts-nocheck: geometry over plain arrays, as in a drawing.
-import { entryDescription, isDescription as isWhole, parse, turnAngle, variantOf, withoutVariants, write } from './ids.js'
+import { entryDescription, isDescription as isWhole, parse, turnAngle, variantOf, withoutGaModifiers, withoutVariants, write } from './ids.js'
 import { variationBase } from './variation.js'
 
 // What the editor's preview shows around a drawing: its badge, and the boxes where nothing is drawn
@@ -66,7 +66,13 @@ export function roughLayout(tree, box = [0, 0, 1, 1], flip = [false, false], cut
     })
   } else if (INSIDE[op]) {
     roughLayout(parts[0], box, flip, cut, out)
-    const [a, b, c, d] = INSIDE[op], w = box[2] - box[0], h = box[3] - box[1]
+    let [a, b, c, d] = INSIDE[op]
+    const flags = tree.ga?.startsWith('@') ? tree.ga.slice(1).split(',') : []
+    if (flags.includes('ct') || flags.includes('c')) b = 0
+    if (flags.includes('cb') || flags.includes('c')) d = 1
+    if (flags.includes('cl') || flags.includes('c')) a = 0
+    if (flags.includes('cr') || flags.includes('c')) c = 1
+    const w = box[2] - box[0], h = box[3] - box[1]
     roughLayout(parts[1], [box[0] + a * w, box[1] + b * h, box[0] + c * w, box[1] + d * h], flip, cut, out)
   } else if (op === '⿿' && turnAngle(tree.note) !== 180) {
     // Turned about the box's middle: a quarter turn from a box on its side, any other angle made
@@ -132,7 +138,25 @@ export function runPreview(text, { preview, drawing, formed, signal }, update) {
     preview(asked, { signal, onSketch: sketch => { if (!signal.aborted) update({ sketch }) } }).then(drawn => {
       if (!signal.aborted && !final) update({ step: 'composed', drawn })
     }, error => {
-      if (!signal.aborted && !final) update({ step: error?.name === 'TooLargeError' ? 'capped' : error?.name === 'UnavailableError' ? 'unavailable' : 'failed' })
+      if (signal.aborted || final) return
+      // Graceful fallback while pinned han-compose does not yet accept GA-IDS `[@…]` modifiers.
+      if (asked.includes('[@')) {
+        const parsed = parse(asked, { open: true })
+        const stripped = !parsed.problem && parsed.tree ? write(withoutGaModifiers(parsed.tree)) : asked.replace(/\[@[^\]]+\]/g, '')
+        const droppedGa = [...asked.matchAll(/\[@[^\]]+\]/g)].map(m => m[0])
+        if (stripped && stripped !== asked) {
+          preview(stripped, { signal, onSketch: sketch => { if (!signal.aborted) update({ sketch }) } }).then(drawn => {
+            if (!signal.aborted && !final) {
+              const approximate = [...new Set([...(drawn?.approximate ?? []), ...droppedGa])]
+              update({ step: 'composed', drawn: drawn ? { ...drawn, approximate } : drawn })
+            }
+          }, fallbackErr => {
+            if (!signal.aborted && !final) update({ step: fallbackErr?.name === 'TooLargeError' ? 'capped' : fallbackErr?.name === 'UnavailableError' ? 'unavailable' : 'failed' })
+          })
+          return
+        }
+      }
+      update({ step: error?.name === 'TooLargeError' ? 'capped' : error?.name === 'UnavailableError' ? 'unavailable' : 'failed' })
     })
   }
   // Only a text that may carry an identifier is asked about; the rest draw as they always did. One

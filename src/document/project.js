@@ -19,7 +19,7 @@ export function treeFromDocument(document) {
     if (node.kind === 'slot') return null
     if (node.kind === 'component') return node.char
     if (node.kind === 'group') return part(node.child)
-    return { op: node.op, parts: node.children.map(part), ...(node.marks ? { marks: node.marks } : {}), ...(node.note ? { note: node.note } : {}) }
+    return { op: node.op, parts: node.children.map(part), ...(node.marks ? { marks: node.marks } : {}), ...(node.note ? { note: node.note } : {}), ...(node.ga ? { ga: node.ga } : {}) }
 
   }
   return part(document.root)
@@ -57,6 +57,7 @@ function reconcile(old, part, allocator) {
   const oldChildren = old?.kind === 'operator' ? old.children : []
   const operator = /** @type {import('./model.js').OperatorNode} */ ({ ...kept(old, allocator, 'operator'), kind: 'operator', op: part.op, ...(part.marks ? { marks: part.marks } : {}) })
   if (part.note) operator.note = part.note
+  if (part.ga) operator.ga = part.ga
 
   operator.children = part.parts.map((child, index) => reconcile(oldChildren[index], child, allocator))
   return operator

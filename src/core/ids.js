@@ -20,7 +20,7 @@ export * from './marks.js'
 /**
  * @typedef {string} Component A component's text, with its variation selector, any loose marks it
  * carries, or its Hangul jamo run.
- * @typedef {{ op: string, parts: Part[], marks?: string, note?: string }} Node An operator with its parts, the loose marks written after them, and the zi.tools modifier written after the operator (`[1:]`, `[1]`).
+ * @typedef {{ op: string, parts: Part[], marks?: string, note?: string, ga?: string }} Node An operator with its parts, the loose marks written after them, the zi.tools modifier (`[1:]`, `[1]`), and the namespaced GA-IDS modifier (`[@ct]`, `[@c0]`, `[@c:01]`).
 
  * @typedef {Component | Node | null} Part A part of a tree; null is a slot still to fill.
  * @typedef {number[]} Path The part indices from the root down to a part.
@@ -217,17 +217,73 @@ const MODIFIER = /^[0-9:,._xabcdlr|-]+$/u
 const ANGLE = /^[-±]?(?:360|3[0-5][0-9]|[12]?[0-9]{1,2})d?$/u
 /** Whether `text` may stand in brackets after `op`. @param {string} op @param {string} text */
 export const isModifier = (op, text) => (op === '⿿' ? ANGLE : MODIFIER).test(text)
+
+/** A single GA-IDS flag inside `[@...]`: closed-world contact aliases (`c`, `c0`, `ct`, `cb`, `cl`,
+ * `cr`), stroke-level contact vectors (`c:01`, `c:?1`), stroke-pair indices (`c:0-1`), ternary
+ * inter-child boundaries separated by `/` (`c:1/0`, `c:1/?`, `c:01/0`), or extensible `key=value` flags. */
+const GA_CONTACT_SEG = '(?:[01?]+|\\d+-\\d+)'
+const GA_FLAG = new RegExp(`^(?:c(?:0|t|b|l|r|:${GA_CONTACT_SEG}(?:\\/${GA_CONTACT_SEG})?)?|[a-z][a-z0-9_-]*=[a-z0-9._-]+)$`, 'u')
+
+/** Whether `flag` is a valid GA-IDS flag inside `[@...]`. @param {string} flag */
+export const isGaFlag = flag => GA_FLAG.test(flag)
+
+/** Whether `text` is a valid namespaced GA-IDS modifier body (`@Flag(,Flag)*`). @param {string} text */
+export function isGaModifier(text) {
+  if (!text.startsWith('@') || text.length < 2 || text.length > 64) return false
+  return text.slice(1).split(',').every(isGaFlag)
+}
+
+/**
+ * The namespaced GA-IDS modifier at `chars[at]`, `[@...]`, returning its inner `@...` string or ''
+ * where none starts there. Valid after any IDC (and after an optional zi.tools `BaiModifier`).
+ * @param {string[]} chars @param {number} at @returns {string}
+ */
+export function gaModifierAt(chars, at) {
+  if (chars[at] !== '[' || chars[at + 1] !== '@') return ''
+  const end = chars.indexOf(']', at + 2)
+  if (end < 0 || end - at > 65) return ''
+  const text = chars.slice(at + 1, end).join('')
+  return isGaModifier(text) ? text : ''
+}
+
+/** How many UTF-16 units the GA-IDS modifier at `text[at]` takes, 0 where none starts there.
+ * @param {string} text @param {number} at @returns {number} */
+export function gaModifierLength(text, at) {
+  if (text[at] !== '[' || text[at + 1] !== '@') return 0
+  const end = text.indexOf(']', at + 2)
+  if (end < 0 || end - at > 65) return 0
+  return isGaModifier(text.slice(at + 1, end)) ? end - at + 1 : 0
+}
+
 /** Whether `text` ends in a modifier still being typed, from the bracket after its operator up to its
- * closing one: ⿿[, ⿿[4, ⿿[45. @param {string} text */
+ * closing one: ⿿[, ⿿[4, ⿿[45, ⿵[@, ⿵[@ct. @param {string} text */
 export function unfinishedModifier(text) {
   const at = text.lastIndexOf('[')
-  return at > 0 && takesModifier(text[at - 1]) && /^[±0-9:,._xabcdlr|-]*$/u.test(text.slice(at + 1))
+  if (at <= 0) return false
+  const tail = text.slice(at + 1)
+  if (tail.startsWith('@') && !tail.includes(']') && /^@[a-z0-9:,?/=._-]*$/u.test(tail)) {
+    const before = text.slice(0, at)
+    const prev = [...before].at(-1)
+    if (prev && arity(prev) > 0) return true
+    if (prev === ']') {
+      const open = before.lastIndexOf('[')
+      const opBefore = open > 0 ? [...before.slice(0, open)].at(-1) : undefined
+      if (opBefore && takesModifier(opBefore) && isModifier(opBefore, before.slice(open + 1, -1))) return true
+    }
+  }
+  return takesModifier(text[at - 1]) && /^[±0-9:,._xabcdlr|-]*$/u.test(tail)
 }
-/** Whether `text` reads once a modifier still open in it is left out: ⿿[4木 while ⿿[45]木 is typed.
- * @param {string} text */
+/** Whether `text` reads once a modifier still open in it is left out: ⿿[4木 while ⿿[45]木 is typed,
+ * or ⿵[@c冂古 while ⿵[@ct]冂古 is typed. @param {string} text */
 export function awaitsModifier(text) {
   for (let at = text.indexOf('['); at >= 0; at = text.indexOf('[', at + 1)) {
-    const run = /^[±0-9:,._xabcdlr|-]*/u.exec(text.slice(at + 1))?.[0].length ?? 0
+    const after = text.slice(at + 1)
+    if (after.startsWith('@')) {
+      const run = /^@[a-z0-9:,?/=._-]*/u.exec(after)?.[0].length ?? 0
+      if (at > 0 && text[at + 1 + run] !== ']'
+        && !parse(text.slice(0, at) + text.slice(at + 1 + run), { open: true }).problem) return true
+    }
+    const run = /^[±0-9:,._xabcdlr|-]*/u.exec(after)?.[0].length ?? 0
     if (at > 0 && takesModifier(text[at - 1]) && text[at + 1 + run] !== ']'
       && !parse(text.slice(0, at) + text.slice(at + 1 + run), { open: true }).problem) return true
   }
@@ -351,6 +407,11 @@ export function variantOf(part) {
   return found && takesVariant(found[1]) ? { base: found[1], variant: found[2] } : { base: part, variant: '' }
 }
 
+/** `tree` with no GA-IDS `[@…]` modifiers on any operator. @param {Part} tree @returns {Part} */
+export const withoutGaModifiers = tree => isNode(tree)
+  ? { op: tree.op, parts: tree.parts.map(withoutGaModifiers), ...(tree.marks ? { marks: tree.marks } : {}), ...(tree.note ? { note: tree.note } : {}) }
+  : tree
+
 /** `tree` with no variant identifier on any component. @param {Part} tree @returns {Part} */
 export const withoutVariants = tree => isNode(tree) ? { ...tree, parts: tree.parts.map(withoutVariants) }
   : tree === null ? null : variantOf(tree).base
@@ -430,8 +491,10 @@ function readTree(text, open, mode) {
       }
       const note = takesModifier(char) ? modifierAt(chars, at) : ''
       if (note) at += [...note].length + 2
+      const ga = gaModifierAt(chars, at)
+      if (ga) at += [...ga].length + 2
       const parts = Array.from({ length: n }, read)
-      return note ? { op: char, parts, note } : { op: char, parts }
+      return { op: char, parts, ...(note ? { note } : {}), ...(ga ? { ga } : {}) }
     } finally { depth-- }
 
   }
@@ -497,6 +560,8 @@ function endOf(chars, at, mode) {
   let end = at + 1
   const note = takesModifier(char) ? modifierAt(chars, end) : ''
   if (note) end += [...note].length + 2
+  const ga = gaModifierAt(chars, end)
+  if (ga) end += [...ga].length + 2
   for (let k = 0; k < n && end >= 0; k++) end = endOf(chars, end, mode)
   return end
 }
@@ -511,7 +576,12 @@ export const sameTree = (a, b) => a === b || isNode(a) && isNode(b) && a.op === 
 
 /** A tree written back as a description, an empty slot as ⬚, loose marks after their part. @param {Part} tree @returns {string} */
 export const write = tree => tree === null ? EMPTY
-  : isNode(tree) ? tree.op + (tree.note && isModifier(tree.op, tree.note) ? `[${tree.note}]` : '') + tree.parts.map(write).join('') + (tree.marks ?? '') : tree
+  : isNode(tree)
+    ? tree.op
+      + (tree.note && isModifier(tree.op, tree.note) ? `[${tree.note}]` : '')
+      + (tree.ga && isGaModifier(tree.ga) ? `[${tree.ga}]` : '')
+      + tree.parts.map(write).join('') + (tree.marks ?? '')
+    : tree
 
 /**
  * A tree written as the field holds it: the operands a node still misses at the end of the text stay
@@ -530,7 +600,10 @@ export function writeDraft(tree) {
     let end = part.parts.length
     if (tail) while (end && part.parts[end - 1] === null) end--
     const parts = part.parts.slice(0, end).map((kid, i) => step(kid, tail && i === end - 1))
-    return part.op + (part.note && isModifier(part.op, part.note) ? `[${part.note}]` : '') + parts.join('') + (part.marks ?? '')
+    return part.op
+      + (part.note && isModifier(part.op, part.note) ? `[${part.note}]` : '')
+      + (part.ga && isGaModifier(part.ga) ? `[${part.ga}]` : '')
+      + parts.join('') + (part.marks ?? '')
   }
   const text = step(tree, true), whole = write(tree)
   // A variant identifier that ends a shortened text would read as the part of the slot left out
@@ -679,7 +752,7 @@ const LINEAR_BINARY = new Set(['⿰', '⿱'])
 function flattenLinearTriple(node, n) {
   if (n !== 3 || !LINEAR_BINARY.has(node.op) || node.parts.length !== 2) return null
   const [first, second] = node.parts
-  const same = /** @param {Part} part */ part => isNode(part) && part.op === node.op && !part.marks && !part.note && part.parts.length === 2
+  const same = /** @param {Part} part */ part => isNode(part) && part.op === node.op && !part.marks && !part.note && !part.ga && part.parts.length === 2
   const left = same(first), right = same(second)
   if (left === right) return null
   return left ? [/** @type {Node} */ (first).parts[0], /** @type {Node} */ (first).parts[1], second]
@@ -711,7 +784,13 @@ export function swapOp(tree, path, op, { drop = false } = {}) {
   const kept = surplus ? node.parts.filter(part => part !== null) : node.parts
   const parts = Array.from({ length: n }, (_, i) => kept[i] ?? null)
   // A modifier belongs to its operator: the same operator chosen again keeps it.
-  return { tree: normalizeMarks(replaceAt(tree, path, { op, parts, ...(node.marks ? { marks: node.marks } : {}), ...(op === node.op && node.note ? { note: node.note } : {}) })) }
+  return { tree: normalizeMarks(replaceAt(tree, path, {
+    op,
+    parts,
+    ...(node.marks ? { marks: node.marks } : {}),
+    ...(op === node.op && node.note ? { note: node.note } : {}),
+    ...(op === node.op && node.ga ? { ga: node.ga } : {}),
+  })) }
 }
 
 /**

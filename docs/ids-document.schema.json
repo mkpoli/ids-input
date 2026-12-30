@@ -375,6 +375,13 @@
               "maxLength": 65,
               "pattern": "^(?:[0-9:,._xabcdlr|-]+|[-±]?[0-9]{1,3}d?)$",
               "description": "The modifier written after the operator, without its brackets: a zi.tools modifier, or after ⿿ an angle in degrees."
+            },
+            "ga": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64,
+              "pattern": "^@[a-z0-9:,?/=._-]+$",
+              "description": "The namespaced GA-IDS modifier written after the operator, without its brackets (e.g. @ct, @c0, @c:01, @c:1/0)."
             }
           },
           "allOf": [
