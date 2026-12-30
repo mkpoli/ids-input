@@ -188,11 +188,12 @@ it('holds a description for every sequence of the registry and every standardize
   expect(table.get(sequence(0x8352, 0xe0103))?.description).toBe(`⿱\u{2EBF}巟${sequence(0xe0100)}`)
   expect(table.get(sequence(0x8352, 0xe0104))?.description).toBe('⿱\u{2EBF}巟')
   const counts = { named: 0, composed: 0, placed: 0, read: 0, drawn: 0 }
+  const standalone = /^\P{C}[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]?$/u
   for (const { description, how } of table.values()) {
     counts[how]++
     // Each reads as the parser writes it back, and holds no compatibility ideograph.
     const read = parse(description)
-    expect(read.problem === 'character' || !read.problem && write(read.tree) === description).toBe(true)
+    expect(standalone.test(description) || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
   expect(counts).toEqual({ named: 20, composed: 23881, placed: 1777, read: 670, drawn: 4296 })
