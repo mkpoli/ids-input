@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { parse, write } from '../src/core/ids.js'
-import { chooseVariation, ucv7FamilyFor, variationFamiliesOfPart } from '../src/core/variation-families.js'
+import { chooseVariation, ucv7FamiliesFor, ucv7FamilyFor, variationFamiliesOfPart } from '../src/core/variation-families.js'
 
 test('standalone 戶, 户, 戸 expose a 3-form UCV 7 picker and switch cleanly with marks preserved', () => {
   for (const [char, id] of [['戶', 'u6236'], ['户', 'u6237'], ['戸', 'u6238']]) {
@@ -56,4 +56,32 @@ test('ucv7FamilyFor builds a 3-button 戶 / 户 / 戸 grid and merges pure-UCV-7
   expect([...bian.absorbed]).toEqual(['扁\u{E0100}'])
   expect(write(chooseVariation('扁', bian.family, 'u6237'))).toBe('⿸户冊')
   expect(write(chooseVariation('扁', bian.family, 'u6238'))).toBe('扁\u{E0100}')
+})
+
+test('marked leaves in explicit IDS match UCV 7 and preserve their own marks when replaced', () => {
+  const base = parse('⿰戶\u302E户', { open: true }).tree
+  const groups = variationFamiliesOfPart(base).filter(group => group.occurrence?.kind === 'hu')
+  expect(groups).toHaveLength(2)
+  expect(groups.map(group => group.occurrence.form)).toEqual(['u6236', 'u6237'])
+  expect(write(chooseVariation(base, groups[0], 'u6238'))).toBe('⿰戸\u302E户')
+})
+
+test('ucv7FamiliesFor keeps separate occurrence grids when an encoded host has multiple UCV 7 leaves (𢨯)', () => {
+  const { families } = ucv7FamiliesFor('𢨯', [
+    { write: '⿰戶户', glyph: 'u6236' },
+    { write: '⿰戸户', glyph: 'u6238' },
+    { write: '⿰户戶', glyph: 'u6236' },
+    { write: '⿰户戸', glyph: 'u6238' },
+  ])
+  expect(families).toHaveLength(2)
+  expect(families[0].forms.map(f => [f.id, f.text])).toEqual([
+    ['u6236', '⿰戶户'],
+    ['u6237', '𢨯'],
+    ['u6238', '⿰戸户'],
+  ])
+  expect(families[1].forms.map(f => [f.id, f.text])).toEqual([
+    ['u6236', '⿰户戶'],
+    ['u6237', '𢨯'],
+    ['u6238', '⿰户戸'],
+  ])
 })

@@ -20,7 +20,7 @@
   import { codePoints, variationBase, variationOf, variationSelector, withVariation } from '../core/variation.js'
   import IdsVariationFamily from './IdsVariationFamily.svelte'
   import { placeAt } from '../core/positional.js'
-  import { rateFormsOfPart, formSpelling, readFormSpelling, ucv7FamilyFor, ucv408FamilyFor, variationFamiliesOfPart } from '../core/variation-families.js'
+  import { rateFormsOfPart, formSpelling, readFormSpelling, ucv7FamiliesFor, ucv408FamilyFor, variationFamiliesOfPart } from '../core/variation-families.js'
   import { marksOf, withMarks } from '../core/marks.js'
   import { decompositionChoices } from './unifiable.svelte.js'
   import { occurrenceChoices } from '../core/ucv-choice.js'
@@ -351,11 +351,42 @@
   /** The first click's target, retained if selection changes the layout before the second click. @type {string | null} */ let clickPath = null
   /** @param {Path} path */
   function editPart(path) { if (!editor.disabled) { editor.choose(path, { toggle: false }); editing = { path } } }
+  /** @param {Part | undefined} part @param {Path | undefined} path */
+  function resolvedMenu(part, path) {
+    const spelling = formSpelling(part)
+    const rawForms = path ? formsOf(part, path) : []
+    const baseFamilies = familiesOf(part, path)
+    const hasHuFamily = baseFamilies.some(f => f.occurrence?.kind === 'hu')
+    const ucv408 = rawForms.find(form => form.entry === '408')
+    const ucv7Raw = hasHuFamily ? [] : rawForms.filter(form => form.entry === '7')
+    const sequences = rawForms.filter(form => form.kind === 'sequence').map(form => form.write)
+    const ucv7Grid = spelling && !hasHuFamily ? ucv7FamiliesFor(spelling, ucv7Raw, sequences) : { families: [], absorbed: new Set() }
+    const families = [
+      ...baseFamilies,
+      ...ucv7Grid.families,
+      ...(ucv408 && spelling ? [ucv408FamilyFor(spelling, ucv408.write)] : []),
+    ]
+    const filtered = rawForms.filter(form =>
+      !(ucv408 && form.entry === '408')
+      && !((hasHuFamily || ucv7Grid.families.length > 0) && form.entry === '7')
+      && !(ucv7Grid.absorbed.has(form.write))
+    )
+    const hasRemainingOwn = filtered.some(form => !form.entry && form.kind !== 'plain')
+    const forms = ucv7Grid.absorbed.size && !hasRemainingOwn
+      ? filtered.filter(form => !(!form.entry && form.kind === 'plain'))
+      : filtered
+    return { families, forms }
+  }
+  /** @param {readonly VariationFamily[]} families */
+  function familiesHeight(families) {
+    return families.reduce((sum, family) => sum + 40 + Math.ceil(family.forms.length / (family.forms.length === 4 ? 2 : 3)) * 58, 0)
+  }
   /** @param {Path} path @param {number} x @param {number} y */
   function openMenu(path, x, y) {
     if (editor.disabled) return
+    const { families, forms } = resolvedMenu(partAt(editor.tree, path), path)
     // Placed where it opened, over everything (so no scrolled or clipped box moves or cuts it), kept inside the window.
-    const W = 260, H = 280 + familyHeight(partAt(editor.tree, path), path) + formGroups(formsOf(partAt(editor.tree, path), path)).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
+    const W = 260, H = 280 + familiesHeight(families) + formGroups(forms).reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, 0)
     menu = { path, x: Math.max(8, Math.min(x, innerWidth - W - 8)), y: Math.max(8, Math.min(y, innerHeight - H - 8)) }
     editor.choose(path, { toggle: false })
     queueMicrotask(() => /** @type {HTMLElement | null | undefined} */ (menuEl?.querySelector('[role^="menuitem"]'))?.focus())
@@ -363,8 +394,9 @@
   /** The variation sequences of the component at `path`, listed under its button. @param {Path} path @param {HTMLElement} anchor */
   function openForms(path, anchor) {
     if (editor.disabled) return
-    const groups = formGroups(formsOf(partAt(editor.tree, path), path)), r = anchor.getBoundingClientRect()
-    const familyH = familyHeight(partAt(editor.tree, path), path)
+    const { families, forms } = resolvedMenu(partAt(editor.tree, path), path)
+    const groups = formGroups(forms), r = anchor.getBoundingClientRect()
+    const familyH = familiesHeight(families)
     const W = Math.max(familyH ? 248 : 0, Math.min(Math.max(...groups.map(group => group.forms.length), 3), 6) * 42 + 14)
     const H = groups.reduce((sum, group) => sum + 30 + Math.ceil(group.forms.length / 6) * 42, familyH + 10)
     menu = { path, forms: true, x: Math.max(8, Math.min(r.left, innerWidth - W - 8)), y: r.bottom + 4 + H > innerHeight - 8 ? Math.max(8, r.top - H - 4) : r.bottom + 4 }
@@ -425,28 +457,9 @@
   const menuPart = $derived(menu ? partAt(editor.tree, menu.path) : undefined)
   const menuSpelling = $derived(formSpelling(menuPart))
   const menuChoice = $derived(bundledIvsForm(menuSpelling) ?? menuSpelling)
-  const rawMenuForms = $derived(menu ? formsOf(menuPart, menu.path) : [])
-  const baseMenuFamilies = $derived(familiesOf(menuPart, menu?.path))
-  const menuUcv408 = $derived(rawMenuForms.find(form => form.entry === '408'))
-  const menuUcv7 = $derived(baseMenuFamilies.some(f => f.occurrence?.kind === 'hu') ? [] : rawMenuForms.filter(form => form.entry === '7'))
-  const menuSequences = $derived(rawMenuForms.filter(form => form.kind === 'sequence').map(form => form.write))
-  const menuUcv7Grid = $derived(menuSpelling && !baseMenuFamilies.some(f => f.occurrence?.kind === 'hu') ? ucv7FamilyFor(menuSpelling, menuUcv7, menuSequences) : null)
-  const menuFamilies = $derived([
-    ...baseMenuFamilies,
-    ...(menuUcv7Grid ? [menuUcv7Grid.family] : []),
-    ...(menuUcv408 && menuSpelling ? [ucv408FamilyFor(menuSpelling, menuUcv408.write)] : []),
-  ])
-  const menuForms = $derived.by(() => {
-    const filtered = rawMenuForms.filter(form =>
-      !(menuUcv408 && form.entry === '408')
-      && !(menuUcv7Grid && form.entry === '7')
-      && !(menuUcv7Grid?.absorbed.has(form.write))
-    )
-    const hasRemainingOwn = filtered.some(form => !form.entry && form.kind !== 'plain')
-    return menuUcv7Grid?.absorbed.size && !hasRemainingOwn
-      ? filtered.filter(form => !(!form.entry && form.kind === 'plain'))
-      : filtered
-  })
+  const menuResolved = $derived(menu ? resolvedMenu(menuPart, menu.path) : { families: [], forms: [] })
+  const menuFamilies = $derived(menuResolved.families)
+  const menuForms = $derived(menuResolved.forms)
   const menuGroups = $derived(formGroups(menuForms))
   /** A click on a node's frame, away from its parts and buttons, chooses it. @param {MouseEvent} event @param {Path} path */
   function frameClick(event, path) {

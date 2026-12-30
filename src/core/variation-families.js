@@ -8,7 +8,7 @@ import ucv408Icons from './ucv-408-icons.json' with { type: 'json' }
 import { rateFormsFor } from '@han-compose/composer/rate-forms'
 import { fullFormFamilies } from '@han-compose/composer/full-forms'
 import { assimilationEquivalents, assimilationFamiliesFor } from '@han-compose/composer/assimilation-forms'
-import { isNode, leaves, parse, replaceAt, write } from './ids.js'
+import { isNode, leaves, parse, partAt, replaceAt, write } from './ids.js'
 import { marksOf, withoutMarks, withMarks } from './marks.js'
 import { variationBase } from './variation.js'
 import { characterScript, partScript } from './scripts.js'
@@ -168,40 +168,72 @@ export function variationFamiliesOfPart(part, lookup, context) {
     })
   }
   const huSites = part != null
-    ? leaves(withoutMarks(part)).filter(leaf => leaf.char != null && Object.hasOwn(HU_ID_BY_CHAR, leaf.char))
+    ? leaves(withoutMarks(part)).flatMap(leaf => {
+        const clean = leaf.char != null ? withoutMarks(leaf.char) : null
+        return typeof clean === 'string' && Object.hasOwn(HU_ID_BY_CHAR, clean)
+          ? [{ path: leaf.path, id: HU_ID_BY_CHAR[clean] }]
+          : []
+      })
     : []
-  for (const [index, leaf] of huSites.entries()) {
+  for (const [index, site] of huSites.entries()) {
     available.push({
-      id: 'VR/6236@' + leaf.path.join('.'),
+      id: 'VR/6236@' + site.path.join('.'),
       label: '戶 · UCV 7',
       ucv: '7',
       subjects: ['戶', '户', '戸'],
       forms: HU_FORMS,
-      occurrence: { kind: 'hu', path: leaf.path, form: HU_ID_BY_CHAR[/** @type {string} */ (leaf.char)], index, count: huSites.length },
+      occurrence: { kind: 'hu', path: site.path, form: site.id, index, count: huSites.length },
     })
   }
   return available
 }
 
-/** Build the 3-button UCV 7 (戶 / 户 / 戸) variation family for an encoded host whose UCV 7 occurrences supply `ucv7Forms`,
- * merging any pure-UCV-7 native IVS sequences (e.g. `房󠄁` VS18, `扁󠄀` VS17) into the same 3-tile grid.
+/** Build one or more 3-button UCV 7 (戶 / 户 / 戸) variation families for an encoded host whose UCV 7
+ * occurrences supply `ucv7Forms` (splitting multi-occurrence hosts such as 𢨯 `⿰户户` into separate
+ * occurrence grids instead of overwriting forms with the same glyph ID), merging any pure-UCV-7
+ * native IVS sequences (e.g. `房󠄁` VS18, `扁󠄀` VS17) into the grid.
  * @param {string} baseSpelling
  * @param {readonly { write: string, glyph?: string }[]} ucv7Forms
  * @param {readonly string[]} [availableSequences]
- * @returns {{ family: import('../adapter/types.js').VariationFamily, absorbed: Set<string> } | null} */
-export function ucv7FamilyFor(baseSpelling, ucv7Forms, availableSequences = []) {
+ * @returns {{ families: import('../adapter/types.js').VariationFamily[], absorbed: Set<string> }} */
+export function ucv7FamiliesFor(baseSpelling, ucv7Forms, availableSequences = []) {
   const base = variationBase(baseSpelling) ?? baseSpelling
   const ivsInfo = Object.hasOwn(UCV7_IVS, base) ? UCV7_IVS[base] : null
-  if (!ucv7Forms.length && !ivsInfo) return null
-  /** @type {Map<string, string>} */
-  const byGlyph = new Map()
+  if (!ucv7Forms.length && !ivsInfo) return { families: [], absorbed: new Set() }
+  /** @type {Record<string, string>} */
+  const charById = { u6236: '戶', u6237: '户', u6238: '戸' }
+  const glyphCounts = new Map()
   for (const form of ucv7Forms) {
-    if (form.glyph) byGlyph.set(form.glyph, form.write)
+    if (form.glyph) glyphCounts.set(form.glyph, (glyphCounts.get(form.glyph) ?? 0) + 1)
+  }
+  const hasMultipleOccurrences = [...glyphCounts.values()].some(count => count > 1)
+  /** @type {Map<string, Map<string, string>>} */
+  const buckets = new Map()
+  if (!hasMultipleOccurrences) {
+    const byGlyph = new Map()
+    for (const form of ucv7Forms) {
+      if (form.glyph) byGlyph.set(form.glyph, form.write)
+    }
+    buckets.set('0', byGlyph)
+  } else {
+    for (const form of ucv7Forms) {
+      if (!form.glyph) continue
+      const targetChar = charById[form.glyph]
+      const tree = parse(form.write, { open: true }).tree
+      const match = tree != null && targetChar
+        ? leaves(tree).find(leaf => leaf.char === targetChar)
+        : null
+      const slot = match && tree != null ? write(replaceAt(tree, match.path, '□') ?? tree) : form.write
+      let byGlyph = buckets.get(slot)
+      if (!byGlyph) { byGlyph = new Map(); buckets.set(slot, byGlyph) }
+      byGlyph.set(form.glyph, form.write)
+    }
   }
   const available = new Set(availableSequences)
   /** @type {Set<string>} */
   const absorbed = new Set()
-  if (ivsInfo) {
+  if (ivsInfo && buckets.size === 1) {
+    const [byGlyph] = buckets.values()
     byGlyph.set(ivsInfo.plain, base)
     for (const [id, seq] of Object.entries(ivsInfo.ivs)) {
       if (seq && (!available.size || available.has(seq) || baseSpelling === seq)) {
@@ -210,21 +242,36 @@ export function ucv7FamilyFor(baseSpelling, ucv7Forms, availableSequences = []) 
       }
     }
   }
-  const forms = HU_FORMS.flatMap(choice => {
-    const text = byGlyph.get(choice.id) ?? (ucv7Forms.length ? base : null)
-    return text ? [{ id: choice.id, text, glyph: choice.glyph }] : []
-  })
-  if (forms.length < 2) return null
-  return {
-    family: {
-      id: 'ucv-grid/7',
-      label: '戶 · UCV 7',
-      ucv: '7',
-      subjects: [base],
-      forms,
-    },
-    absorbed,
+  /** @type {import('../adapter/types.js').VariationFamily[]} */
+  const families = []
+  let index = 0
+  for (const byGlyph of buckets.values()) {
+    const forms = HU_FORMS.flatMap(choice => {
+      const text = byGlyph.get(choice.id) ?? (ucv7Forms.length ? base : null)
+      return text ? [{ id: choice.id, text, glyph: choice.glyph }] : []
+    })
+    if (forms.length >= 2) {
+      families.push({
+        id: buckets.size > 1 ? `ucv-grid/7@${index}` : 'ucv-grid/7',
+        label: '戶 · UCV 7',
+        ucv: '7',
+        subjects: [base],
+        forms,
+      })
+      index += 1
+    }
   }
+  return { families, absorbed }
+}
+
+/** Single-family wrapper over `ucv7FamiliesFor` for single-occurrence hosts.
+ * @param {string} baseSpelling
+ * @param {readonly { write: string, glyph?: string }[]} ucv7Forms
+ * @param {readonly string[]} [availableSequences]
+ * @returns {{ family: import('../adapter/types.js').VariationFamily, absorbed: Set<string> } | null} */
+export function ucv7FamilyFor(baseSpelling, ucv7Forms, availableSequences = []) {
+  const { families, absorbed } = ucv7FamiliesFor(baseSpelling, ucv7Forms, availableSequences)
+  return families.length ? { family: families[0], absorbed } : null
 }
 
 /** Build the 2-button UCV 408 (工 / 工󠄁) variation family for a host whose UCV 408 occurrence writes `variantSpelling`.
@@ -260,7 +307,10 @@ export function chooseVariation(part, family, form) {
     if (family.occurrence.kind === 'hu') {
       if (part == null) return null
       const nextChar = HU_FORMS.find(choice => choice.id === form)?.text ?? '戶'
-      const replaced = replaceAt(withoutMarks(part), [...family.occurrence.path], nextChar)
+      const cleanRoot = withoutMarks(part)
+      const leaf = partAt(cleanRoot, [...family.occurrence.path])
+      const nextLeaf = typeof leaf === 'string' ? withMarks(nextChar, marksOf(leaf)) : nextChar
+      const replaced = replaceAt(cleanRoot, [...family.occurrence.path], nextLeaf)
       return replaced == null ? null : withMarks(replaced, marksOf(part))
     }
     if (family.occurrence.kind === 'silk') {
