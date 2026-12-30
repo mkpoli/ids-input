@@ -2,13 +2,27 @@
 // The dictionary of components no code point names (`data/custom-components.json.gz`), looked up:
 // what a component is, and a description with each of them written as something a composer draws.
 import { rateRenderChoice } from '@han-compose/composer/rate-forms'
-import { u26201Choice } from '@han-compose/composer/src/u26201-forms.js'
-import { resolveYaoForm, u26201Forms } from '@han-compose/composer/src/yao-forms.js'
+import { yaoFamily } from '@han-compose/composer/yao-catalogue'
 import { yaoCharacters, yaoDecomposition } from '@han-compose/composer/yao-occurrences'
 import { isCustom } from './custom.js'
 import { customsOf, isNode, leaves, parse, write } from './ids.js'
 
-const YAO_VARIANT_TOKENS = u26201Forms.flatMap(form => [form.text, ...form.aliases])
+const YAO_VARIANT_TOKENS = yaoFamily.forms.flatMap(form => [form.text, ...form.aliases])
+const YAO_VARIANT_SET = new Set(YAO_VARIANT_TOKENS)
+const U26201_SPELLING_SET = (() => {
+  const set = new Set(['𦈁'])
+  const forms = ['幺', ...YAO_VARIANT_TOKENS]
+  for (const left of forms) {
+    const lhs = ['⿱𠂹⿱' + left + '小']
+    if (left === '幺') lhs.push('𦃃', '⿱𠂹糸')
+    for (const right of forms) {
+      const rhs = ['⿳亠⿲冫' + right + '⿱丿丶十', '⿳亠⿴{11}' + right + '十', '⿳亠⿴&X-00011;' + right + '十']
+      if (right === '幺') rhs.push('率')
+      for (const a of lhs) for (const b of rhs) set.add('⿰' + a + b)
+    }
+  }
+  return set
+})()
 const NUMBERED_ENTITY = /^&X-0*([0-9]{1,4});$/
 /** @type {Map<string, string> | null} */
 let reverseYaoHosts = null
@@ -31,7 +45,7 @@ function yaoHostsByIds() {
 function isComposerYaoSubtree(part, written, formOf, atRoot) {
   const target = atRoot && isNode(part) && part.marks ? { ...part, marks: undefined } : part
   const text = target === part ? written : write(target)
-  if (rateRenderChoice(text) || u26201Choice(text)) return true
+  if (rateRenderChoice(text) || U26201_SPELLING_SET.has(text)) return true
   if (!YAO_VARIANT_TOKENS.some(token => text.includes(token))) return false
   const byIds = yaoHostsByIds()
   let hasVariant = false
@@ -49,7 +63,7 @@ function isComposerYaoSubtree(part, written, formOf, atRoot) {
       const seq = node.op + children.join('')
       return byIds.get(seq) ?? seq
     }
-    if (resolveYaoForm(node)) { hasVariant = true; return '幺' }
+    if (YAO_VARIANT_SET.has(node)) { hasVariant = true; return '幺' }
     const entity = NUMBERED_ENTITY.exec(node)
     if (entity) {
       const numbered = `{${Number(entity[1])}}`

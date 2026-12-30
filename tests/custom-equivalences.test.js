@@ -220,4 +220,17 @@ describe('what draws a custom component', () => {
     const aborted = await askAbort('⿱&VR-5E7A-03;{86}', { signal: ac.signal })
     expect(aborted.missing).toEqual(['{86}'])
   })
+
+  it('uses only public @han-compose/composer subpath exports in custom-components.js', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const source = await readFile(new URL('../src/core/custom-components.js', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/@han-compose\/composer\/src\//)
+    const { rateRenderChoice } = await import('@han-compose/composer/rate-forms')
+    const { yaoFamily } = await import('@han-compose/composer/yao-catalogue')
+    const { yaoCharacters, yaoDecomposition } = await import('@han-compose/composer/yao-occurrences')
+    expect(typeof rateRenderChoice).toBe('function')
+    expect(Array.isArray(yaoFamily?.forms) && yaoFamily.forms.length > 0).toBe(true)
+    expect(Array.isArray(yaoCharacters) && yaoCharacters.length > 0).toBe(true)
+    expect(typeof yaoDecomposition).toBe('function')
+  })
 })
