@@ -1,6 +1,6 @@
 // @ts-check
 // Input shorthands for IDS operators and components.
-import { customLength, modifierLength, unfinishedCustom } from './ids.js'
+import { customLength, gaModifierLength, modifierLength, unfinishedCustom } from './ids.js'
 
 /**
  * The names 字統网 (zi.tools) gives the operators in its IDS search: LR ⿰, UD ⿱, LL ⿲ (left, middle,
@@ -42,7 +42,7 @@ export const unalias = text => {
   let out = '', at = 0
   while (at < source.length) {
     if (source[at] === '[') {
-      const length = modifierLength(source, at)
+      const length = modifierLength(source, at) || gaModifierLength(source, at)
       if (length) { out += source.slice(at, at + length); at += length; continue }
     }
     // The letters of a custom component are its name, written or still being written: &UU+5368;
