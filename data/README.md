@@ -551,10 +551,10 @@ their ink lies. `how` says which reading a line is:
 | `how` | Lines | The description |
 | --- | ---: | --- |
 | `named` | 20 | GlyphWiki names the glyph by it (`u2ff1-u65e5-u72ac`) |
-| `composed` | 23,886 | The glyph's components are the parts of a description the tables give the character |
+| `composed` | 23,882 | The glyph's components are the parts of a description the tables give the character |
 | `placed` | 1,777 | The components differ from such parts and lie where they stand: at least 0.6 of each one's ink inside its part's place, and no other description fitting within 0.1 as well. No table has this description |
-| `read` | 656 | Read by eye from the drawing: `read-descriptions.tsv` |
-| `drawn` | 4,305 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
+| `read` | 669 | Read by eye from the drawing: `read-descriptions.tsv` |
+| `drawn` | 4,296 | The character's, by the source the glyph is of where the table tags one: the glyph is drawn from strokes, wholly or in part, or its components fit no description |
 
 A component's form is written, in this order, as:
 
@@ -592,9 +592,9 @@ Limits:
   naming guideline, which refuses automated requests; a component under one is compared by its
   strokes and, where they differ, referred to by its glyph.
 - 15,435 characters have a sequence, 8,722 of them one. Of the 21,922 sequences of the others,
-  8,275 have a description no other sequence of the character has; 9,343 share one with a sequence
-  GlyphWiki registers the same glyph for (one shape in two collections); and 4,304 share one though
-  their glyphs differ, 2,548 of them `drawn`. What sets those apart is finer than a
+  8,286 have a description no other sequence of the character has; 9,359 share one with a sequence
+  GlyphWiki registers the same glyph for (one shape in two collections); and 4,277 share one though
+  their glyphs differ, 2,535 of them `drawn`. What sets those apart is finer than a
   component: a stroke's length, a hook, where two strokes meet.
 - An older revision is followed only where the description then holds no source letter, UCV form or
   glyph name and no more operators than before; elsewhere the component is read as the present
