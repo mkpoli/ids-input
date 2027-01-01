@@ -27,11 +27,16 @@
 
   /** @type {Map<string, number | null> | null} */
   let strokeCounts = $state.raw(null)
-  let strokeLoading = false
+  let strokeLoading = $state(false)
+  let strokeFailed = $state(false)
   $effect(() => {
-    if (strokeLimit === '' || strokeCounts || strokeLoading) return
+    if (strokeLimit === '') { strokeFailed = false; return }
+    if (strokeCounts || strokeLoading || strokeFailed) return
     strokeLoading = true
-    loadStrokes().then(counts => { strokeCounts = counts }).catch(() => { strokeCounts = new Map() })
+    loadStrokes()
+      .then(counts => { strokeCounts = counts; strokeFailed = false })
+      .catch(() => { strokeFailed = true })
+      .finally(() => { strokeLoading = false })
   })
   const wantedStrokes = $derived(strokeLimit === '' ? null : Number(strokeLimit))
 
@@ -71,7 +76,7 @@
     return () => { clearTimeout(timer); controller.abort() }
   })
 
-  const busy = $derived(found.status === 'loading' || (found.status === 'ready' && wantedStrokes !== null && strokeCounts === null && Boolean(asked)))
+  const busy = $derived(found.status === 'loading' || (found.status === 'ready' && wantedStrokes !== null && strokeCounts === null && !strokeFailed && Boolean(asked)))
 
   /** @param {IdsHit[]} hits */
   function filterHits(hits) {
@@ -135,7 +140,7 @@
     </div>
   </div>
   <p id={`${uid}-help`} class="help" aria-live="polite">
-    {#if found.status === 'failed'}<span class="fault">{t('ids.search.failed')}</span>
+    {#if found.status === 'failed' || (wantedStrokes !== null && strokeFailed)}<span class="fault">{t('ids.search.failed')}</span>
     {:else if found.status === 'invalid'}<span class="fault">{t('ids.recombine.invalid')}</span>
     {:else}{t('ids.recombine.help')}{/if}
   </p>
@@ -159,7 +164,7 @@
         {@render hitGrid(containedHits)}
       </section>
     {/if}
-  {:else if found.status === 'ready' && !busy}
+  {:else if found.status === 'ready' && !busy && !(wantedStrokes !== null && strokeFailed)}
     <p class="empty-msg">{t('ids.search.count', { count: 0 })}</p>
   {/if}
 </div>

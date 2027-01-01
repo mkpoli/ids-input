@@ -23,7 +23,7 @@ import { createStructuralSearch } from './structural-search.js'
 import { reassociateTrees } from './reassociate.js'
 import { normalizeSubtractionText } from './subtraction.js'
 import { searchShape, SHAPE_COMPONENTS } from './search-shapes.js'
-import { crossPairs, elementsOf, isSingleStrokePart, leavesOf, recombinableChars, recombinations, wholeSplit } from './recombine.js'
+import { crossPairs, elementsOf, isSingleStrokePart, leafTokensOf, leavesOf, recombinableChars, recombinations, wholeSplit } from './recombine.js'
 
 /**
  * @typedef {string | { op: string, parts: Tree[], from?: string }} Tree A component, or a node; `from` names the component a node was opened from.
@@ -1446,15 +1446,34 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
         }
         return [...roles]
       })
-      // Distinct top-level leaf slots must satisfy a and b (or one sub-description holding both).
+      // Distinct top-level leaf slots must satisfy a and b, or a single immediate sub-description
+      // must hold two distinct leaf occurrences matching a and b (e.g. 湘 → ⿰氵相, 相 → ⿰木目).
       let hasLit = false, hasFold = false
-      for (let i = 0; i < slots.length; i++) {
-        for (let j = 0; j < slots.length; j++) {
-          if (i === j) continue
-          if (slots[i].includes('litA') && slots[j].includes('litB')) { hasLit = true; break }
-          if (slots[i].includes('foldA') && slots[j].includes('foldB')) hasFold = true
+      for (const leaf of topLeaves) {
+        for (const subSeq of table.get(leaf) ?? []) {
+          const subTokens = leafTokensOf(subSeq)
+          let litA = 0, litB = 0, foldA = 0, foldB = 0
+          for (const tok of subTokens) {
+            const ft = fold(tok)
+            if (tok === a) litA++
+            if (tok === b) litB++
+            if (ft === fa) foldA++
+            if (ft === fb) foldB++
+          }
+          if (a === b ? litA >= 2 : litA >= 1 && litB >= 1) { hasLit = true; break }
+          if (fa === fb ? foldA >= 2 : foldA >= 1 && foldB >= 1) hasFold = true
         }
         if (hasLit) break
+      }
+      if (!hasLit) {
+        for (let i = 0; i < slots.length; i++) {
+          for (let j = 0; j < slots.length; j++) {
+            if (i === j) continue
+            if (slots[i].includes('litA') && slots[j].includes('litB')) { hasLit = true; break }
+            if (slots[i].includes('foldA') && slots[j].includes('foldB')) hasFold = true
+          }
+          if (hasLit) break
+        }
       }
       if (hasLit) return 'literal'
       if (hasFold) return 'folded'

@@ -122,5 +122,28 @@ describe('createSearch().recombine', () => {
     // 木口 -> must NOT match 𤆇 by mixing alternative 1 (⿰木火) with alternative 2 (⿰水口)
     const muKou = edgeIdx.recombine('木口')
     expect(muKou.contained.map(h => h.char)).not.toContain('𤆇')
+
+    // Multiplicity, incompatible source descriptions, and sub-description pairs
+    const crTable = new Map([
+      ['二', ['⿱一一']],
+      ['旧', ['旧']],
+      ['𠀥', ['⿳一旧一']],
+      ['甲', ['⿰木火', '⿰水口']],
+      ['乙', ['⿰金土']],
+      ['丙', ['⿳木水金']],
+      ['相', ['⿰木目']],
+      ['湘', ['⿰氵相']],
+      ['一', ['一']], ['木', ['木']], ['目', ['目']], ['氵', ['氵']],
+      ['火', ['火']], ['水', ['水']], ['口', ['口']], ['金', ['金']], ['土', ['土']],
+    ])
+    const crIdx = createSearch(crTable)
+    // Repeated 一 from 二 (⿱一一) combines with 旧 to match 𠀥 (⿳一旧一); public chips stay unique
+    const erJiu = crIdx.recombine('二旧')
+    expect(erJiu.recombined.map(h => h.char)).toContain('𠀥')
+    expect(erJiu.elements).toEqual(['二', '旧', '一'])
+    // Incompatible descriptions of 甲 (⿰木火 vs ⿰水口) must not combine into 丙 (⿳木水金)
+    expect(crIdx.recombine('甲乙').recombined.map(h => h.char)).not.toContain('丙')
+    // Distinct leaves inside one immediate sub-description (湘 → ⿰氵相, 相 → ⿰木目) match 木目
+    expect(crIdx.recombine('木目').contained.map(h => h.char)).toContain('湘')
   })
 })

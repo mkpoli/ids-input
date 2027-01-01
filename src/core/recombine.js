@@ -11,7 +11,7 @@ const TOKEN = /\{\d+\}|&[^;]+;|[⿰-⿿㇯㇯〾](?:\[[^\]]*\])?|./gsu
 const HAN = /\p{Script=Han}/u
 const SINGLE_STROKE = /[\u31C0-\u31EF一丨丿丶乙乚亅]/u
 
-/** @typedef {{ text: string, from: number }} RecombineElement */
+/** @typedef {{ text: string, from: number, desc?: number }} RecombineElement */
 
 /**
  * Extract 2–3 Han characters from a query string, or null if not a recombinable query.
@@ -77,19 +77,27 @@ export function wholeSplit(notation) {
 }
 
 /**
+ * Every leaf component token named anywhere in a description, preserving multiplicity.
+ * @param {string} notation
+ * @returns {string[]}
+ */
+export const leafTokensOf = notation => (notation.match(TOKEN) ?? []).filter(token => !OPERATORS.has(token[0]))
+
+/**
  * The leaf components named anywhere in a description, each once.
  * @param {string} notation
  * @returns {string[]}
  */
-export const leavesOf = notation => [...new Set((notation.match(TOKEN) ?? []).filter(token => !OPERATORS.has(token[0])))]
+export const leavesOf = notation => [...new Set(leafTokensOf(notation))]
 
 /** @param {string} operand */
 const single = operand => [...operand].length === 1 && !OPERATORS.has(operand)
 
 /**
  * Collect each input character and the single-character top-level components its descriptions
- * split it into, recording which input character each element came from and which runs are already
- * written by the input characters.
+ * split it into, recording which input character and description each element came from and which
+ * runs are already written by the input characters. Repeated occurrences within a single
+ * description are preserved so multiplicity (e.g. 二 → ⿱一一 for ⿳一旧一) stays available.
  * @param {string[]} chars
  * @param {string[][]} notations one list of IDS strings per character
  * @returns {{ elements: RecombineElement[], written: Set<string> }}
@@ -97,23 +105,18 @@ const single = operand => [...operand].length === 1 && !OPERATORS.has(operand)
 export function elementsOf(chars, notations) {
   /** @type {RecombineElement[]} */
   const elements = []
-  const seen = new Set()
   const written = new Set()
-  /** @param {string} text @param {number} from */
-  const add = (text, from) => {
-    const key = `${from}\0${text}`
-    if (seen.has(key)) return
-    seen.add(key)
-    elements.push({ text, from })
-  }
-  chars.forEach((char, from) => add(char, from))
+  chars.forEach((char, from) => elements.push({ text: char, from, desc: -1 }))
   chars.forEach((char, from) => {
-    for (const notation of notations[from] ?? []) {
+    const list = notations[from] ?? []
+    list.forEach((notation, desc) => {
       const operands = operandsOf(notation)
-      for (const operand of operands) if (single(operand) && operand !== char) add(operand, from)
+      for (const operand of operands) {
+        if (single(operand) && operand !== char) elements.push({ text: operand, from, desc })
+      }
       for (let at = 0; at + 1 < operands.length; at++) written.add(operands[at] + operands[at + 1])
       if (operands.length) written.add(operands.join(''))
-    }
+    })
   })
   for (let at = 0; at + 1 < chars.length; at++) written.add(chars[at] + chars[at + 1])
   written.add(chars.join(''))
@@ -122,7 +125,8 @@ export function elementsOf(chars, notations) {
 
 /**
  * Every ordered pair of elements that mixes characters (or reverses one character's own parts),
- * and every ordered triple that mixes characters. A character is never combined with its own parts.
+ * and every ordered triple that mixes characters. A character is never combined with its own parts,
+ * and elements from incompatible alternative descriptions of the same input character never mix.
  * @param {RecombineElement[]} elements
  * @param {Set<string>} written
  * @param {string[]} chars
@@ -145,7 +149,9 @@ export function recombinations(elements, written, chars, size = 2) {
     }
     for (const next of elements) {
       if (picked.includes(next)) continue
-      if (picked.some(element => element.from === next.from && (chars.includes(element.text) || chars.includes(next.text)))) continue
+      if (picked.some(element => element.from === next.from && (
+        element.desc === -1 || next.desc === -1 || (element.desc !== next.desc)
+      ))) continue
       extend([...picked, next])
     }
   }
