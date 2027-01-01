@@ -442,5 +442,11 @@
   "info.vs.svs": "Pemilih Variasi Piawai",
   "info.vs.plain": "Asas",
   "info.vs.input": "Pemilih variasi lain",
-  "info.vs.use": "Gunakan {form}"
+  "info.vs.use": "Gunakan {form}",
+  "ids.recombine.title": "Gabung semula komponen",
+  "ids.recombine.within": "Aksara mengandungi komponen digabung semula",
+  "ids.recombine.input": "Aksara",
+  "ids.recombine.help": "Masukkan 2–3 aksara Han (cth. 搖木) untuk menceraikan dan menggabungkan semula komponennya.",
+  "ids.recombine.invalid": "Masukkan 2 atau 3 aksara Han.",
+  "ids.recombine.elements": "Komponen diceraikan"
 }

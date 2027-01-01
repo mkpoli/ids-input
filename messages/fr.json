@@ -442,5 +442,11 @@
   "info.vs.svs": "Sélecteur de variante normalisée",
   "info.vs.plain": "Base",
   "info.vs.input": "Autre sélecteur de variante",
-  "info.vs.use": "Utiliser {form}"
+  "info.vs.use": "Utiliser {form}",
+  "ids.recombine.title": "Recombiner les composants",
+  "ids.recombine.within": "Caractères contenant les composants recombinés",
+  "ids.recombine.input": "Caractères",
+  "ids.recombine.help": "Saisissez 2 à 3 sinogrammes (ex. 搖木) pour séparer et recombiner leurs composants.",
+  "ids.recombine.invalid": "Saisissez 2 ou 3 sinogrammes.",
+  "ids.recombine.elements": "Composants séparés"
 }

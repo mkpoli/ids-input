@@ -442,5 +442,11 @@
   "info.vs.svs": "標準化變體選擇器",
   "info.vs.plain": "原本",
   "info.vs.input": "其他變體選擇器",
-  "info.vs.use": "用{form}"
+  "info.vs.use": "用{form}",
+  "ids.recombine.title": "部件重組",
+  "ids.recombine.within": "含重組部件嘅字",
+  "ids.recombine.input": "漢字",
+  "ids.recombine.help": "輸入2至3個漢字（例如「搖木」），拆開部件再重組搵字。",
+  "ids.recombine.invalid": "請輸入2或者3個漢字。",
+  "ids.recombine.elements": "拆出部件"
 }

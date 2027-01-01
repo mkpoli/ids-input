@@ -10,7 +10,7 @@
   import SiteSelect from './ui/SiteSelect.svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { watchFallback } from '../src/svelte/fallback-font.js'
-  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, OperatorIcon, createEditor, formatDialect, shortcut, translator } from '../src/svelte/index.js'
+  import { IdsAlternatives, IdsCharacterInfo, IdsDidYouMean, IdsOperators, IdsPartTools, IdsPicker, IdsPreview, IdsRecombine, IdsSearch, IdsStructuralSearch, IdsSequence, IdsTree, IdsTreeList, OperatorIcon, createEditor, formatDialect, shortcut, translator } from '../src/svelte/index.js'
   import { APPROXIMATE, composableDescription } from '@han-compose/composer/compose'
   import { hasTangut } from '@han-compose/composer/tangut'
   import { composerPreview as composerAt } from '@han-compose/composer'
@@ -186,7 +186,8 @@
   const firstSearch = () => searched || !searching ? Promise.resolve() : new Promise(resolve => afterSearch.push(resolve))
   const babel = { ...dataAdapter, recognizeDrawing,
     findByIds: counted(dataAdapter.findByIds), findByStructure: counted(dataAdapter.findByStructure),
-    findByUnknownStructure: counted(dataAdapter.findByUnknownStructure), findSimilar: counted(dataAdapter.findSimilar) }
+    findByUnknownStructure: counted(dataAdapter.findByUnknownStructure), findSimilar: counted(dataAdapter.findSimilar),
+    findRecombined: counted(dataAdapter.findRecombined) }
   // Direct layer editing belongs to the active document tab.
   let adjusting = $state(false)
   let titleOpen = $state(false)
@@ -700,7 +701,7 @@
 
   const uid = $props.id()
   const editor = createEditor(() => ({ adapter, messages, locale, tintMode }))
-  /** @type {'current' | 'component' | 'structure'} */
+  /** @type {'current' | 'component' | 'structure' | 'recombine'} */
   let searchMode = $state('current')
   const wholeComponentLookup = $derived(componentQuery(editor.whole))
   const searchQuery = $derived(editor.tree === null ? '' : editor.chosen === null || (editor.picked === null && wholeComponentLookup) ? editor.whole : editor.picked === null ? '' : editor.sequenceAt(editor.chosen))
@@ -1953,6 +1954,7 @@
             <button type="button" aria-pressed={searchMode === 'current'} onclick={() => searchMode = 'current'}>{t('ids.search.title')}</button>
             <button type="button" aria-pressed={searchMode === 'component'} onclick={() => searchMode = 'component'}>{t('app.componentLookup.title')}</button>
             <button type="button" aria-pressed={searchMode === 'structure'} onclick={() => searchMode = 'structure'}>{t('ids.structural.title')}</button>
+            <button type="button" aria-pressed={searchMode === 'recombine'} onclick={() => searchMode = 'recombine'}>{t('ids.recombine.title')}</button>
             {#if ziToolsHref}
               <a class="search-site" href={ziToolsHref} target="_blank" rel="noopener noreferrer">{t('info.site.zitools')}<span class="out" aria-hidden="true">↗</span></a>
             {/if}
@@ -1961,6 +1963,8 @@
             <ComponentLookup {adapter} {messages} {locale} {t} onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
           {:else if searchMode === 'structure'}
             <IdsStructuralSearch {adapter} {messages} {locale} onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
+          {:else if searchMode === 'recombine'}
+            <IdsRecombine {adapter} {messages} {locale} onopen={hit => openSequence(hit.sequence)} ontake={hit => { fromText_ = hit.char }} />
           {:else}
           <h2 class="label" class:label-glyph={componentLookup?.kind === 'parts' || Boolean(searchQuery)}>{componentLookup?.kind === 'parts' ? t('ids.search.partsOf', { char: componentLookup.char }) : searchQuery ? t('ids.search.containing', { sequence: componentLookup?.char ?? searchQuery }) : t('ids.search.title')}</h2>
           <IdsSearch {adapter} query={searchQuery} {messages} {locale}

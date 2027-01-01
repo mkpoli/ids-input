@@ -438,5 +438,11 @@
   "info.vs.svs": "標準異体字セレクタ",
   "info.vs.plain": "基底",
   "info.vs.input": "その他の異体字セレクタ",
-  "info.vs.use": "{form}を使用"
+  "info.vs.use": "{form}を使用",
+  "ids.recombine.title": "部品の組み替え",
+  "ids.recombine.within": "組み替えた部品を含む字",
+  "ids.recombine.input": "漢字",
+  "ids.recombine.help": "漢字2〜3字（例：搖木）を入力すると、部品を分解して組み替えた字を探します。",
+  "ids.recombine.invalid": "漢字を2文字または3文字入力してください。",
+  "ids.recombine.elements": "分解された部品"
 }

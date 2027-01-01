@@ -442,5 +442,11 @@
   "info.vs.svs": "Pemilih Variasi Terstandardisasi",
   "info.vs.plain": "Dasar",
   "info.vs.input": "Pemilih variasi lain",
-  "info.vs.use": "Gunakan {form}"
+  "info.vs.use": "Gunakan {form}",
+  "ids.recombine.title": "Gabung ulang komponen",
+  "ids.recombine.within": "Karakter berisi komponen gabungan ulang",
+  "ids.recombine.input": "Karakter",
+  "ids.recombine.help": "Masukkan 2–3 karakter Han (mis. 搖木) untuk memecah dan menggabungkan ulang komponennya.",
+  "ids.recombine.invalid": "Masukkan 2 atau 3 karakter Han.",
+  "ids.recombine.elements": "Komponen terpecah"
 }

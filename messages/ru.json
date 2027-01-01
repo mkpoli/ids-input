@@ -452,5 +452,11 @@
   "info.vs.svs": "Стандартизированный селектор варианта",
   "info.vs.plain": "База",
   "info.vs.input": "Другой селектор варианта",
-  "info.vs.use": "Выбрать {form}"
+  "info.vs.use": "Выбрать {form}",
+  "ids.recombine.title": "Рекомбинация компонентов",
+  "ids.recombine.within": "Иероглифы с рекомбинированными компонентами",
+  "ids.recombine.input": "Иероглифы",
+  "ids.recombine.help": "Введите 2–3 иероглифа (напр., 搖木), чтобы разбить и перекомбинировать их компоненты.",
+  "ids.recombine.invalid": "Введите 2 или 3 иероглифа.",
+  "ids.recombine.elements": "Выделенные компоненты"
 }

@@ -442,5 +442,11 @@
   "info.vs.svs": "Standartlaştırılmış Varyasyon Seçici",
   "info.vs.plain": "Temel",
   "info.vs.input": "Diğer varyasyon seçici",
-  "info.vs.use": "{form} kullan"
+  "info.vs.use": "{form} kullan",
+  "ids.recombine.title": "Bileşenleri yeniden birleştir",
+  "ids.recombine.within": "Yeniden birleştirilen bileşenleri içeren karakterler",
+  "ids.recombine.input": "Karakterler",
+  "ids.recombine.help": "Bileşenlerini ayırıp yeniden birleştirmek için 2–3 Han karakteri (örn. 搖木) girin.",
+  "ids.recombine.invalid": "2 veya 3 Han karakteri girin.",
+  "ids.recombine.elements": "Ayrılan bileşenler"
 }

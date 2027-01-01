@@ -442,5 +442,11 @@
   "info.vs.svs": "मानकीकृत रूप चयनक",
   "info.vs.plain": "मूल",
   "info.vs.input": "अन्य रूप चयनक",
-  "info.vs.use": "{form} चुनें"
+  "info.vs.use": "{form} चुनें",
+  "ids.recombine.title": "घटक पुनर्संयोजन",
+  "ids.recombine.within": "पुनर्संयोजित घटक वाले वर्ण",
+  "ids.recombine.input": "वर्ण",
+  "ids.recombine.help": "घटकों को विभाजित कर पुनः संयोजित करने के लिए 2–3 हान वर्ण (जैसे 搖木) दर्ज करें।",
+  "ids.recombine.invalid": "2 या 3 हान वर्ण दर्ज करें।",
+  "ids.recombine.elements": "विभाजित घटक"
 }

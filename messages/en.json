@@ -442,5 +442,11 @@
   "info.vs.svs": "Standardized Variation Selector",
   "info.vs.plain": "Plain",
   "info.vs.input": "Other variation selector",
-  "info.vs.use": "Use {form}"
+  "info.vs.use": "Use {form}",
+  "ids.recombine.title": "Recombine parts",
+  "ids.recombine.within": "Holding recombined parts",
+  "ids.recombine.input": "Characters",
+  "ids.recombine.help": "Enter 2–3 characters (e.g. 搖木) to split and recombine their parts.",
+  "ids.recombine.invalid": "Enter 2 or 3 Han characters.",
+  "ids.recombine.elements": "Split components"
 }

@@ -71,7 +71,7 @@ const withSources = (row, sources) => {
 }
 
 /** The adapter's methods that read the description tables. */
-const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'containing', 'convertToSeal']
+const TABLE_METHODS = ['table', 'characterInfo', 'structure', 'search', 'encoded', 'findByStructure', 'findByUnknownStructure', 'findByIds', 'findSimilar', 'findRecombined', 'containing', 'convertToSeal']
 
 /** The Japanese-tagged description leads, as in the corpus (`scripts/build_ids_corpus.mjs`): the
  * face draws the Japanese positional forms, and a source's base-form row would otherwise come first.
@@ -1239,6 +1239,14 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       // A similar search is several searches: whoever else waited for the index is answered first.
       await turn()
       const result = search.similar(query, { limit })
+      signal?.throwIfAborted()
+      return result
+    },
+    /** @param {string} query @param {import('./types.js').Options} [options] */
+    async findRecombined(query, { limit = 60, signal } = {}) {
+      const search = await localSearch()
+      await search.prepare({ pause })
+      const result = search.recombine(query, { limit })
       signal?.throwIfAborted()
       return result
     },

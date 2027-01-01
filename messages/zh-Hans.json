@@ -438,5 +438,11 @@
   "info.vs.svs": "标准化变体选择符",
   "info.vs.plain": "基本",
   "info.vs.input": "其他变体选择符",
-  "info.vs.use": "使用{form}"
+  "info.vs.use": "使用{form}",
+  "ids.recombine.title": "部件重组",
+  "ids.recombine.within": "含重组部件的字",
+  "ids.recombine.input": "汉字",
+  "ids.recombine.help": "输入2至3个汉字（如「摇木」），拆分部件并重新组合查找。",
+  "ids.recombine.invalid": "请输入2或3个汉字。",
+  "ids.recombine.elements": "拆分部件"
 }

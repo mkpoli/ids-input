@@ -23,6 +23,7 @@ import { createStructuralSearch } from './structural-search.js'
 import { reassociateTrees } from './reassociate.js'
 import { normalizeSubtractionText } from './subtraction.js'
 import { searchShape, SHAPE_COMPONENTS } from './search-shapes.js'
+import { crossPairs, elementsOf, isSingleStrokePart, leavesOf, recombinableChars, recombinations, wholeSplit } from './recombine.js'
 
 /**
  * @typedef {string | { op: string, parts: Tree[], from?: string }} Tree A component, or a node; `from` names the component a node was opened from.
@@ -1279,5 +1280,223 @@ export function createSearch(table, { forms = new Map(), structuralForms = new M
     return { hits, total: all.size, characters }
   }
 
-  return { search, similar, structure: structural.search, unknownStructure, index: () => { index() }, prepare, fold }
+  /** @type {Map<string, { char: string, seq: string, exact: boolean }[]> | null} */
+  let wholeLiteral = null
+  /** @type {Map<string, { char: string, seq: string, exact: boolean }[]> | null} */
+  let wholeFolded = null
+
+  const HAN_CHAR = /^\p{Script=Han}$/u
+
+  function ensureWholeIndex() {
+    if (wholeLiteral && wholeFolded) return { literal: wholeLiteral, folded: wholeFolded }
+    wholeLiteral = new Map()
+    wholeFolded = new Map()
+    for (const [char, seqs] of table) {
+      if (!HAN_CHAR.test(char)) continue
+      for (const seq of seqs) {
+        const split = wholeSplit(seq)
+        if (!split) continue
+        const litKey = split.operands.join('')
+        let litList = wholeLiteral.get(litKey)
+        if (!litList) wholeLiteral.set(litKey, litList = [])
+        litList.push({ char, seq, exact: true })
+        const foldKey = split.operands.map(fold).join('')
+        let foldList = wholeFolded.get(foldKey)
+        if (!foldList) wholeFolded.set(foldKey, foldList = [])
+        foldList.push({ char, seq, exact: foldKey === litKey })
+      }
+    }
+    return { literal: wholeLiteral, folded: wholeFolded }
+  }
+
+  /**
+   * Intersect two sorted Int32Arrays of character indices.
+   * @param {Int32Array} a @param {Int32Array} b @returns {number[]}
+   */
+  function intersectSorted(a, b) {
+    /** @type {number[]} */
+    const out = []
+    let i = 0, j = 0
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { out.push(a[i]); i++; j++ }
+      else if (a[i] < b[j]) i++
+      else j++
+    }
+    return out
+  }
+
+  /**
+   * Highlight matching parts in `seq` as `[start, end]` code-point spans.
+   * @param {string} seq @param {Set<string>} targetLiteral @param {Set<string>} targetFolded
+   * @returns {[number, number][]}
+   */
+  function highlightParts(seq, targetLiteral, targetFolded) {
+    const cps = [...seq]
+    /** @type {[number, number][]} */
+    const spans = []
+    for (let i = 0; i < cps.length; i++) {
+      if (targetLiteral.has(cps[i]) || targetFolded.has(fold(cps[i]))) {
+        if (spans.length && spans[spans.length - 1][1] === i) spans[spans.length - 1][1] = i + 1
+        else spans.push([i, i + 1])
+      }
+    }
+    return spans
+  }
+
+  /**
+   * Component recombination: split 2–3 Han characters into their top-level components and find
+   * characters formed by recombining those elements (`recombined`), plus characters holding a
+   * cross-character pair of those elements within two levels of decomposition (`contained`).
+   * @param {string} query
+   * @param {{ limit?: number }} [options]
+   * @returns {{ elements: string[], recombined: Hit[], contained: Hit[], totalRecombined: number, totalContained: number, problem?: 'empty' | 'query' }}
+   */
+  function recombine(query, { limit = 60 } = {}) {
+    const trimmed = (query ?? '').replace(/\s+/gu, '')
+    if (!trimmed) return { elements: [], recombined: [], contained: [], totalRecombined: 0, totalContained: 0, problem: 'empty' }
+    const chars = recombinableChars(trimmed)
+    if (!chars) return { elements: [], recombined: [], contained: [], totalRecombined: 0, totalContained: 0, problem: 'query' }
+
+    const inputSet = new Set(chars)
+    const notations = chars.map(ch => table.get(ch) ?? [])
+    const { elements, written } = elementsOf(chars, notations)
+    const tuples = [
+      ...recombinations(elements, written, chars, 2),
+      ...recombinations(elements, written, chars, 3),
+    ]
+
+    const { literal: litMap, folded: foldMap } = ensureWholeIndex()
+    /** @type {Map<string, Hit>} */
+    const recombinedMap = new Map()
+    for (const tuple of tuples) {
+      const litKey = tuple.join('')
+      const foldKey = tuple.map(fold).join('')
+      const litSet = new Set(tuple)
+      const foldSet = new Set(tuple.map(fold))
+      const litHits = litMap.get(litKey) ?? []
+      for (const { char, seq } of litHits) {
+        if (inputSet.has(char)) continue
+        const score = 0
+        const prior = recombinedMap.get(char)
+        if (!prior || score < prior.score) {
+          recombinedMap.set(char, { char, sequence: seq, spans: highlightParts(seq, litSet, foldSet), score })
+        }
+      }
+      const foldHits = foldMap.get(foldKey) ?? []
+      for (const { char, seq, exact } of foldHits) {
+        if (inputSet.has(char)) continue
+        const score = exact ? 0 : FOLD_PENALTY
+        const prior = recombinedMap.get(char)
+        if (!prior || score < prior.score) {
+          recombinedMap.set(char, { char, sequence: seq, spans: highlightParts(seq, litSet, foldSet), score })
+        }
+      }
+    }
+
+    const byRank = (/** @type {Hit} */ a, /** @type {Hit} */ b) =>
+      a.score - b.score || tier(a.char) - tier(b.char)
+      || /** @type {number} */ (a.char.codePointAt(0)) - /** @type {number} */ (b.char.codePointAt(0))
+
+    const allRecombined = [...recombinedMap.values()].sort(byRank)
+
+    // Cross-character pairs excluding single-stroke components (too noisy for containment).
+    const pairs = crossPairs(elements.filter(el => !isSingleStrokePart(el.text)))
+    const { chars: indexChars, of: partHolders } = index()
+    /** @type {Set<string>} */
+    const candidateChars = new Set()
+    for (const [a, b] of pairs) {
+      const ka = keyOf.get(fold(a)), kb = keyOf.get(fold(b))
+      if (ka === undefined || kb === undefined) continue
+      const la = partHolders.get(ka), lb = partHolders.get(kb)
+      if (!la || !lb) continue
+      for (const idx of intersectSorted(la, lb)) {
+        const ch = indexChars[idx]
+        if (HAN_CHAR.test(ch) && !inputSet.has(ch) && !recombinedMap.has(ch)) candidateChars.add(ch)
+      }
+    }
+
+    /**
+     * Check whether one IDS description `seq` holds distinct occurrences of `a` and `b` within
+     * two levels of decomposition (each top-level leaf expanded into at most one of its own
+     * descriptions, so incompatible alternatives are never mixed and one occurrence cannot satisfy
+     * both `a` and `b`).
+     * @param {string} seq @param {string} a @param {string} b
+     * @returns {'literal' | 'folded' | null}
+     */
+    function seqHoldsPair(seq, a, b) {
+      const topLeaves = tokens(seq).filter(tok => !tokenArity(tok))
+      const fa = fold(a), fb = fold(b)
+      /** @type {('litA' | 'litB' | 'foldA' | 'foldB')[][]} */
+      const slots = topLeaves.map(leaf => {
+        /** @type {Set<'litA' | 'litB' | 'foldA' | 'foldB'>} */
+        const roles = new Set()
+        const fl = fold(leaf)
+        if (leaf === a) roles.add('litA')
+        if (leaf === b) roles.add('litB')
+        if (fl === fa) roles.add('foldA')
+        if (fl === fb) roles.add('foldB')
+        for (const subSeq of table.get(leaf) ?? []) {
+          for (const subLeaf of leavesOf(subSeq)) {
+            const fsub = fold(subLeaf)
+            if (subLeaf === a) roles.add('litA')
+            if (subLeaf === b) roles.add('litB')
+            if (fsub === fa) roles.add('foldA')
+            if (fsub === fb) roles.add('foldB')
+          }
+        }
+        return [...roles]
+      })
+      // Distinct top-level leaf slots must satisfy a and b (or one sub-description holding both).
+      let hasLit = false, hasFold = false
+      for (let i = 0; i < slots.length; i++) {
+        for (let j = 0; j < slots.length; j++) {
+          if (i === j) continue
+          if (slots[i].includes('litA') && slots[j].includes('litB')) { hasLit = true; break }
+          if (slots[i].includes('foldA') && slots[j].includes('foldB')) hasFold = true
+        }
+        if (hasLit) break
+      }
+      if (hasLit) return 'literal'
+      if (hasFold) return 'folded'
+      return null
+    }
+
+    /** @type {Hit[]} */
+    const allContained = []
+    for (const ch of candidateChars) {
+      const seqs = table.get(ch) ?? []
+      /** @type {{ seq: string, pair: string[], literal: boolean } | null} */
+      let best = null
+      for (const seq of seqs) {
+        for (const [a, b] of pairs) {
+          const hit = seqHoldsPair(seq, a, b)
+          if (!hit) continue
+          if (hit === 'literal') { best = { seq, pair: [a, b], literal: true }; break }
+          if (!best) best = { seq, pair: [a, b], literal: false }
+        }
+        if (best?.literal) break
+      }
+      if (!best) continue
+      const litSet = new Set(best.pair)
+      const foldSet = new Set(best.pair.map(fold))
+      allContained.push({
+        char: ch,
+        sequence: best.seq,
+        spans: highlightParts(best.seq, litSet, foldSet),
+        score: best.literal ? 0 : FOLD_PENALTY,
+      })
+    }
+    allContained.sort(byRank)
+
+    const cap = Math.max(0, limit)
+    return {
+      elements: [...new Set(elements.map(e => e.text))],
+      recombined: allRecombined.slice(0, cap),
+      contained: allContained.slice(0, cap),
+      totalRecombined: allRecombined.length,
+      totalContained: allContained.length,
+    }
+  }
+
+  return { search, similar, structure: structural.search, unknownStructure, recombine, index: () => { index() }, prepare, fold }
 }

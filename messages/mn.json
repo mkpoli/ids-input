@@ -442,5 +442,11 @@
   "info.vs.svs": "Стандарт хувилбар сонгогч",
   "info.vs.plain": "Үндсэн",
   "info.vs.input": "Өөр хувилбар сонгогч",
-  "info.vs.use": "{form} сонгох"
+  "info.vs.use": "{form} сонгох",
+  "ids.recombine.title": "Бүрэлдэхүүн хэсэг дахин нэгтгэх",
+  "ids.recombine.within": "Дахин нэгтгэсэн бүрэлдэхүүн хэсэгтэй тэмдэгт",
+  "ids.recombine.input": "Тэмдэгт",
+  "ids.recombine.help": "Бүрэлдэхүүн хэсгийг нь задалж дахин нэгтгэхийн тулд 2–3 ханз (ж.нь 搖木) оруулна уу.",
+  "ids.recombine.invalid": "2 эсвэл 3 ханз оруулна уу.",
+  "ids.recombine.elements": "Задалсан бүрэлдэхүүн хэсэг"
 }
