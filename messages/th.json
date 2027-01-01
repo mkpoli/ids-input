@@ -442,5 +442,11 @@
   "info.vs.svs": "ตัวเลือกรูปแปรมาตรฐาน",
   "info.vs.plain": "ปกติ",
   "info.vs.input": "ตัวเลือกรูปแปรอื่น",
-  "info.vs.use": "ใช้ {form}"
+  "info.vs.use": "ใช้ {form}",
+  "ids.recombine.title": "จัดเรียงส่วนประกอบใหม่",
+  "ids.recombine.within": "อักษรที่มีส่วนประกอบจัดเรียงใหม่",
+  "ids.recombine.input": "อักษรจีน",
+  "ids.recombine.help": "ป้อนอักษรจีน 2–3 ตัว (เช่น 搖木) เพื่อแยกและนำส่วนประกอบมาประกอบใหม่",
+  "ids.recombine.invalid": "ป้อนอักษรจีน 2 หรือ 3 ตัว",
+  "ids.recombine.elements": "ส่วนประกอบที่แยกได้"
 }

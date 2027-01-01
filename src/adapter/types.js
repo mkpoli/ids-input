@@ -79,6 +79,7 @@
  * @property {string[]} [missing] Characters the export has no glyph for, drawn from their sequences instead.
  *
  * @typedef {import('../core/search.js').Hit} IdsHit A character a description query found: the description it matched in and the spans matched.
+ * @typedef {{ elements: string[], recombined: IdsHit[], contained: IdsHit[], totalRecombined: number, totalContained: number, problem?: 'empty' | 'query' }} RecombinationResult
  *
  * @typedef {Options & { onSketch?: (leaves: SketchLeaf[]) => void }} PreviewOptions
  *
@@ -102,6 +103,7 @@
  * @property {(query: string, options?: Options) => Promise<{ hits: IdsHit[], total: number }>} [findSimilar] Characters whose description shares the query's top-level shape with one operand free.
  * @property {(query: string, options?: Options) => Promise<{ hits: IdsHit[], total: number, characters: string, problem?: 'empty' | 'pattern' }>} [findByStructure] Whole-character IDS patterns; repeated A–Z letters bind equal components, ⬚ matches any part, | separates alternatives.
  * @property {(query: string, options?: Options) => Promise<{ hits: IdsHit[], total: number, characters: string, problem?: 'empty' | 'pattern' }>} [findByUnknownStructure] Characters holding every top-level element of an IDS pattern, whatever structure joins them, at any depth; | separates alternatives.
+ * @property {(query: string, options?: Options) => Promise<RecombinationResult>} [findRecombined] Characters formed by recombining the top-level components of 2–3 Han characters, plus characters holding a cross-character pair of those components within two levels.
  * @property {(parts: string, options?: Options) => Promise<{ items: string[], more?: boolean }>} [containing] Characters built from every part in `parts` (counted: 木木 asks for two), best first.
  * @property {(sequence: string, options?: Options) => Promise<import('./seal-compose.js').HanToSealResult | null>} [convertToSeal] Convert a Han or mixed IDS into a reconstructed Small Seal IDS (`擬構篆形`).
  * @property {(options?: Options) => Promise<PalettePart[]>} [parts] The parts palette.

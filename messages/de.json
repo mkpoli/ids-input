@@ -442,5 +442,11 @@
   "info.vs.svs": "Standardisierter Variantenselektor",
   "info.vs.plain": "Basis",
   "info.vs.input": "Anderer Variantenselektor",
-  "info.vs.use": "{form} verwenden"
+  "info.vs.use": "{form} verwenden",
+  "ids.recombine.title": "Komponenten neu kombinieren",
+  "ids.recombine.within": "Zeichen mit neu kombinierten Komponenten",
+  "ids.recombine.input": "Zeichen",
+  "ids.recombine.help": "2–3 Han-Zeichen eingeben (z. B. 搖木), um ihre Komponenten zu zerlegen und neu zu kombinieren.",
+  "ids.recombine.invalid": "2 oder 3 Han-Zeichen eingeben.",
+  "ids.recombine.elements": "Zerlegte Komponenten"
 }

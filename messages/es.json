@@ -442,5 +442,11 @@
   "info.vs.svs": "Selector de variación estandarizada",
   "info.vs.plain": "Base",
   "info.vs.input": "Otro selector de variación",
-  "info.vs.use": "Usar {form}"
+  "info.vs.use": "Usar {form}",
+  "ids.recombine.title": "Recombinar componentes",
+  "ids.recombine.within": "Caracteres con componentes recombinados",
+  "ids.recombine.input": "Caracteres",
+  "ids.recombine.help": "Escribe 2 o 3 caracteres Han (p. ej. 搖木) para separar y recombinar sus componentes.",
+  "ids.recombine.invalid": "Escribe 2 o 3 caracteres Han.",
+  "ids.recombine.elements": "Componentes separados"
 }

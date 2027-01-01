@@ -438,5 +438,11 @@
   "info.vs.svs": "Bộ chọn biến thể chuẩn hóa",
   "info.vs.plain": "Gốc",
   "info.vs.input": "Bộ chọn biến thể khác",
-  "info.vs.use": "Dùng {form}"
+  "info.vs.use": "Dùng {form}",
+  "ids.recombine.title": "Tổ hợp lại bộ phận",
+  "ids.recombine.within": "Chữ chứa bộ phận tổ hợp lại",
+  "ids.recombine.input": "Chữ Hán",
+  "ids.recombine.help": "Nhập 2–3 chữ Hán (ví dụ: 搖木) để tách và ghép lại các bộ phận.",
+  "ids.recombine.invalid": "Nhập 2 hoặc 3 chữ Hán.",
+  "ids.recombine.elements": "Bộ phận đã tách"
 }

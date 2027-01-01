@@ -438,5 +438,11 @@
   "info.vs.svs": "표준 이체자 선택자",
   "info.vs.plain": "기본",
   "info.vs.input": "다른 이체자 선택자",
-  "info.vs.use": "{form} 사용"
+  "info.vs.use": "{form} 사용",
+  "ids.recombine.title": "부품 재조합",
+  "ids.recombine.within": "재조합한 부품이 든 글자",
+  "ids.recombine.input": "한자",
+  "ids.recombine.help": "한자 2~3자(예: 搖木)를 입력하면 부품을 나누어 다시 조합한 글자를 찾습니다.",
+  "ids.recombine.invalid": "한자 2자 또는 3자를 입력하세요.",
+  "ids.recombine.elements": "분해된 부품"
 }
