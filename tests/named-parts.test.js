@@ -40,4 +40,11 @@ describe('a part this project names', () => {
     expect((await adapter.search('wave'))[0]).toMatchObject({ char: WAVE, label: 'wave', strokes: 1 })
     expect((await adapter.search('물결'))[0]).toMatchObject({ char: WAVE, strokes: 1 })
   })
+  it('is read from this repository by the workshop, its catalogue and its share cards', () => {
+    for (const file of ['demo/lib/workshop-adapter.js', 'demo/Unencoded.svelte', 'scripts/og-assets.mjs']) {
+      const text = read(file).toString()
+      expect(text).toContain('../data/custom-components.json.gz')
+      expect(text).not.toMatch(/(?:composer\/data\/|ENGINE, ')custom-components/)
+    }
+  })
 })
