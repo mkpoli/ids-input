@@ -177,8 +177,10 @@ zi.tools' `ids_lv1.txt` at the pinned revision. GPL-2.0-or-later, since CHISE's 
   from, basis, of, status, ids, attested }`. `attested` is set where the table named by `in` writes
   that description itself; the rest are in a notation whose table did not write them.
 - `forms`: one row per form, `{ id, char, names }`; project-minted editorial forms from
-  `scripts/data/custom-editorial.json` also carry `editorial`, `draw`, `subtractions`, `usedIn`
-  and `description`. `retired` lists numbers no longer given out.
+  `scripts/data/custom-editorial.json` also carry `editorial`, `draw`, `subtractions`, `usedIn`,
+  `description`, `strokes` and `source`. A row there with `searchNames` is found by those names in the
+  component search and listed in the parts palette under its stroke count
+  (`scripts/build_named_parts.mjs`): `&X-02060;`, the wavy line `#(-◟-◞◜◝-◟-◞)`. `retired` lists numbers no longer given out.
 - `same`: forms read as one shape where no table confirms it, `{ forms, names, drawing, reason }`,
   from `scripts/data/custom-same.json`; their basis is `editorial`.
 - `strokeLetters`, `chainNames`, `sources`, `counts`.

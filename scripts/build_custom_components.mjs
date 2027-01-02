@@ -375,7 +375,7 @@ for (const row of editorialForms.rows) {
   if (!aliases.includes(row.first)) throw new Error(`custom-editorial.json: ${row.first} must be in aliases`)
   for (const alias of aliases) {
     if (takenNames.has(alias)) throw new Error(`custom-editorial.json: ${alias} is already a form name`)
-    if (!isNode(plainTree(alias))) throw new Error(`custom-editorial.json: ${alias} is not an IDS expression`)
+    if (!isNode(plainTree(alias)) && customKind(alias) !== 'chain') throw new Error(`custom-editorial.json: ${alias} is neither an IDS expression nor a stroke chain`)
     takenNames.add(alias)
   }
   for (const written of row.subtractions ?? []) {
@@ -383,7 +383,8 @@ for (const row of editorialForms.rows) {
   }
   if (row.draw) {
     const drawRead = parse(row.draw, { open: true })
-    if (drawRead.problem || customsOf(drawRead.tree).length) throw new Error(`custom-editorial.json: invalid draw ${row.draw}`)
+    // The composer draws a stroke chain itself; any other custom component would need a drawing in turn.
+    if (drawRead.problem || customsOf(drawRead.tree).some(custom => customKind(custom) !== 'chain')) throw new Error(`custom-editorial.json: invalid draw ${row.draw}`)
   }
   forms.push({ first: row.first, aliases })
   editorialFormOf.set(row.first, row)
@@ -424,6 +425,8 @@ const formRows = forms.map(form => {
       ...(subtractions?.length ? { subtractions } : {}),
       ...(ed.usedIn ? { usedIn: ed.usedIn } : {}),
       ...(ed.description ? { description: ed.description } : {}),
+      ...(ed.strokes ? { strokes: ed.strokes } : {}),
+      ...(ed.source ? { source: ed.source } : {}),
     } : {}),
   }
 }).sort((a, b) => formNumber(a.id) - formNumber(b.id))

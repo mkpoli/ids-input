@@ -28,6 +28,7 @@
   import { unpack } from '@han-compose/composer'
   import IdsPartIcon from './IdsPartIcon.svelte'
   import { isNewKorean, isSequence } from '../core/ids.js'
+  import { customKind } from '../core/custom.js'
   import { variationSelector } from '../core/variation.js'
   import { translator } from './i18n.js'
   import { STROKE_KEYS, findByStrokes, nextStrokes, strokesFrom } from '../core/stroke-order.js'
@@ -575,8 +576,8 @@
     }
     // A numbered reference is its own query, not the digits inside it.
     if (/^\{\d+\}$/.test(query)) return parts.filter(part => part.part === query || part.aliases?.some(alias => alias.includes(query)))
-    const chars = new Set(query)
-    return adjacentGroups(parts.filter(part => part.part === query || !isSequence(query) && chars.has(part.part) || isSequence(part.part) && part.part.includes(query) || part.fragment?.includes(query) || part.glyph === query || query.length >= 3 && part.description?.includes(query) || part.aliases?.some(alias => alias.includes(query))))
+    const chars = new Set(query), lowered = query.toLowerCase()
+    return adjacentGroups(parts.filter(part => part.part === query || part.names?.some(name => name.toLowerCase().includes(lowered)) || !isSequence(query) && chars.has(part.part) || isSequence(part.part) && part.part.includes(query) || part.fragment?.includes(query) || part.glyph === query || query.length >= 3 && part.description?.includes(query) || part.aliases?.some(alias => alias.includes(query))))
   })
 
   /** @type {{ cls: string | null | undefined, parts: PalettePart[] }[]} */
@@ -721,6 +722,7 @@
     return [
       isNewKorean(part.part) ? null : part.part,
       vs ? `${vs.tag} (${vs.codePoint})` : null,
+      part.names?.join(' ') ?? null,
       part.description ?? null,
       part.glyph ? `U+${part.glyph.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}` : part.fragment ?? null,
       (identity || tab === 'gongche' && !isSequence(part.part) || tab === 'marks' || composerCharacters) ? `U+${part.part.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}` : null,
@@ -763,7 +765,7 @@
     {#each list as part (part.part)}
       {@const identity = componentIdentity(part.part)}
       {@const vs = variationSelector(part.part)}
-      <button type="button" class="part" data-component-type={identity?.type} data-part-uses={part.uses} data-character={part.part} data-vs={vs?.tag} data-mark={part.display ? 'true' : undefined} class:vs={Boolean(vs)} class:compound={isSequence(part.part) || Boolean(part.fragment && isSequence(part.fragment))} class:numbered={Boolean(part.glyph || part.fragment && !isSequence(part.fragment))} class:readonly={part.readonly === 1} disabled={disabled} aria-disabled={part.readonly === 1 || undefined} lang={tab === 'other' ? /** @type {Record<string, string>} */ ({ Arab: 'ar', Hebr: 'he', Hira: 'ja', Kana: 'ja', Deva: 'hi' })[otherScript] : tab === 'hangul' && newKoreanNames[part.part] ? 'ko' : part.kind === 't' ? 'txg' : part.kind === 'shui' ? 'swi' : characterScript(part.part) === 'jurchen' ? 'juc' : 'ja'} dir={tab === 'other' ? 'auto' : undefined} title={title(part)} aria-label={title(part)}
+      <button type="button" class="part" data-component-type={identity?.type} data-part-uses={part.uses} data-character={part.part} data-vs={vs?.tag} data-mark={part.display ? 'true' : undefined} class:vs={Boolean(vs)} class:compound={isSequence(part.part) || Boolean(part.fragment && isSequence(part.fragment))} class:numbered={Boolean(customKind(part.part) === 'entity' || part.glyph || part.fragment && !isSequence(part.fragment))} class:readonly={part.readonly === 1} disabled={disabled} aria-disabled={part.readonly === 1 || undefined} lang={tab === 'other' ? /** @type {Record<string, string>} */ ({ Arab: 'ar', Hebr: 'he', Hira: 'ja', Kana: 'ja', Deva: 'hi' })[otherScript] : tab === 'hangul' && newKoreanNames[part.part] ? 'ko' : part.kind === 't' ? 'txg' : part.kind === 'shui' ? 'swi' : characterScript(part.part) === 'jurchen' ? 'juc' : 'ja'} dir={tab === 'other' ? 'auto' : undefined} title={title(part)} aria-label={title(part)}
         onpointerdown={event => { selectionAtDown = window.getSelection()?.toString() ?? ''; event.currentTarget.draggable = !disabled && part.readonly !== 1 && !(/** @type {Element} */ (event.target).closest('.part-text')) }}
         ondragstart={event => { if (event.target === event.currentTarget && part.readonly !== 1) event.dataTransfer?.setData('text/plain', part.fragment ?? part.glyph ?? part.part) }}
         onclick={event => { if (part.readonly !== 1) clickPart(event, part.fragment ?? part.glyph ?? part.part) }} ondblclick={selectPart} onkeydown={selectionKey}>
@@ -781,6 +783,10 @@
         {:else if isSequence(part.part)}
           <IdsPartIcon sequence={part.part} {adapter} />
           <span class="part-text compound-text">{part.part}</span>
+        {:else if customKind(part.part) === 'entity'}
+          <IdsPartIcon sequence={part.part} {adapter} />
+          <span class="part-text visually-hidden">{part.part}</span>
+          <span class="numbered-ref" aria-hidden="true">{part.part.slice(1, -1)}</span>
         {:else}
           <span class="part-text">{part.display ?? part.part}</span>
           {#if vs}<span class="part-vs" aria-hidden="true">{vs.tag}</span>{/if}

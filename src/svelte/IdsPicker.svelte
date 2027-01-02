@@ -6,8 +6,9 @@
   // onto the tree. Arrow keys, Home and End move between the tabs.
   import { tick, untrack } from 'svelte'
   import { watchFallback } from './fallback-font.js'
-  import { isMarks } from '../core/ids.js'
+  import { isCustom, isMarks } from '../core/ids.js'
   import IdsFrom from './IdsFrom.svelte'
+  import IdsPartIcon from './IdsPartIcon.svelte'
   import IdsParts from './IdsParts.svelte'
   import IdsSketch from './IdsSketch.svelte'
   import IdsTemplates from './IdsTemplates.svelte'
@@ -81,10 +82,10 @@
   const foundItems = $derived.by(() => {
     const records = strokeRecords, others = scriptStrokes, wanted = wantedStrokes
     const items = wanted === null || !records ? found.items
-      : found.items.filter(item => (records.get(item.char)?.strokes ?? null) === wanted)
+      : found.items.filter(item => (records.get(item.char)?.strokes ?? item.strokes ?? null) === wanted)
     return items.map(item => ({ ...item, title: [
       item.label ? `${item.char} ${item.label}` : item.char,
-      strokeSummary(t, records?.get(item.char) ?? others?.get(item.char)),
+      strokeSummary(t, records?.get(item.char) ?? others?.get(item.char) ?? (item.strokes === undefined ? undefined : { strokes: item.strokes, first: null })),
     ].filter(Boolean).join(' · ') }))
   })
   $effect(() => {
@@ -144,7 +145,7 @@
                     {#each foundItems as item (item.char)}
                       <button type="button" class="ids-hit" data-character={item.char} disabled={editor.disabled} lang="ja" title={item.title}
                         draggable="true" ondragstart={event => event.dataTransfer?.setData('text/plain', item.char)}
-                        onclick={() => { query = ''; editor.take(item.char) }}><span class="ids-hit-char">{item.char}</span>{#if item.label}<span class="ids-hit-label">{item.label}</span>{/if}</button>
+                        onclick={() => { query = ''; editor.take(item.char) }}><span class="ids-hit-char">{#if isCustom(item.char)}<IdsPartIcon sequence={item.char} {adapter} />{:else}{item.char}{/if}</span>{#if item.label}<span class="ids-hit-label">{item.label}</span>{/if}</button>
                     {/each}
                   </div>
                 {/if}

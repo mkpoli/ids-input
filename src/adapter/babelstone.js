@@ -124,10 +124,10 @@ export function parseLayers(text) {
 /**
  * The palette file's rows as objects. A part in one of the file's look-alike groups takes the
  * group's first member as its `group`.
- * @param {{ columns: string[], parts: unknown[][], lookalikes?: string[], subtrees?: { encoded?: Record<string, string>, sourceAliases?: Record<string, string[]> } }} document
+ * @param {{ columns: string[], parts: unknown[][], lookalikes?: string[], named?: Record<string, string[]>, subtrees?: { encoded?: Record<string, string>, sourceAliases?: Record<string, string[]> } }} document
  * @returns {PalettePart[]}
  */
-export const paletteRows = ({ columns, parts, lookalikes = [], subtrees }) => {
+export const paletteRows = ({ columns, parts, lookalikes = [], named = {}, subtrees }) => {
   const lookalike = new Map(lookalikes.flatMap(members => [...members].map(member => [member, [...members][0]])))
   return parts.map(row => {
     const part = /** @type {PalettePart} */ (Object.fromEntries(columns.map((name, i) => [name, row[i]])))
@@ -138,6 +138,7 @@ export const paletteRows = ({ columns, parts, lookalikes = [], subtrees }) => {
       ...(subtrees?.sourceAliases?.[part.part] ?? []),
     ])]
     if (aliases.length) part.aliases = aliases
+    if (named[part.part]) part.names = named[part.part]
     return part
   })
 }
@@ -696,7 +697,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
 
   // The palette's parts, as the set a named component's other forms must belong to, and how often
   // each is used, to put the forms people meet first. Without a palette every component form is offered.
-  /** @type {Promise<{ parts: Set<string>, uses: Map<string, number>, rank: Map<string, number> } | null> | null} */
+  /** @type {Promise<{ parts: Set<string>, uses: Map<string, number>, rank: Map<string, number>, strokes: Map<string, number> } | null> | null} */
   let namePalette = null
   const paletteForNames = () => {
     if (!parts && !givenPalette) return Promise.resolve(null)
@@ -707,12 +708,15 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       const uses = new Map()
       /** @type {Map<string, number>} */
       const rank = new Map()
+      /** The counts of parts no stroke table lists. @type {Map<string, number>} */
+      const strokes = new Map()
       for (const row of rows) {
         held.add(row.part)
         uses.set(row.part, row.uses ?? 0)
         rank.set(row.part, row.kind === 'c' ? 2 : row.kind === 's' ? 1 : 0)
+        if (row.names && row.strokes != null) strokes.set(row.part, row.strokes)
       }
-      return { parts: held, uses, rank }
+      return { parts: held, uses, rank, strokes }
     }).catch(() => { namePalette = null; return null })
   }
 
@@ -1016,7 +1020,7 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       // The component table opens a name into its forms; the character vocabulary offers the
       // characters it names.
       if (!singleIdeograph) {
-        /** @type {{ char: string, label: string }[]} */
+        /** @type {{ char: string, label: string, rank?: number }[]} */
         const named = []
         if (namesText !== undefined || names) {
           try {
@@ -1030,7 +1034,10 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
                 || (a.hit.score === 0 ? (palette?.rank.get(b.hit.char) ?? 0) - (palette?.rank.get(a.hit.char) ?? 0) : 0)
                 || (a.hit.score === 0 ? (palette?.uses.get(b.hit.char) ?? 0) - (palette?.uses.get(a.hit.char) ?? 0) : 0)
                 || a.at - b.at).map(({ hit }) => hit)
-              for (const hit of ordered) for (const char of formsOf(hit.char, palette, index)) named.push({ char, label: hit.label })
+              for (const hit of ordered) for (const char of formsOf(hit.char, palette, index)) {
+                // A part no code point names is found by nothing but its names, so the whole name puts it first.
+                named.push({ char, label: hit.label, ...(hit.score === 0 && isCustom(char) ? { rank: 0.5 } : {}) })
+              }
             }
           } catch { /* The names are a convenience; the characters typed still stand. */ }
         }
@@ -1096,7 +1103,8 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       // ahead of the readings and meanings, which only name a character second hand.
       if (!ranked) hits = [...hits.filter(hit => (hit.rank ?? 0) < 4), ...vocabulary, ...hits.filter(hit => (hit.rank ?? 0) >= 4)]
       signal?.throwIfAborted()
-      return uniqueHits(hits, limit)
+      const counts = hits.some(hit => isCustom(hit.char)) ? (await paletteForNames())?.strokes : undefined
+      return uniqueHits(hits, limit).map(hit => counts?.has(hit.char) ? { ...hit, strokes: counts.get(hit.char) } : hit)
     },
     async overwrite(sequence) {
       const char = (await overwrites()).get(sequence.trim())

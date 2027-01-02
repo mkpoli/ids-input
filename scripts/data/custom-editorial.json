@@ -11,6 +11,16 @@
       "usedIn": "𠹧𠾃𠿧𡂦𡃬𥫐",
       "description": "bottom of 𠹧 (U+20E67)",
       "reason": "Recurring composite bottom in 𠹧𠾃𠿧𡂦𡃬𥫐; ㇯𠹧立 isolates the exact shape where 人 crosses the top bar of 𠔼 (⿵冂一)."
+    },
+    {
+      "first": "#(-◟-◞◜◝-◟-◞)",
+      "aliases": ["#(-◟-◞◜◝-◟-◞)"],
+      "draw": "#(-◟-◞◜◝-◟-◞)",
+      "strokes": 1,
+      "searchNames": ["wave", "wavy line", "波浪", "波線", "波线", "波浪線", "波浪线", "물결", "물결선"],
+      "description": "wavy line, written in one stroke",
+      "source": "覃家道, 王定才. 布依方块古文字, p. 191: need [neːt⁸], 力乚 over the line.",
+      "reason": "The line under 力乚 in the Bouyei character need; BabelStone, CHISE and zi.tools have no component for it. The chain is this project's description of the printed shape."
     }
   ]
 }
