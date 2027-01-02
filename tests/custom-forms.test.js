@@ -39,6 +39,10 @@ describe('the appendix table of forms', () => {
     expect(outside.equivalents.some(item => item.text === '&CDP-8964;' || item.text === '{53}')).toBe(false)
     expect([...outside.usedIn]).toContain('鸟')
     expect(outside.uses).toBe([...outside.usedIn].length)
+    // X-00026 (top of 韲, 丫 in the middle) must not claim 𬽒 (which depicts 了 in the middle).
+    const x26 = rows.find(row => row.id === 'X-00026')
+    expect([...x26.usedIn]).not.toContain('𬽒')
+    expect(x26.subtractions).not.toContain('㇯𬽒二')
     // A character is listed once, with every notation it is written in.
     expect(new Set(outside.derived.map(row => row.char)).size).toBe(outside.derived.length)
     const wu = outside.derived.find(row => row.char === '乌').spellings

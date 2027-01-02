@@ -53,12 +53,19 @@ function untar(bytes) {
 const SOURCES = /** @type {const} */ (['babelstone', 'chise', 'zi-tools'])
 /** @type {Record<string, Map<string, import('../src/core/ids.js').Part[]>>} */
 const tables = { babelstone: new Map(), chise: new Map(), 'zi-tools': new Map() }
+const exclusions = JSON.parse(await readFile(new URL('./data/custom-exclusions.json', import.meta.url), 'utf8'))
+/** @type {Set<string>} */
+const excluded = new Set(exclusions.rows.map((/** @type {{ source: string, char: string, text: string }} */ row) => `${row.source}\0${row.char}\0${row.text}`))
+/** @type {Set<string>} */
+const matchedExclusions = new Set()
 /** @param {string} source @param {string} char @param {string} text */
 function add(source, char, text) {
   const tree = plainTree(text)
   if (tree === null) return
-  const list = tables[source].get(char) ?? []
   const key = write(tree)
+  const exKey = `${source}\0${char}\0${key}`
+  if (excluded.has(exKey)) { matchedExclusions.add(exKey); return }
+  const list = tables[source].get(char) ?? []
   if (!list.some(other => write(other) === key)) list.push(tree)
   tables[source].set(char, list)
 }
@@ -87,6 +94,9 @@ for (const row of (await ziTable()).split('\n')) {
   const [char, ...columns] = row.split('\t')
   if (!char || [...char].length !== 1) continue
   for (const column of columns) for (const part of column.split(';')) if (part.trim()) add('zi-tools', char, part.trim())
+}
+for (const exKey of excluded) {
+  if (!matchedExclusions.has(exKey)) throw new Error(`custom-exclusions.json: ${exKey.replaceAll('\0', ' ')} did not match any upstream description`)
 }
 
 const frames = Object.fromEntries(SOURCES.map(source => [source, createFrame(tables[source])]))

@@ -176,6 +176,9 @@ it('holds a description for every sequence of the registry and every standardize
   // The two place different revisions of 巟's Japanese form.
   expect(table.get(sequence(0x8352, 0xe0103))?.description).toBe(`⿱\u{2EBF}巟${sequence(0xe0100)}`)
   expect(table.get(sequence(0x8352, 0xe0104))?.description).toBe('⿱\u{2EBF}巟')
+  // 齊 E0101 / E0103 (u9f4a-ue0101) depict 了 in the middle, not X-00026 (丫).
+  expect(table.get(sequence(0x9f4a, 0xe0101))).toEqual({ description: '⿳亠⿲刀了𱍸⿲丿二丨', how: 'read', glyph: 'u9f4a-ue0101' })
+  expect(table.get(sequence(0x9f4a, 0xe0103))).toEqual({ description: '⿳亠⿲刀了𱍸⿲丿二丨', how: 'read', glyph: 'u9f4a-ue0101' })
   const counts = { named: 0, composed: 0, placed: 0, read: 0, drawn: 0 }
   for (const { description, how } of table.values()) {
     counts[how]++
@@ -184,5 +187,5 @@ it('holds a description for every sequence of the registry and every standardize
     expect([...description].length === 1 || !read.problem && write(read.tree) === description).toBe(true)
     expect(description.normalize('NFC')).toBe(description)
   }
-  expect(counts).toEqual({ named: 20, composed: 23882, placed: 1777, read: 671, drawn: 4294 })
+  expect(counts).toEqual({ named: 20, composed: 23882, placed: 1777, read: 673, drawn: 4292 })
 })
