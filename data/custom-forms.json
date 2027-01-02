@@ -45366,6 +45366,23 @@
    "used_in": "𠹧𠾃𠿧𡂦𡃬𥫐",
    "equivalents": [],
    "of": []
+  },
+  {
+   "id": "X-02060",
+   "entity": "&X-02060;",
+   "char": "U+F080C",
+   "babelstone": "",
+   "chise": "",
+   "zi_tools": "",
+   "expression": "#(-◟-◞◜◝-◟-◞)",
+   "subtractions": "",
+   "character": "",
+   "description": "wavy line, written in one stroke",
+   "status": "editorial",
+   "uses": 0,
+   "used_in": "",
+   "equivalents": [],
+   "of": []
   }
  ]
 }

@@ -6,7 +6,7 @@
 // hiragana, wide and narrow letters, Chinese scripts, and spaces, punctuation and Latin accents do
 // not tell names apart. A query finds a name that is the whole of it first, then one it starts, then
 // one it stands inside, so a shorter way of writing a name (宝盖 for 宝盖头) still finds it.
-import { isComponent } from './ids.js'
+import { isComponent, isCustom } from './ids.js'
 
 /**
  * @typedef {object} ComponentName A name for a component.
@@ -61,7 +61,7 @@ export function readNames(text) {
     if (!row.trim() || row.startsWith('#')) continue
     const [name, char, source = '', detail = '', rank] = row.replace(/\r$/, '').split('\t')
     if (!name?.trim() || !char) continue
-    if ([...char].length !== 1 || !isComponent(char)) throw new Error(`component-names.tsv:${line}: ${JSON.stringify(char)} is not a component`)
+    if (!isCustom(char) && ([...char].length !== 1 || !isComponent(char))) throw new Error(`component-names.tsv:${line}: ${JSON.stringify(char)} is not a component`)
     const order = rank === undefined || rank === '' ? undefined : Number(rank)
     names.push({ name: name.trim(), char, source: source.trim(), detail: detail.trim(), ...(order !== undefined && !Number.isNaN(order) ? { rank: order } : {}) })
   }

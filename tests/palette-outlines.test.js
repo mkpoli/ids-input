@@ -7,6 +7,8 @@ import { compose } from '@han-compose/composer'
 import { onlyBundled } from '@han-compose/composer/local'
 import { hasUnicodeGlyph } from '@han-compose/composer/unicode'
 import { paletteRows } from '../src/adapter/babelstone.js'
+import { createCustomComponents } from '../src/core/custom-components.js'
+import { customKind } from '../src/core/custom.js'
 import { GONGCHE_PARTS } from '../src/core/gongche.js'
 import { isNode, parse, write } from '../src/core/ids.js'
 
@@ -33,6 +35,7 @@ it('draws every palette fallback as an editable component', async () => {
 
 it('accounts for the leaves of every shipped palette entry', () => {
   const rows = [...GONGCHE_PARTS, ...paletteRows(read('ids-parts.json')), ...gz(new URL('../data/small-seal.json.gz', import.meta.url)).parts]
+  const custom = createCustomComponents(gz(new URL('../data/custom-components.json.gz', import.meta.url)))
   const remote = read('palette-remote-glyphs.json')
   const remoteKeys = new Set(remote.keys)
   const local = ['tangut', 'small-seal', 'bopomofo'].map(name => gz(engine(name)).records)
@@ -45,6 +48,11 @@ it('accounts for the leaves of every shipped palette entry', () => {
   for (const { part, fragment, glyph } of rows) {
     if (glyph) {
       expect(hasPaletteGlyph(glyph)).toBe(true)
+      continue
+    }
+    // A part this project names draws as the stroke chain its table gives it, which needs no outline.
+    if (customKind(part) === 'entity') {
+      expect(customKind(custom.drawable(part))).toBe('chain')
       continue
     }
     const text = /^\{\d+\}$/.test(part) ? fragment : part

@@ -63,6 +63,7 @@ describe('the ways a card may draw a sequence', () => {
     for (const seq of ['㇯雋隹', '{33}', '&CDP-8DDF;', '&X-00033;']) {
       expect(await waysToDraw(withCustom, seq)).toEqual([{ sequence: '\uF2C1', forms: false }])
     }
+    expect(await waysToDraw(withCustom, '⿱⿰力乚&X-02060;')).toEqual([{ sequence: '⿱⿰力乚#(-◟-◞◜◝-◟-◞)', forms: false }])
   })
   it('resolves custom component aliases against ids-index (e.g. ⿹&X-00047;灬 -> 鳥)', async () => {
     const { gzipSync } = await import('node:zlib')

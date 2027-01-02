@@ -1,7 +1,7 @@
 <script>
   // Draw compound palette entries only when their cells enter the scroll area.
   import { componentDrawing } from '@han-compose/composer/component-forms'
-  import { codedCharacter, isComponent, parse } from '../core/ids.js'
+  import { codedCharacter, isComponent, isCustom, parse } from '../core/ids.js'
   import { askDrawable, roughLayout, runPreview } from '../core/preview.js'
 
   /** @type {{ sequence: string, adapter: import('../adapter/types.js').IdsAdapter, fallbackOutline?: { d: string, viewBox?: string } | null }} */
@@ -42,7 +42,7 @@
 {#snippet glyph(/** @type {{ char: string | null, box: number[], flip: boolean[], turn?: number, lean?: number }} */ leaf)}
   <g transform={`${leaf.lean ? `rotate(${leaf.lean} ${(leaf.box[0] + leaf.box[2]) * 500} ${(leaf.box[1] + leaf.box[3]) * 500}) ` : ''}translate(${leaf.box[0] * 1000} ${leaf.box[1] * 1000}) scale(${leaf.box[2] - leaf.box[0]} ${leaf.box[3] - leaf.box[1]})`}>
     <g transform={`${leaf.turn ? `rotate(${leaf.turn} 500 500) ` : ''}translate(${leaf.flip[0] ? 1000 : 0} ${leaf.flip[1] ? 1000 : 0}) scale(${leaf.flip[0] ? -1 : 1} ${leaf.flip[1] ? -1 : 1})`}>
-      <text x="500" y="850" font-size="1000" text-anchor="middle">{leaf.char ?? ''}</text>
+      <text x="500" y="850" font-size="1000" text-anchor="middle">{leaf.char === null || isCustom(leaf.char) ? '' : leaf.char}</text>
     </g>
   </g>
 {/snippet}

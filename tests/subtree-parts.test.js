@@ -38,7 +38,7 @@ it('ships all frequencies and selectable common compound parts with strokes', ()
   const palette = JSON.parse(readFileSync(new URL('../data/ids-parts.json', import.meta.url)))
   expect(report.characters).toBe(103825)
   expect(report.parts.length).toBeGreaterThan(100000)
-  const compounds = palette.parts.filter(row => !/^\{\d+\}$/.test(row[0]) && [...row[0]].length > 1)
+  const compounds = palette.parts.filter(row => !/^(?:\{\d+\}|&X-\d+;)$/.test(row[0]) && [...row[0]].length > 1)
   expect(compounds).toHaveLength(94)
   expect(compounds.find(row => row[0] === '⿰冫⿱丿丶')).toEqual(['⿰冫⿱丿丶', 113, 4, 1, null, 'c'])
   for (const [text, uses, strokes, derived, , kind] of compounds) {

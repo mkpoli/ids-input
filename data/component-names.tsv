@@ -1,6 +1,6 @@
 # The names, words and readings people use for components, for the component search (src/core/names.js).
 # columns: name, char, source, detail
-# rows: 6642
+# rows: 6651
 # Built by scripts/build_component_names.py.
 # source kanji-tools: anzumura/kanji-tools data/radicals.txt at c3e52cbca38a1fdbf9a96abb1dd015450cc1411c; MIT; Copyright (c) 2022 Dan H
 #   https://github.com/anzumura/kanji-tools
@@ -26,6 +26,7 @@
 # source romaji: Hepburn and Kunrei romanization of kana names and readings, an editorial table; the readings themselves come from the sources above
 # source opencc: traditional and simplified spellings derived with OpenCC 1.4.2, Apache 2.0; by BYVoid
 #   https://github.com/BYVoid/OpenCC
+# source ids-input: scripts/data/custom-editorial.json, this project's own names for parts no code point names
 # The file as a whole is shared alike under CC BY-SA 4.0, because the Wikipedia and KANJIDIC2 rows are:
 # https://creativecommons.org/licenses/by-sa/4.0/
 cangzidi	㔾	pypinyin	pinyin of 仓字底
@@ -6670,3 +6671,12 @@ jizitou	𠘨	pypinyin	pinyin of 几字头
 風字頭	𠘨	rime-wanxiang	zh nickname; traditional via OpenCC
 风字头	𠘨	rime-wanxiang	zh nickname
 鳳字框	𠘨	rime-wanxiang	zh nickname; traditional via OpenCC
+wave	&X-02060;	ids-input	name of X-02060
+wavy line	&X-02060;	ids-input	name of X-02060
+波浪	&X-02060;	ids-input	name of X-02060
+波線	&X-02060;	ids-input	name of X-02060
+波线	&X-02060;	ids-input	name of X-02060
+波浪線	&X-02060;	ids-input	name of X-02060
+波浪线	&X-02060;	ids-input	name of X-02060
+물결	&X-02060;	ids-input	name of X-02060
+물결선	&X-02060;	ids-input	name of X-02060
