@@ -1006,6 +1006,19 @@ export function babelStoneAdapter({ ids, zitools, chise, project, components, co
       signal?.throwIfAborted()
       const text = query.trim()
       if (!text) return []
+      // A part's identifier, with or without its marks, is that part and nothing else.
+      const identifier = /^(?:&(X-\d{5});|(X-\d{5}))$/i.exec(text)
+      if (identifier) {
+        const char = `&${(identifier[1] ?? identifier[2]).toUpperCase()};`
+        const palette = await paletteForNames()
+        signal?.throwIfAborted()
+        const part = custom ? (await readCustom()).describe(char) : undefined
+        signal?.throwIfAborted()
+        if (part || palette?.parts.has(char)) {
+          const strokes = palette?.strokes.get(char)
+          return [{ char, label: part?.description ?? char.slice(1, -1), ...(strokes === undefined ? {} : { strokes }) }]
+        }
+      }
       const direct = typed(text)
       // One ideograph typed on its own is that component; names are for what is longer than one.
       // A lone letter or syllable (수, の) also searches readings, so Korean and kana names work.

@@ -40,6 +40,14 @@ describe('a part this project names', () => {
     expect((await adapter.search('wave'))[0]).toMatchObject({ char: WAVE, label: 'wave', strokes: 1 })
     expect((await adapter.search('물결'))[0]).toMatchObject({ char: WAVE, strokes: 1 })
   })
+  it('is found by its identifier, alone', async () => {
+    const options = { sequences: new Map(), namesText: names, palette: paletteRows(document) }
+    for (const query of [WAVE, 'X-02060', 'x-02060']) {
+      expect(await babelStoneAdapter({ ...options, custom }).search(query)).toEqual([{ char: WAVE, label: 'wavy line, written in one stroke', strokes: 1 }])
+      expect(await babelStoneAdapter(options).search(query)).toEqual([{ char: WAVE, label: 'X-02060', strokes: 1 }])
+    }
+    expect((await babelStoneAdapter({ ...options, custom }).search('X-99999')).some(hit => hit.char.startsWith('&'))).toBe(false)
+  })
   it('is read from this repository by the workshop, its catalogue and its share cards', () => {
     for (const file of ['demo/lib/workshop-adapter.js', 'demo/Unencoded.svelte', 'scripts/og-assets.mjs']) {
       const text = read(file).toString()

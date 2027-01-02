@@ -82,7 +82,7 @@
     "dev": "vite demo",
     "build:subtrees": "node scripts/build_subtree_parts.mjs",
     "build:slot-hints": "bun scripts/build_slot_hints.mjs && bun scripts/build_slot_hints_appendix.mjs",
-    "build:custom-components": "bun scripts/build_custom_components.mjs && bun scripts/build_named_parts.mjs",
+    "build:custom-components": "bun scripts/build_custom_components.mjs",
     "build:named-parts": "bun scripts/build_named_parts.mjs",
     "build:component-atlas": "bun scripts/build_component_atlas.mjs",
     "build:demo": "vite build demo",
